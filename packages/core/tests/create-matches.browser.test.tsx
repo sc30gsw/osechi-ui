@@ -76,6 +76,35 @@ test("a list that takes on a breakpoint already reached gives its value at once,
   expect(matches.seen).toEqual(["sm", "own", "other"]);
 });
 
+test("a breakpoint that the theme does not name counts as not listed", async () => {
+  await resized(400);
+  using matches = followed({
+    base: "base",
+    huge: "huge",
+    md: "md",
+  } as Library.MatchesValues<string>);
+  await resized(1500);
+  expect(matches.seen).toEqual(["base", "md"]);
+});
+
+test("a list that the app writes as the viewport shrinks below every breakpoint gives its base at once", async () => {
+  await resized(1500);
+  const [values, setValues] = createSignal<Library.MatchesValues<string>>({
+    base: "base",
+    md: "md",
+  });
+  using matches = followed(values);
+  const seenInResize: unknown[] = [];
+  const rewritten = () => {
+    setValues({ base: "new base", sm: "sm", md: "md" });
+    flush();
+    seenInResize.push([...matches.seen]);
+  };
+  window.addEventListener("resize", rewritten, { once: true });
+  await resized(400);
+  expect(seenInResize).toEqual([["md", "new base"]]);
+});
+
 test("a resize asks the browser for no new media query, because WebKit answers each one it was ever asked for until it collects them", async () => {
   await resized(400);
   using matches = followed({ base: "base", xs: "xs", sm: "sm", md: "md", lg: "lg", xl: "xl" });

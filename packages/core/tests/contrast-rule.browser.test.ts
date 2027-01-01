@@ -47,3 +47,14 @@ test.each([
   expect(incomplete).toEqual([]);
   expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([["p"]]);
 });
+
+test("an excused part excuses the text it isolates, and no other part's", async () => {
+  document.body.innerHTML = `<main style="background: #fff; color: #bbb"><div class="osechi-StatDiff-root"><bdi>+4.1%</bdi></div><div><bdi>Faint</bdi></div></main>`;
+  axe.configure({ rules: [colorContrastRule] });
+
+  const { violations } = await axe.run(document.body, { runOnly: [colorContrastRule.id] });
+
+  expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([
+    ["div:nth-child(2) > bdi"],
+  ]);
+});

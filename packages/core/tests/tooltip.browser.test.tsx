@@ -714,6 +714,14 @@ test("text, several elements and no child are refused", () => {
       </>
     )),
   ).toContain("Tooltip takes one element");
+  expect(
+    refused(() => (
+      <>
+        {document.createTextNode("Press")}
+        <button type="button">One</button>
+      </>
+    )),
+  ).toContain("Tooltip takes one element");
 });
 
 test("a Tooltip on the target of a Popover leaves the Popover its press and its ARIA attributes", async () => {

@@ -20,11 +20,13 @@ import { isReached } from "../../../tests/support/reached-components.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
-import type { ConfiguratorInput, Element } from "#/src/spec.ts";
+import type { ConfiguratorInput, Element, PropSpec, Values } from "#/src/spec.ts";
 
 const playedComponents = configuredComponents.filter(isReached);
-const takesParts = (name: string) =>
-  inputOf(name).props.some(({ entries }) => entries !== undefined);
+const isReadFromItsType = ({ entries, shape }: PropSpec) =>
+  entries !== undefined || shape !== undefined;
+const takesAnObject = (name: string) => inputOf(name).props.some(isReadFromItsType);
+const takenOnlyBeside: Readonly<Record<string, Values>> = { breakpoints: { type: "container" } };
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
@@ -154,22 +156,25 @@ test.for(typeCheckedTogether.map((names) => ({ names, from: names[0], to: names.
 );
 
 test(
-  "a value generated for a prop that takes an element's props is one its type takes",
+  "a value generated for a prop that takes an element's props or an object of its own is one its type takes",
   async (context) => {
     const files: string[] = [];
-    for (const name of playedComponents.filter(takesParts)) {
+    for (const name of playedComponents.filter(takesAnObject)) {
       const input = inputOf(name);
-      const parts = input.props.filter(({ entries }) => entries !== undefined);
+      const objects = input.props.filter(isReadFromItsType);
+      const beside = Object.fromEntries(
+        objects.flatMap(({ name: prop }) => Object.entries(takenOnlyBeside[prop] ?? {})),
+      );
       await assertProperty(
         context,
-        fc.property(valuesOf(parts), (values) => {
-          const element = elementOf(input, { ...input.initial, ...values });
+        fc.property(valuesOf(objects), (values) => {
+          const element = elementOf(input, { ...input.initial, ...beside, ...values });
           files.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
         }),
         { numRuns: runsPerComponent },
       );
     }
-    expect(configuredComponents.filter(takesParts).length).toBeGreaterThan(0);
+    expect(configuredComponents.filter(takesAnObject).length).toBeGreaterThan(0);
     expect(errorsOf(files, () => true)).toEqual([]);
   },
   typeCheckTimeout,

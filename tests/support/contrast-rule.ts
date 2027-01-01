@@ -20,6 +20,7 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
   );
   const exceptedText = [...excepted].flatMap((selector) => [
     selector,
+    `${selector} > bdi`,
     ...textClassesIn(selector).map((label) => `${selector} .${label}`),
     ...labelsUnder.flatMap(({ condition, labels }) =>
       labels.map((label) => `${selector}${condition} .${label}`),

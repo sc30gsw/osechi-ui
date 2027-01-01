@@ -7,6 +7,7 @@ import {
   type Read,
   theApps,
 } from "#/tests/font-family.ts";
+import { twoSelected } from "#/tests/two-selected.ts";
 import type { ComponentName } from "#/tests/fixtures.ts";
 
 const { DataGrid } = library;
@@ -19,12 +20,29 @@ const reads = {
     ["th", theApps, inside("DataGrid", ".osechi-DataGrid-th")],
     ["td", theApps, inside("DataGrid", ".osechi-DataGrid-td")],
   ],
+  DataGridToolbar: [["root", theApps, byTestId("DataGrid.Toolbar")]],
+  DataGridGlobalFilter: [["root", theApps, byTestId("DataGrid.GlobalFilter")]],
+  DataGridRowCount: [["root", theApps, byTestId("DataGrid.RowCount")]],
+  DataGridSelectionBar: [["root", theApps, byTestId("DataGrid.SelectionBar")]],
+  DataGridClearSelection: [["root", theApps, byTestId("DataGrid.ClearSelection")]],
 } satisfies {
   readonly [Name in keyof LibraryExports as Name extends ComponentName ? Name : never]?: Read[];
 };
 
 export const dataGridFontFamily: FontFamilySection = {
-  markup: () => <DataGrid data-testid="DataGrid" data={[{ name: "Ada" }]} columns={columns} />,
+  markup: () => (
+    <>
+      <DataGrid data-testid="DataGrid" data={[{ name: "Ada" }]} columns={columns} />
+      <DataGrid store={twoSelected}>
+        <DataGrid.Toolbar data-testid="DataGrid.Toolbar">
+          <DataGrid.GlobalFilter data-testid="DataGrid.GlobalFilter" />
+          <DataGrid.RowCount data-testid="DataGrid.RowCount" />
+          <DataGrid.ClearSelection data-testid="DataGrid.ClearSelection" />
+        </DataGrid.Toolbar>
+        <DataGrid.SelectionBar data-testid="DataGrid.SelectionBar" floating />
+      </DataGrid>
+    </>
+  ),
   reads,
 };
 

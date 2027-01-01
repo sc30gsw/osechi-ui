@@ -64,6 +64,14 @@ test("the server writes a floating tooltip in place with no role, and nothing of
   expect(floating(true)).not.toContain("Drop here");
 });
 
+test("the server refuses text and a function that takes arguments as a target, as the browser does", () => {
+  const given = (child: unknown) => () =>
+    renderToString(() => <Tooltip label="Tip">{child as never}</Tooltip>);
+  expect(given(() => <b>One</b>)()).toContain("<b>One</b>");
+  expect(given("text")).toThrow("Tooltip takes one element");
+  expect(given((_given: object) => <b>One</b>)).toThrow("Tooltip takes one element");
+});
+
 test("a Tooltip.Group adds nothing to the page", () => {
   expect(rendered(() => <Tooltip.Group openDelay={500}>{save()}</Tooltip.Group>)).toBe(
     rendered(save),

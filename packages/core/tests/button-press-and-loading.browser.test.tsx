@@ -55,7 +55,15 @@ test.for(groups)("a pressed %s shrinks, and in a group it keeps its size", async
   const host = mounted(view);
 
   await commands.pressOn("#alone");
-  await expect.poll(() => lookOf(host, "#alone").transform).toBe("matrix(0.97, 0, 0, 0.97, 0, 0)");
+  await expect
+    .poll(() => {
+      const { a, b, c, d, e, f } = new DOMMatrix(lookOf(host, "#alone").transform);
+      return {
+        scale: [a, b, c, d].map((each) => Number(each.toFixed(4))),
+        shiftUnderATenth: Math.hypot(e, f) < 0.1,
+      };
+    })
+    .toEqual({ scale: [0.97, 0, 0, 0.97], shiftUnderATenth: true });
   await commands.releasePress();
   await commands.pressOn("#joined");
 

@@ -31,9 +31,9 @@ function Parts(props: { parts: Part[] }) {
 
 ## Components
 
-The package exports each component below with its props type, such as `DataGridProps`.
+The package exports each component below with its props type, such as `DataGridProps`. Each member a component carries, such as `DataGrid.Toolbar`, is exported under its own name too, such as `DataGridToolbar`.
 
-- `DataGrid`, with `DataGridProps`
+- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
 
 ## A store of your own
 
@@ -140,6 +140,28 @@ const store = createDataGrid({
 - `meta: { disableExport: true }` keeps a column out.
 - `formatCsv` gives the text without a file.
 - A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
+## A toolbar and a bar for the selected rows
+
+Put `DataGrid.Toolbar` in the grid for a row of controls over the header. `DataGrid.GlobalFilter` is a field that searches every column, in a grid with `withGlobalFilter`, and `DataGrid.RowCount` counts the rows. A toolbar with no children holds the search alone.
+
+`DataGrid.SelectionBar` shows how many rows are selected, your own buttons for them and one that clears the selection. It takes the place of the toolbar while rows are selected.
+
+```tsx
+<DataGrid store={store}>
+  <DataGrid.Toolbar>
+    <DataGrid.GlobalFilter placeholder="Find a part" />
+    <DataGrid.RowCount />
+  </DataGrid.Toolbar>
+  <DataGrid.SelectionBar>
+    <Button size="compact-xs" onClick={removeSelected}>
+      Remove
+    </Button>
+  </DataGrid.SelectionBar>
+</DataGrid>
+```
+
+With `floating` the bar is a card under the grid and the toolbar stays. `floatingPosition="viewport"` keeps it at the bottom of the window. `DataGrid.ClearSelection` is the button alone, for a place of your own in the grid. Any other child stands under the rows. Put the toolbar and the bar right in the grid, in a `Show` or `For`, or in a component of your own that returns them. `labels` holds every text.
 
 ## Rows by keyboard
 

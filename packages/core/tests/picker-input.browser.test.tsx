@@ -451,3 +451,30 @@ test("a pick that swaps the controller closes the calendar of the one that was o
   await page.closed();
   expect(first.isDropdownOpened()).toBe(false);
 });
+
+test("a clear that takes the input off the page still calls the handler of the clear button", async () => {
+  const told: string[] = [];
+  const [row, setRow] = createSignal<{ readonly name: string } | null>({ name: "Visit" });
+  using page = mounted(() => (
+    <Show when={row()}>
+      {(current) => (
+        <DatePickerInput
+          aria-label="Visit"
+          clearable
+          clearButtonProps={{
+            "aria-label": `Clear ${current().name}`,
+            onClick: () => told.push("pressed"),
+          }}
+          defaultValue="2026-04-01"
+          onChange={() => {
+            told.push("emptied");
+            setRow(null);
+          }}
+        />
+      )}
+    </Show>
+  ));
+  await userEvent.click(found(page.host.querySelector<HTMLElement>('[aria-label="Clear Visit"]')));
+  await expect.poll(() => page.host.textContent).toBe("");
+  expect(told).toEqual(["emptied", "pressed"]);
+});

@@ -143,8 +143,9 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
       unstyled={props.unstyled}
       {...props.clearButtonProps}
       onClick={(event: MouseEvent) => {
+        const onClick = props.clearButtonProps?.onClick;
         props.onClear?.();
-        callHandler(props.clearButtonProps?.onClick, event);
+        callHandler(onClick, event);
       }}
     />
   );

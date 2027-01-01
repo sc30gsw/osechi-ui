@@ -1,12 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createRoot, createSignal, flush, Show } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { createDateInput, DateInput, Modal } = await builtLibraries<LibraryExports>();
+const { createDateInput, createTheme, DateInput, Modal, OsechiProvider } =
+  await builtLibraries<LibraryExports>();
 
 const sheets = ["../dist/styles.css", "../../dates/dist/styles.css"].map((path) => {
   const sheet = document.createElement("link");
@@ -360,4 +361,83 @@ test("in a Modal, the Escape that closes the calendar leaves the Modal open, and
   expect(asked).toEqual([]);
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => asked).toEqual(["close"]);
+});
+
+test.for(["the input", "the app"])(
+  "a preset whose page takes the input off the page is still told, when %s holds the page",
+  async (holder) => {
+    const told: unknown[] = [];
+    const remove = () => setRow(null);
+    const controller = createRoot(() =>
+      createDateInput({ defaultDate: "2026-04-01", onDateChange: remove }),
+    );
+    const [row, setRow] = createSignal<{ readonly held: typeof controller } | null>({
+      held: controller,
+    });
+    using shown = mounted(() => (
+      <Show when={row()}>
+        {(current) => (
+          <DateInput
+            aria-label="Visit"
+            controller={holder === "the app" ? current().held : undefined}
+            defaultDate="2026-04-01"
+            popoverProps={{ transitionProps: { duration: 0 } }}
+            presets={[{ label: "In June", value: "2026-06-10" }]}
+            onChange={(date) => told.push(date)}
+            onDateChange={remove}
+          />
+        )}
+      </Show>
+    ));
+    await shown.open();
+    await userEvent.click(shown.button("In June"));
+    await expect.poll(() => shown.host.textContent).toBe("");
+    expect(told).toEqual(["2026-06-10"]);
+  },
+);
+
+test("a clear that takes the input off the page still calls the handler of the clear button", async () => {
+  const told: string[] = [];
+  const [row, setRow] = createSignal<{ readonly name: string } | null>({ name: "Visit" });
+  using shown = mounted(() => (
+    <Show when={row()}>
+      {(current) => (
+        <DateInput
+          aria-label="Visit"
+          clearable
+          clearButtonProps={{
+            "aria-label": `Clear ${current().name}`,
+            onClick: () => told.push("pressed"),
+          }}
+          defaultValue="2026-04-01"
+          onChange={() => {
+            told.push("emptied");
+            setRow(null);
+          }}
+        />
+      )}
+    </Show>
+  ));
+  await userEvent.click(found(shown.host.querySelector<HTMLElement>('[aria-label="Clear Visit"]')));
+  await expect.poll(() => shown.host.textContent).toBe("");
+  expect(told).toEqual(["emptied", "pressed"]);
+});
+
+test("a theme that styles the box around the presets by a function reaches it", async () => {
+  const theme = createTheme({
+    components: {
+      DateInput: DateInput.extend({
+        classes: () => ({ presetsRoot: "themed" }),
+      }),
+    },
+  });
+  using shown = mounted(() => (
+    <OsechiProvider theme={theme}>
+      <DateInput label="Visit" presets={[{ value: "2026-07-01", label: "Summer" }]} />
+    </OsechiProvider>
+  ));
+  await shown.open();
+  expect(
+    found(shown.dropdown()).querySelector(".osechi-DateInput-presetsRoot.themed"),
+  ).not.toBeNull();
 });

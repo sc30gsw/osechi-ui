@@ -13,7 +13,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { children, createRenderEffect, Show, untrack } from "solid-js";
+import { children, createMemo, createRenderEffect, Show, untrack } from "solid-js";
 import { DatePicker } from "#/src/DatePicker.tsx";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
@@ -142,7 +142,7 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
   const ownController = untrack(() =>
     createOwnController({ settings: props, ...dateInputOpening }),
   );
-  const controller = () => props.controller ?? ownController;
+  const controller = createMemo(() => props.controller ?? ownController);
   const isOff = () => Boolean(props.disabled || props.readOnly);
   const isShown = () =>
     controller().isDropdownOpened() && !isOff() && !props.popoverProps?.disabled;
@@ -191,8 +191,9 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
       unstyled={props.unstyled}
       {...props.clearButtonProps}
       onClick={(event: MouseEvent) => {
+        const onClick = props.clearButtonProps?.onClick;
         take({ kind: "clear" });
-        callHandler(props.clearButtonProps?.onClick, event);
+        callHandler(onClick, event);
       }}
     />
   );

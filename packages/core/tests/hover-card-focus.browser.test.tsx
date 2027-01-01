@@ -98,15 +98,16 @@ function replacedButton() {
   };
 }
 
-test("with events.hover false a card closes as its focused button goes, also under the mouse", async () => {
-  const join = replacedButton();
-  using page = pageWith(() => cardOf({ name: "hana", events: { hover: false }, holds: join.view }));
+test("with events.hover false a card closes as its focus is lost, also under the mouse", async () => {
+  using page = pageWith(() =>
+    cardOf({ name: "hana", events: { hover: false }, holds: () => button("follow") }),
+  );
   const { opens, closes } = page.card("hana");
   page.focus("hana");
   await opens();
   await pointerRestsOn(page.get("hana-card"));
-  page.focus("join");
-  join.replaceIt();
+  page.focus("follow");
+  page.get("follow").blur();
   await closes();
 });
 
@@ -137,9 +138,9 @@ test("a kept card that the user typed in closes as the mouse leaves once the mou
   await opens();
   await expect.poll(page.focused).toBe("note");
   await userEvent.keyboard("a");
-  await userEvent.click(page.get("last"));
+  await userEvent.click(document.documentElement, { position: { x: 4, y: 200 } });
   await closes();
-  page.get("last").blur();
+  expect(document.activeElement).toBe(document.body);
   await pointerRestsOn(page.get("hana"));
   await opens();
   await expect.poll(page.focused).toBe("note");

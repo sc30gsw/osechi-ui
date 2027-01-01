@@ -11,9 +11,6 @@ export function createHoverCardFocus(
   const uses = () => {
     focus = "the-users";
   };
-  const focusOut = ({ relatedTarget }: FocusEvent) => {
-    if (relatedTarget !== null && !isInEither(floating, relatedTarget)) focus = "elsewhere";
-  };
 
   createEffect(shown, (isShown) => {
     const isHere = untrack(() => isInEither(floating, document.activeElement));
@@ -30,7 +27,6 @@ export function createHoverCardFocus(
       },
       heard,
     );
-    target.addEventListener("focusout", focusOut, heard);
     target.addEventListener("keydown", uses, heard);
     return () => heard.abort();
   });
@@ -45,7 +41,6 @@ export function createHoverCardFocus(
       },
       heard,
     );
-    card.addEventListener("focusout", focusOut, heard);
     card.addEventListener("keydown", uses, heard);
     card.addEventListener("mouseup", uses, heard);
     return () => heard.abort();

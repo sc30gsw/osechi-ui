@@ -262,6 +262,26 @@ test("a grid with no rows shows its empty state in one cell over every column", 
   expect(emptyState).toHaveBeenCalledOnce();
 });
 
+test("the empty state is told how many rows the filters left, and whether one is on", () => {
+  const [globalFilter, setGlobalFilter] = createSignal("nobody");
+  const store = () =>
+    createDataGrid<Person>({
+      data: people,
+      columns,
+      get globalFilter() {
+        return globalFilter();
+      },
+    });
+  const told = vi.fn(() => "None");
+  drawn(() => ({ store: store(), emptyState: told }));
+  expect(told).toHaveBeenLastCalledWith(
+    expect.objectContaining({ filteredRowCount: 0, isFiltered: true, rowCount: people.length }),
+  );
+  setGlobalFilter("");
+  flush();
+  expect(told).toHaveBeenCalledOnce();
+});
+
 test("an element given as the empty state is made once", () => {
   const made = vi.fn();
   const Nobody = () => {

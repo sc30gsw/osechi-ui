@@ -169,7 +169,7 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
   extension: {
     what: "a component library built on the core",
     project: "withNodeTypes",
-    allowedNames: [...frameworkPeers, nameOfTheOnly("components")],
+    allowedNames: [...frameworkPeers, nameOfTheOnly("primitives"), nameOfTheOnly("components")],
     modules: kebabCaseModule,
     rules: "modules",
   },

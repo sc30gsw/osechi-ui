@@ -1,11 +1,12 @@
 import { type FloatingPosition, Tour } from "@osechi/core";
 import { merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { calledIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { TourScene } from "#/tour-scene.tsx";
-import { drawnPart, isPlacedAt, narrow, opener, partOf, started } from "#/tour-plays.ts";
+import { isPlacedAt, narrow, opener, partOf, shownPart, started } from "#/tour-plays.ts";
 
 const meta = {
   component: Tour.Tooltip,
@@ -33,7 +34,7 @@ export const NotMounted: Story = {
   args: { mounted: false },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: opener }));
-    await expect(await waitFor(() => drawnPart("overlay"))).toBeVisible();
+    await shownPart("overlay");
     await expect(partOf("tooltip")).toBeNull();
   },
 };
@@ -50,7 +51,7 @@ export const WithATransition: Story = {
   render: (args) => <TourScene keepsItsRoot tooltip={args} />,
   play: async ({ args, canvas }) => {
     await started(canvas);
-    await waitFor(() => expect(args.transitionProps?.onEntered).toHaveBeenCalledTimes(1));
+    await calledIn(args.transitionProps?.onEntered);
   },
 };
 

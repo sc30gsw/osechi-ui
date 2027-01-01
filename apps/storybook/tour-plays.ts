@@ -1,6 +1,6 @@
 import type { TourPosition } from "@osechi/core";
 import { expect, type Mock, userEvent, waitFor, within } from "storybook/test";
-import { drawnIn } from "#/popover-plays.ts";
+import { calledIn, drawnIn, drawnUntil } from "#/popover-plays.ts";
 
 type Canvas = ReturnType<typeof within>;
 
@@ -18,6 +18,13 @@ export const partOf = (name: string) =>
 export function drawnPart(name: string): HTMLElement {
   const part = partOf(name);
   if (part === null) throw new Error(`the tour draws no ${name}`);
+  return part;
+}
+
+export async function shownPart(name: string): Promise<HTMLElement> {
+  await drawnUntil(() => partOf(name) !== null, `the tour draws no ${name}`);
+  const part = drawnPart(name);
+  await drawnIn(part);
   return part;
 }
 
@@ -175,7 +182,7 @@ export const tourPlays = {
   },
   coversThePage: async ({ canvas }: Context) => {
     await started(canvas);
-    await waitFor(() => expect(drawnPart("overlay")).toBeVisible());
+    await shownPart("overlay");
   },
   leavesThePageUncovered: async ({ canvas }: Context) => {
     await started(canvas);
@@ -189,7 +196,7 @@ export const tourPlays = {
   },
   takesThePress: async ({ canvas }: Context) => {
     await started(canvas);
-    await waitFor(() => expect(drawnPart("overlay")).toBeVisible());
+    await shownPart("overlay");
     await expect(drawnPart("overlay")).toContainElement(onTopOf(target(canvas)) as SVGElement);
   },
   endedByItsCloseButton: async ({ canvas }: Context) => {
@@ -263,7 +270,7 @@ export const tourPlays = {
     canvas,
   }: Context<{ readonly transitionProps?: { onEntered?: unknown; onExited?: unknown } }>) => {
     await started(canvas);
-    await waitFor(() => expect(args.transitionProps?.onEntered).toHaveBeenCalledTimes(1));
+    await calledIn(args.transitionProps?.onEntered);
     await userEvent.keyboard("{Escape}");
     await isOver();
     await expect(args.transitionProps?.onExited).toHaveBeenCalledTimes(1);

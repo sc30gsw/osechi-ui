@@ -60,12 +60,20 @@ const styles = stylex.create({
     isolation: "isolate",
   },
   handle: {
-    "--splitter-reach": { default: "-0.25rem", [touch]: beyondTheLine },
+    "--splitter-bar-color": {
+      default: `var(--splitter-handle-color, ${tokens["--osechi-color-muted"]})`,
+      [`:hover${usable}`]: { default: null, [mouse]: tokens["--osechi-color-text"] },
+      [pressed]: tokens["--osechi-color-text"],
+    },
+    "--splitter-reach": { default: "-0.3125rem", [touch]: beyondTheLine },
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
     backgroundColor: {
       default: lineColor,
-      [`:hover${usable}`]: { default: null, [mouse]: darker("30%") },
+      [`:hover${usable}`]: {
+        default: null,
+        [mouse]: { default: darker("30%"), [forcedColors]: "CanvasText" },
+      },
       [pressed]: darker("60%"),
       [forcedColors]: { default: "CanvasText", [pressed]: "Highlight" },
     },
@@ -116,11 +124,9 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-muted"],
-      [bar]: `var(--splitter-handle-color, ${tokens["--osechi-color-muted"]})`,
       [`:hover${usable}`]: { default: null, [mouse]: tokens["--osechi-color-text"] },
       [pressed]: tokens["--osechi-color-text"],
-      [`${bar}:hover${usable}`]: { default: null, [mouse]: tokens["--osechi-color-text"] },
-      [`${bar}${pressed}`]: tokens["--osechi-color-text"],
+      [bar]: "var(--splitter-bar-color, inherit)",
     },
     display: "flex",
     flexShrink: 0,

@@ -9,13 +9,6 @@ import {
 export const splitterContrast: PartContrast = {
   exceptions: [
     ...excused(
-      "text",
-      "--osechi-color-muted",
-      "--osechi-color-body",
-      ["light"],
-      componentPart("Splitter", "thumb", "[data-bar]"),
-    ),
-    ...excused(
       "edge",
       border,
       "--osechi-color-raised",

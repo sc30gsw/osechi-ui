@@ -3,13 +3,20 @@ type SplitterGripProps = {
   readonly variant: "bar" | "dots";
 };
 
+const fillsTheThumb = { viewBox: "0 0 24 24", width: "100%", height: "100%" } as const;
+
 const marks = {
-  bar: { path: "M12 2v20", strokeWidth: 4, box: "10 0 4 24", turnedBox: "0 10 24 4" },
+  bar: {
+    path: "M12 2v20",
+    strokeWidth: 4,
+    upright: { viewBox: "10 0 4 24", width: "0.25rem", height: "1.5rem" },
+    turned: { viewBox: "0 10 24 4", width: "1.5rem", height: "0.25rem" },
+  },
   dots: {
     path: "M9 5h0M15 5h0M9 12h0M15 12h0M9 19h0M15 19h0",
     strokeWidth: 3,
-    box: "0 0 24 24",
-    turnedBox: "0 0 24 24",
+    upright: fillsTheThumb,
+    turned: fillsTheThumb,
   },
 } as const;
 
@@ -19,9 +26,7 @@ export function SplitterGrip(props: SplitterGripProps) {
   return (
     <svg
       aria-hidden="true"
-      viewBox={isTurned() ? mark().turnedBox : mark().box}
-      width="100%"
-      height="100%"
+      {...(isTurned() ? mark().turned : mark().upright)}
       fill="none"
       stroke="currentColor"
     >

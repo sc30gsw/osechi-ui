@@ -1,7 +1,10 @@
 import { createContext, createSignal, Errored, flush, For, Show, useContext } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { commands, userEvent } from "vite-plus/test/browser";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import type { SplitterApi, SplitterPaneProps, SplitterProps } from "#/src/index.ts";
+import { systemColor } from "#/spec/fixtures.ts";
+import { atRest } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { Splitter } = library;
@@ -277,4 +280,52 @@ test("splitterRef can read the sizes and change them as it is called", () => {
 
   expect(read).toHaveBeenCalledExactlyOnceWith([50, 50], [false, false]);
   expect(page.get("files").getBoundingClientRect().width).toBe(100);
+});
+
+const twoPanes = () =>
+  shown(() => (
+    <Splitter w={401} h={200}>
+      <Splitter.Pane defaultSize={50} aria-label="Files">
+        Files
+      </Splitter.Pane>
+      <Splitter.Pane defaultSize={50}>Editor</Splitter.Pane>
+    </Splitter>
+  ));
+
+const lineAndBar = (host: Element) => {
+  const line = host.querySelector<HTMLElement>(".osechi-Splitter-handle");
+  const bar = host.querySelector(".osechi-Splitter-thumb");
+  if (line === null || bar === null) throw new Error("no line");
+  return {
+    line,
+    colours: () => [getComputedStyle(line).backgroundColor, getComputedStyle(bar).color],
+  };
+};
+
+test("the bar takes the colour of text while the pointer is anywhere over its line, and the line gets darker", async () => {
+  await userEvent.unhover(document.body);
+  using page = twoPanes();
+  const { line, colours } = lineAndBar(page.host);
+  const [restingLine] = colours();
+  const text = document.createElement("i");
+  text.style.color = "var(--osechi-color-text)";
+  page.host.append(text);
+
+  await userEvent.hover(line, { position: { x: 0, y: 10 } });
+
+  await expect.poll(() => colours()[1]).toBe(getComputedStyle(text).color);
+  await expect.poll(() => colours()[0]).not.toBe(restingLine);
+});
+
+test("with forced colours the line keeps the system's colour for text under the pointer", async () => {
+  await commands.emulateForcedColors(true);
+  try {
+    using page = twoPanes();
+    const { line, colours } = lineAndBar(page.host);
+    await userEvent.hover(line, { position: { x: 0, y: 10 } });
+    await atRest();
+    expect(colours()[0]).toBe(systemColor("CanvasText"));
+  } finally {
+    await commands.emulateForcedColors(false);
+  }
 });

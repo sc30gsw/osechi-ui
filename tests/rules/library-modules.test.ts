@@ -252,6 +252,115 @@ test(
   },
 );
 
+const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
+const withoutAKeyboardPattern = {
+  "packages/carousel/src/Carousel.tsx":
+    "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
+  "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
+  "packages/core/src/Divider.tsx": "a separator takes no focus",
+  "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
+  "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
+  "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
+  "packages/core/src/Toggle.tsx":
+    "a button that stays pressed is one control, and the SDK has no pattern for it",
+  "packages/core/src/button-behaviour.ts":
+    "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/tell-agent-of-text.ts":
+    "it tells an agent of a field that the browser draws, and adds no key",
+  "packages/core/src/tooltip-base.ts":
+    "a tooltip takes no focus, and the SDK has no pattern for it",
+};
+const headlessSeam = "packages/core/src/headless.ts";
+const headlessModules = ["#/src/headless.ts", authoringEntry];
+const attributesThatNameAControl = ["role", "type"];
+const patternRoles = [
+  "alertdialog",
+  "checkbox",
+  "combobox",
+  "dialog",
+  "listbox",
+  "menu",
+  "menubar",
+  "radio",
+  "radiogroup",
+  "range",
+  "slider",
+  "switch",
+  "tab",
+  "tablist",
+  "toolbar",
+  "tree",
+];
+
+const [{ dependency: sdk }] = importedThroughASeam;
+const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
+  (statement) =>
+    ts.isExportDeclaration(statement) &&
+    statement.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(statement.moduleSpecifier) &&
+    statement.moduleSpecifier.text.startsWith(`${sdk}/`) &&
+    statement.exportClause !== undefined &&
+    ts.isNamedExports(statement.exportClause)
+      ? statement.exportClause.elements.map(({ name }) => name.text)
+      : [],
+);
+
+function takesASdkPrimitive(node: ts.Node): boolean {
+  if (
+    !ts.isImportDeclaration(node) ||
+    isTypeOnlyImport(node.importClause) ||
+    !ts.isStringLiteral(node.moduleSpecifier) ||
+    !headlessModules.includes(node.moduleSpecifier.text)
+  ) {
+    return false;
+  }
+  const bindings = node.importClause?.namedBindings;
+  return (
+    bindings !== undefined &&
+    ts.isNamedImports(bindings) &&
+    bindings.elements.some(
+      ({ isTypeOnly, name, propertyName }) =>
+        !isTypeOnly && sdkPrimitives.includes((propertyName ?? name).text),
+    )
+  );
+}
+
+function namesAControl(node: ts.Node): boolean {
+  return (
+    (ts.isJsxAttribute(node) || ts.isPropertyAssignment(node)) &&
+    attributesThatNameAControl.includes(node.name.getText()) &&
+    node.initializer !== undefined &&
+    [node.initializer, ...descendants(node.initializer)].some(
+      (part) => ts.isStringLiteral(part) && patternRoles.includes(part.text),
+    )
+  );
+}
+
+const buildsAControl = (source: ts.SourceFile) =>
+  descendants(source).some((node) => takesASdkPrimitive(node) || namesAControl(node));
+
+const filesWithACase = descendants(parse(join(repositoryRoot, keyboardPatternTest))).flatMap(
+  (node) =>
+    ts.isPropertyAssignment(node) && node.name.getText() === "builtBy"
+      ? descendants(node.initializer).filter(ts.isStringLiteral)
+      : [],
+);
+
+test("every source of a library that takes a primitive of the SDK, or names the role or the input type of a keyboard pattern, is what a case of the keyboard pattern test is built by, or has a reason to have none", () => {
+  const built = librarySourceFiles
+    .filter((file) => buildsAControl(typedSource(file)))
+    .map(relativePath);
+  const known = [
+    ...filesWithACase.map(({ text }) => text),
+    ...Object.keys(withoutAKeyboardPattern),
+  ];
+
+  expect(sdkPrimitives).toContain("tabs");
+  expect(built.filter((file) => !known.includes(file))).toEqual([]);
+  expect(known.filter((file) => !built.includes(file))).toEqual([]);
+});
+
 const styleElement = "style";
 const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
@@ -439,6 +548,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
   },
   {
+    file: "packages/core/src/scroll-aim.ts",
+    reason:
+      "it reads where the view and its end are at each scroll, as a scroll ends and around each measuring of a row, to tell whether to go to the end or to the row again",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
@@ -456,6 +570,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/data-grid/src/autosize-columns.ts",
+    reason:
+      "it reads how wide the content of the columns is when the app or a double press asks to fit them",
+  },
+  {
+    file: "packages/data-grid/src/internal-column-resize.ts",
+    reason:
+      "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
   },
 ];
 

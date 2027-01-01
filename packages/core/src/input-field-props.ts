@@ -169,7 +169,7 @@ const forwardedFieldKeys = inputFieldKeys.filter(
 );
 
 export const inputFamily: Family = [
-  { component: "InputWrapper" },
+  { component: "InputWrapper", except: ["withBlockChildren"] },
   { component: "Input", props: [...forwardedFieldKeys, "wrapperProps", ...inputWrapperKeys] },
 ];
 

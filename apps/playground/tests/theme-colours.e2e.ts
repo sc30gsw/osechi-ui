@@ -112,16 +112,24 @@ describe("the theme's colours in a freshly hydrated page", () => {
           ),
         );
       const parts = schemes.map((scheme) => inScheme(scheme, themeColoursNames.actionIn));
-      const layers = { image: "theme-colours-layers", parts };
+      const inside = (name: string) => section.getByRole("button", { name, exact: true });
+      const layers = {
+        image: "theme-colours-layers",
+        parts: [inside(themeColoursNames.accentInside), inside(themeColoursNames.actionInside)],
+      };
+      const paintedInside = () =>
+        Promise.all(layers.parts.map((part) => painted(part, "backgroundColor")));
       const swap = { image: "theme-colours-swap", parts };
       const press = (name: string) => section.getByRole("button", { name }).click();
 
       const first = await paintedAs(themeColoursNames.paletteIn);
       expect(await paintedAs(themeColoursNames.actionIn)).toEqual(first);
+      const [accentBefore, actionBefore] = await paintedInside();
+      expect(actionBefore).toBe(accentBefore);
       await caption(
         browser,
         title,
-        "変える前：action は accent の 2 つ上の色。明るい画面で teal、暗い画面で grape になる。",
+        "変える前：action は accent の 2 つ上の色。どちらも teal になる。",
         layers,
       );
       await press(themeColoursNames.otherAccent);
@@ -129,10 +137,13 @@ describe("the theme's colours in a freshly hydrated page", () => {
       await expect
         .poll(() => paintedAs(themeColoursNames.actionIn))
         .toEqual(await paintedAs(themeColoursNames.paletteIn));
+      const [accentAfter, actionAfter] = await paintedInside();
+      expect(accentAfter).not.toBe(accentBefore);
+      expect(actionAfter).toBe(accentAfter);
       await caption(
         browser,
         title,
-        "変えた後：内側のテーマで accent だけを変えた。action も orange と violet になる。",
+        "変えた後：内側のテーマで accent だけを変えた。action も orange になる。",
         layers,
       );
 

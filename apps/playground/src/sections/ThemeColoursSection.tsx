@@ -95,6 +95,8 @@ export function ThemeColoursSection() {
             cssVariablesSelector={`#${themeColoursInnerScope}`}
           >
             <div id={themeColoursInnerScope}>
+              <Button color={themeColoursSamples.virtual}>{themeColoursNames.accentInside}</Button>{" "}
+              <Button color={themeColoursSamples.layered}>{themeColoursNames.actionInside}</Button>
               <For each={["light", "dark"] as const}>
                 {(scheme) => (
                   <div

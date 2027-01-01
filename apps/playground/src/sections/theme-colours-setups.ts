@@ -64,6 +64,8 @@ export const themeColoursNames = {
   themeColor: (color: string) => `getThemeColor of ${color}`,
   contrastColor: (color: string) => `getContrastColor of ${color}`,
   island: (scheme: string) => `The ${scheme} scheme`,
+  accentInside: "Accent in the inner theme",
+  actionInside: "Action, two layers over accent, in the inner theme",
   accentIn: (scheme: string) => `Accent in the ${scheme} scheme`,
   actionIn: (scheme: string) => `Action, two layers over accent, in the ${scheme} scheme`,
   paletteIn: (scheme: string) => `Its palette in the ${scheme} scheme`,

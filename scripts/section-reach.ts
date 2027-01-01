@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { directoriesBuiltInto, everyRunReads, workspaceAt } from "#/scripts/apps-reached.ts";
 import { gitRun } from "#/scripts/git.ts";
-import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { closuresWith, onceFor, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { type Manifest, scriptFilesIn } from "#/scripts/repository.ts";
 import { fileNamedBy, insideOf, posix } from "#/scripts/subpath.ts";
 
@@ -143,28 +143,31 @@ export function sectionReachOf({
     });
   };
 
-  const closureOf = (
-    entries: readonly string[],
-    literals: boolean,
-    leavesOut?: (file: string) => boolean,
-  ): ReadonlySet<string> => {
-    const reached = new Set<string>();
-    let next = [...entries];
-    while (next.length > 0) {
-      const found = importClosure(next, {
-        atRunTime: true,
-        changed: changed.map((file) => join(projectRoot, file)),
-        ...(leavesOut ? { leavesOut } : {}),
-        ...(literals ? { literalsFrom: projectRoot } : {}),
-      }).filter((file) => !reached.has(file));
-      for (const file of found) reached.add(file);
-      next = found
-        .filter((file) => sourceExtensions.includes(extname(file)) && existsSync(file))
-        .flatMap((file) => importsOf(withoutTypeImports(read(file))).flatMap(modulesOf))
-        .filter((file) => !reached.has(file));
-    }
-    return new Set([...reached].map((file) => posix(relative(projectRoot, file))));
+  const importedAtRunTime = onceFor((file): readonly string[] =>
+    sourceExtensions.includes(extname(file)) && existsSync(file)
+      ? importsOf(withoutTypeImports(read(file))).flatMap(modulesOf)
+      : [],
+  );
+
+  const closuresLeavingOut = (leavesOut: (file: string) => boolean) => {
+    const closureIn = closuresWith({
+      atRunTime: true,
+      changed: changed.map((file) => join(projectRoot, file)),
+      literalsFrom: projectRoot,
+      leavesOut,
+    });
+    return (entries: readonly string[]): ReadonlySet<string> => {
+      const reached = new Set<string>();
+      let next = [...entries];
+      while (next.length > 0) {
+        const found = closureIn(next).filter((file) => !reached.has(file));
+        for (const file of found) reached.add(file);
+        next = found.flatMap(importedAtRunTime).filter((file) => !reached.has(file));
+      }
+      return new Set([...reached].map((file) => posix(relative(projectRoot, file))));
+    };
   };
+  const closureOf = closuresLeavingOut(() => false);
 
   const sectionFiles = sourcesIn(sections).filter((file) => file.endsWith("Section.tsx"));
   const frame = sourcesIn(app).filter((file) => {
@@ -184,9 +187,11 @@ export function sectionReachOf({
   });
   const everyTestReads = new Set([
     ...everyRunReads,
-    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true, (file) =>
-      sectionFiles.includes(file),
-    ),
+    ...closuresLeavingOut((file) => sectionFiles.includes(file))([
+      join(projectRoot, configFile),
+      ...frame,
+      ...builds,
+    ]),
   ]);
 
   const reachesEveryTest = (file: string): boolean => {
@@ -221,15 +226,15 @@ export function sectionReachOf({
     return named.length > 0 && named.every((path) => existsSync(path)) ? named : undefined;
   };
 
-  const everySection = closureOf(sectionFiles, true);
+  const everySection = closureOf(sectionFiles);
   const reads = new Map<string, readonly ReadonlySet<string>[]>();
   const readBy = (file: string): readonly ReadonlySet<string>[] => {
     const known = reads.get(file);
     if (known !== undefined) return known;
     const path = join(projectRoot, file);
     const shown = sectionsOf(path);
-    const own = closureOf([path], true);
-    const closures = [own, shown === undefined ? everySection : closureOf(shown, true)];
+    const own = closureOf([path]);
+    const closures = [own, shown === undefined ? everySection : closureOf(shown)];
     reads.set(file, closures);
     return closures;
   };

@@ -344,8 +344,7 @@ describe("the text of a pull request", () => {
 
   test.each([
     [".agents/skills/verify-formal-tabs/SKILL.md", false],
-    ["models/Tabs.tla", true],
-    ["models/Tabs.cfg", true],
+    ["models/Tabs.tla.ts", true],
   ])(
     "fails a pull request that changes %s with no mermaid chart in Verification, or without naming the model there. It asks no chart for an edit to a module a model imports",
     { tags: ["rule:pull-request-text-one-minute"] },

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createRadialMove } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
-import { angleAfter, lastStep, nearestStop, stopsOf } from "#/src/angle-values.ts";
+import { angleAfter, lastStep, nearestStop, stopsOf, withinATurn } from "#/src/angle-values.ts";
 import { angleSliderVariables } from "#/src/AngleSlider.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -153,9 +153,9 @@ export type AngleSliderProps = ElementProps<
     value?: number;
     /** The angle at the start when no `value` is given, 0 unless given. */
     defaultValue?: number;
-    /** Called with the angle the user moves to. */
+    /** Called with the angle the user moves to. With `value` given, a drag or a key that comes to the angle it already has calls it too. */
     onChange?: (value: number) => void;
-    /** Called with the angle when a drag ends, after its last `onChange`, and at each key that moves the thumb. */
+    /** Called with the angle when a drag ends, after its last `onChange`, and at each key that moves the thumb, also when it is there already. */
     onChangeEnd?: (value: number) => void;
     /** Called when the user presses the slider, before the first `onChange` of the drag. */
     onScrubStart?: () => void;
@@ -229,6 +229,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     finalValue: 0,
     onChange: (next) => props.onChange?.(next),
   });
+  const step = () => props.step || 1;
   const stops = () => (props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined);
 
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
@@ -250,7 +251,7 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       if (to !== undefined) take({ name: "drag", to });
     },
     {
-      step: () => props.step,
+      step: () => (props.restrictToMarks ? undefined : step()),
       shouldStart: (event) => !isOff() && !("button" in event && event.button !== 0),
       onScrubStart: () => {
         elements.root?.focus({ preventScroll: true });
@@ -267,8 +268,8 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     const move = moveOf(event, false);
     if (move === undefined || event.defaultPrevented || isOff()) return;
     const to = angleAfter(value(), move, {
-      step: props.step,
-      largeStep: props.largeStep ?? props.step * 10,
+      step: step(),
+      largeStep: props.largeStep ?? step() * 10,
       stops: stops(),
     });
     if (to === undefined) return;
@@ -277,7 +278,9 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     take({ name: "key", to });
   };
 
-  const label = children(() => props.formatLabel?.(value()) ?? value());
+  const label = children(() =>
+    props.formatLabel === undefined ? value() : props.formatLabel(value()),
+  );
   const valueText = () => {
     const shown = label();
     return props.formatLabel !== undefined &&
@@ -326,8 +329,8 @@ export function AngleSlider(rawProps: AngleSliderProps) {
         aria-labelledby={props["aria-labelledby"]}
         aria-describedby={props["aria-describedby"]}
         aria-valuemin={0}
-        aria-valuemax={lastStep(props.step)}
-        aria-valuenow={Math.min(Math.max(value(), 0), lastStep(props.step))}
+        aria-valuemax={Math.max(lastStep(step()), withinATurn(value()))}
+        aria-valuenow={withinATurn(value())}
         aria-valuetext={valueText()}
         aria-disabled={props.disabled ? "true" : undefined}
         aria-readonly={props.readOnly ? "true" : undefined}

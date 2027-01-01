@@ -10,8 +10,11 @@ type AngleRuler = {
 const fullTurn = 360;
 
 export function lastStep(step: number): number {
-  const width = step || 1;
-  return normalizeRadialValue((Math.ceil(fullTurn / width) - 1) * width, width);
+  return normalizeRadialValue((Math.ceil(fullTurn / step) - 1) * step, step);
+}
+
+export function withinATurn(angle: number): number {
+  return angle >= 0 && angle < fullTurn ? angle : ((angle % fullTurn) + fullTurn) % fullTurn;
 }
 
 export function stopsOf(marks: readonly { readonly value: number }[]): readonly number[] {

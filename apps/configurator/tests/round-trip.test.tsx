@@ -25,8 +25,8 @@ import type { ConfiguratorInput, Element, PropSpec, Values } from "#/src/spec.ts
 const playedComponents = configuredComponents.filter(isReached);
 const isReadFromItsType = ({ entries, shape }: PropSpec) =>
   entries !== undefined || shape !== undefined;
-const givenBesideAnObject: Readonly<Record<string, Values>> = { Grid: { type: "container" } };
 const takesAnObject = (name: string) => inputOf(name).props.some(isReadFromItsType);
+const takenOnlyBeside: Readonly<Record<string, Values>> = { breakpoints: { type: "container" } };
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
@@ -162,14 +162,13 @@ test(
     for (const name of playedComponents.filter(takesAnObject)) {
       const input = inputOf(name);
       const objects = input.props.filter(isReadFromItsType);
+      const beside = Object.fromEntries(
+        objects.flatMap(({ name: prop }) => Object.entries(takenOnlyBeside[prop] ?? {})),
+      );
       await assertProperty(
         context,
         fc.property(valuesOf(objects), (values) => {
-          const element = elementOf(input, {
-            ...input.initial,
-            ...givenBesideAnObject[name],
-            ...values,
-          });
+          const element = elementOf(input, { ...input.initial, ...beside, ...values });
           files.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
         }),
         { numRuns: runsPerComponent },

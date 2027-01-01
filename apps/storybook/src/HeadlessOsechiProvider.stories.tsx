@@ -4,18 +4,31 @@ import {
   createTheme,
   HeadlessOsechiProvider,
   type HeadlessOsechiProviderProps,
+  OptionalPortal,
   Stack,
   Tabs,
   TextInput,
 } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const inside = "Inside the provider";
 const ownBackground = "rgb(20, 83, 45)";
 const ownLook = { padding: "0.5rem 1rem", color: "white", background: ownBackground };
+
+const portalledText = "Portalled text";
+
+function PortalInside(props: HeadlessOsechiProviderProps) {
+  return (
+    <section aria-label="Region">
+      <HeadlessOsechiProvider {...props}>
+        <OptionalPortal>{portalledText}</OptionalPortal>
+      </HeadlessOsechiProvider>
+    </section>
+  );
+}
 
 const meta = {
   component: HeadlessOsechiProvider,
@@ -87,5 +100,22 @@ export const TakesTheLookOfTheTheme: Story = {
     await expect(getComputedStyle(second).backgroundColor).toBe(ownBackground);
     await userEvent.click(second);
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("The second panel");
+  },
+};
+
+export const EnvTestRendersAPortalInPlace: Story = {
+  args: { env: "test" },
+  render: (args: HeadlessOsechiProviderProps) => <PortalInside {...args} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent(portalledText);
+  },
+};
+
+export const EnvDefaultMovesAPortalToTheBody: Story = {
+  args: { env: "default" },
+  render: (args: HeadlessOsechiProviderProps) => <PortalInside {...args} />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(document.body).toHaveTextContent(portalledText));
+    await expect(canvas.getByRole("region")).not.toHaveTextContent(portalledText);
   },
 };

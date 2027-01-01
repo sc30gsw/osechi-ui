@@ -302,6 +302,46 @@ test("with trapFocus Tab on an item closes the menu and leaves the Menubar", asy
   expect(document.activeElement).toBe(document.querySelector("input"));
 });
 
+test("a key that opens a menu leaves the page where it is, and shows an item further down in a list that scrolls", async () => {
+  using page = shown(() => (
+    <>
+      <Menubar>
+        <Menubar.Menu>
+          <Menubar.Target>File</Menubar.Target>
+          <Menubar.Dropdown
+            data-testid="File list"
+            style={{ "max-height": "6rem", "overflow-y": "auto" }}
+          >
+            <For each={["New", "Open", "Save", "Print", "Close"]}>
+              {(name) => <Menu.Item>{name}</Menu.Item>}
+            </For>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+        <Names names={["View"]} />
+      </Menubar>
+      <div style={{ height: "300vh" }} />
+    </>
+  ));
+  await userEvent.click(target("File"));
+  await shows("File");
+  await userEvent.click(target("File"));
+  await shows();
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  await atRest();
+  expect(window.scrollY).toBe(0);
+  await userEvent.keyboard("{Escape}{ArrowUp}");
+  await focuses("Close");
+  await expect
+    .poll(() => {
+      const list = page.get("File list").getBoundingClientRect();
+      const item = document.activeElement?.getBoundingClientRect();
+      return item !== undefined && item.top >= list.top && item.bottom <= list.bottom;
+    })
+    .toBe(true);
+  expect(window.scrollY).toBe(0);
+});
+
 test("one tap on another target opens its menu while the open one stays at a press outside", async () => {
   using _ = shown(() => (
     <Menubar defaultOpenIndex={0}>

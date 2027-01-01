@@ -14,8 +14,11 @@ export function focusOnceShown(
   };
   const focusFound = () => {
     const found = find();
-    found?.focus();
+    found?.focus({ preventScroll: true });
     if (found === undefined || document.activeElement !== found) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement === found) found.scrollIntoView({ block: "nearest" });
+    });
     from = document.body;
     focused = found;
   };

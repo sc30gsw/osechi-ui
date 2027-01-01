@@ -75,7 +75,7 @@ function boxOf(element: Element): Rect {
   return { x, y, width, height };
 }
 
-function sizeOf(element: HTMLElement, style: CSSStyleDeclaration): Size {
+export function sizeOf(element: HTMLElement, style = getComputedStyle(element)): Size {
   const [width, height] = [pixels(style.width), pixels(style.height)];
   const { offsetWidth, offsetHeight } = element;
   const isTheBorderBox = Math.round(width) === offsetWidth && Math.round(height) === offsetHeight;

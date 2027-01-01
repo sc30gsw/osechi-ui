@@ -1,8 +1,10 @@
 type Lightness = readonly number[];
 
-const grays: Lightness = [0.97, 0.94, 0.89, 0.81, 0.72, 0.63, 0.52, 0.43, 0.34, 0.24];
+const grays = [
+  0.97, 0.94, 0.89, 0.81, 0.72, 0.63, 0.52, 0.43, 0.34, 0.24,
+] as const satisfies Lightness;
 
-const hues: readonly { readonly hue: number; readonly lightness: Lightness }[] = [
+const hues = [
   { hue: 25, lightness: [0.97, 0.913, 0.845, 0.769, 0.701, 0.644, 0.591, 0.528, 0.464, 0.4] },
   { hue: 43, lightness: [0.97, 0.93, 0.881, 0.827, 0.778, 0.738, 0.7, 0.646, 0.535, 0.4] },
   { hue: 80, lightness: [0.97, 0.948, 0.921, 0.891, 0.863, 0.841, 0.82, 0.744, 0.589, 0.4] },
@@ -15,7 +17,7 @@ const hues: readonly { readonly hue: number; readonly lightness: Lightness }[] =
   { hue: 292, lightness: [0.97, 0.913, 0.844, 0.768, 0.7, 0.643, 0.59, 0.527, 0.463, 0.4] },
   { hue: 315, lightness: [0.97, 0.914, 0.847, 0.772, 0.705, 0.648, 0.596, 0.531, 0.465, 0.4] },
   { hue: 350, lightness: [0.97, 0.914, 0.847, 0.772, 0.705, 0.649, 0.597, 0.531, 0.465, 0.4] },
-];
+] as const satisfies readonly { readonly hue: number; readonly lightness: Lightness }[];
 
 function turnFrom(from: number, to: number): number {
   return (((to - from) % 360) + 360) % 360;

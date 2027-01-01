@@ -30,17 +30,17 @@ function between(from: number, to: number, share: number): number {
   return from + (to - from) * share;
 }
 
-function endsAround(lightness: number, base: number, { lightest, darkest }: Tuning): Ends {
-  const top = Math.max(lightest, lightness + base * leastStep);
-  const bottom = Math.min(darkest, lightness - (lastShade - base) * leastStep);
+function endsAround(lightness: number, base: number, tuning: Tuning): Ends {
+  const top = Math.max(tuning.lightest, lightness + base * leastStep);
+  const bottom = Math.min(tuning.darkest, lightness - (lastShade - base) * leastStep);
   return {
     top: within(top, lightness, lightestAllowed),
     bottom: within(bottom, darkestAllowed, lightness),
   };
 }
 
-function darkStepOverLightStep(lightness: number, base: number, { top, bottom }: Ends): number {
-  return (lightness - bottom) / (lastShade - base) / ((top - lightness) / base);
+function darkStepOverLightStep(lightness: number, base: number, ends: Ends): number {
+  return (lightness - ends.bottom) / (lastShade - base) / ((ends.top - lightness) / base);
 }
 
 function darkSideExcess(
@@ -50,9 +50,8 @@ function darkSideExcess(
   tuning: Tuning,
 ): number {
   if (base === lastShade) return 0;
-  const [top = lightness] = usual;
   const usualRatio = darkStepOverLightStep(usual[base] ?? lightness, base, {
-    top,
+    top: usual[0] ?? lightness,
     bottom: usual[lastShade] ?? lightness,
   });
   const ratio = darkStepOverLightStep(lightness, base, endsAround(lightness, base, tuning));
@@ -63,14 +62,13 @@ function darkSideExcess(
   return ratio < flattest ? Math.log(ratio / flattest) : 0;
 }
 
-function baseOf({ l, h }: Shade, isGray: boolean, tuning: Tuning): number {
-  const { baseShade } = tuning;
-  if (baseShade !== "auto" && Number.isFinite(baseShade)) {
-    return within(Math.round(baseShade), 0, lastShade);
+function baseOf(given: Shade, isGray: boolean, tuning: Tuning): number {
+  if (tuning.baseShade !== "auto" && Number.isFinite(tuning.baseShade)) {
+    return within(Math.round(tuning.baseShade), 0, lastShade);
   }
-  const usual = usualLightnessOf(isGray ? undefined : h);
-  const distances = usual.map((lightness) => Math.abs(lightness - l));
-  const excessAt = (base: number) => darkSideExcess(l, base, usual, tuning);
+  const usual = usualLightnessOf(isGray ? undefined : given.h);
+  const distances = usual.map((lightness) => Math.abs(lightness - given.l));
+  const excessAt = (base: number) => darkSideExcess(given.l, base, usual, tuning);
   let base = distances.indexOf(Math.min(...distances));
   while (
     base >= firstDarkShade &&
@@ -82,22 +80,23 @@ function baseOf({ l, h }: Shade, isGray: boolean, tuning: Tuning): number {
   return base;
 }
 
-export function shadesOf({ shade: given, rgb }: Given, tuning: Tuning): Shades {
-  const isGray = given.c < grayBelowChroma;
-  const base = shadeNumbers[baseOf(given, isGray, tuning)] ?? lastShade;
-  const { top, bottom } = endsAround(given.l, base, tuning);
+export function shadesOf(given: Given, tuning: Tuning): Shades {
+  const isGray = given.shade.c < grayBelowChroma;
+  const base = shadeNumbers[baseOf(given.shade, isGray, tuning)] ?? lastShade;
+  const { top, bottom } = endsAround(given.shade.l, base, tuning);
   const shadeAt = (shade: number): Given => {
-    if (shade === base) return { shade: sameInRgb({ shade: given, rgb }), rgb };
+    if (shade === base) return { shade: sameInRgb(given), rgb: given.rgb };
     const [end, chroma, steps] =
       shade < base
         ? [top, tuning.lightestChroma, base]
         : [bottom, tuning.darkestChroma, lastShade - base];
     const share = Math.abs(shade - base) / steps;
     const made = inRgb({
-      ...given,
-      l: between(given.l, end, share),
-      c: isGray ? given.c : between(given.c, given.c * chroma, share),
-      h: given.h + (tuning.hueShift * (shade - base)) / lastShade,
+      mode: "oklch",
+      alpha: given.shade.alpha,
+      l: between(given.shade.l, end, share),
+      c: isGray ? given.shade.c : between(given.shade.c, given.shade.c * chroma, share),
+      h: given.shade.h + (tuning.hueShift * (shade - base)) / lastShade,
     });
     return { shade: made, rgb: undefined };
   };

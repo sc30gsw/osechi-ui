@@ -381,7 +381,7 @@ function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(given: Given
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
-  applies: () => boolean = () => true,
+  applies?: () => boolean,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
@@ -389,16 +389,17 @@ export function createBehaviour<P extends Primitive>(
     look: AnyProps,
     { slot, props, own: given = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
   ): AnyProps => {
-    const styled = withRefsHeardOnce(look);
-    const own = withRefsHeardOnce(given);
-    const behaved = bindSlot(
-      styled,
-      own,
-      (attributes) => handle.slot(slot, props, attributes),
-      rules,
-    );
-    const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-    const part = merge(() => (applies() ? behaved : unbehaved));
+    const behaved = (styled: AnyProps, own: ComponentProps) =>
+      bindSlot(styled, own, (attributes) => handle.slot(slot, props, attributes), rules);
+    const sometimes = (styled: AnyProps, own: ComponentProps, doesApply: () => boolean) => {
+      const withIt = behaved(styled, own);
+      const without = bindSlot(styled, own, (attributes) => attributes);
+      return merge(() => (doesApply() ? withIt : without));
+    };
+    const part =
+      applies === undefined
+        ? behaved(look, given)
+        : sometimes(withRefsHeardOnce(look), withRefsHeardOnce(given), applies);
     return measures === undefined ? part : keepMeasures(part, measures, block);
   };
   const bind = (parts: StyledByName, slots: Readonly<Record<string, BoundSlot<P>>>) => {

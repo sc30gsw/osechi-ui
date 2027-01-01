@@ -37,7 +37,7 @@ node scripts/run-skill-checks.ts verify-formal-group-values
 
 When a kernel or a model changes, run `node scripts/check-model-guards.ts formal/group-values/GroupValues.tla.ts` too. It breaks the kernel in each small way it can, one at a time, and names every break that changes a step while each rule still holds. Add the rule that each one breaks.
 
-A break that tla-ts reports is a rule of the model: when it is an invariant, a rule over one state, read its path with the statechart of the `tla` skill. The chart reports no other rule: read that path in the checker's output. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
+A break that tla-ts reports is a rule of the model: when it is an invariant, a rule over one state, read its path with the statechart of the `tla` skill. The chart reports no other rule: read its path in the checker's output. A break of the browser replay names the steps to take on the page: take them by hand before you call the model wrong.
 
 ## Assumptions
 

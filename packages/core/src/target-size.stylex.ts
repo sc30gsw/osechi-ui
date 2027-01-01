@@ -5,4 +5,9 @@ export const targetSize = stylex.defineConsts({
   finger: "2.5rem",
 });
 
+export const fingerRoom = stylex.defineConsts({
+  property: "--osechic-finger-room",
+  given: '""',
+});
+
 export const finger = stylex.defineConsts({ media: "@media (pointer: coarse)" });

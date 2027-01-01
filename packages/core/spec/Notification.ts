@@ -551,7 +551,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
           update({ action: given });
           expect(all(action), `action of ${JSON.stringify(given)}`).toHaveLength(0);
           expect([...at(content).children], "the text alone").toEqual([text]);
-          expect(at(body).hasAttribute("data-with-action"), "data-with-action").toBe(false);
+          expect(at(body).hasAttribute("data-action-position"), "data-action-position").toBe(false);
         }
         const given = [undo(), undo("Show the order")];
         update({ action: given });
@@ -622,7 +622,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.action.under",
-      says: "on a phone the action is under the text, in line with the title and as wide as its label, and the close button stays at the end",
+      says: "on a phone the action is under the text, in line with the title and as wide as the text, and the close button stays at the end",
       about: "part content",
       fixture: withAction({ icon: "i" }),
       assert: async ({ root, at, atWidth }) => {
@@ -630,7 +630,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
           const pressed = boxOf(at(action));
           expect(pressed.top, "under the text").toBeGreaterThanOrEqual(boxOf(at(body)).bottom);
           expect(pressed.left, "in line with the title").toBeCloseTo(boxOf(at(titlePart)).left, 0);
-          expect(pressed.width, "its width").toBeLessThan(boxOf(at(body)).width / 2);
+          expect(pressed.width, "its width").toBeCloseTo(boxOf(at(body)).width, 0);
           expect(boxOf(root).right - boxOf(at(closeButton)).right, "the end").toBeCloseTo(12, 0);
           expect(middleOf(at(closeButton)), "its middle").toBeCloseTo(middleOf(root), 0);
         });
@@ -641,7 +641,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       id: "Notification.action.narrow",
       says: "a Notification with no room for 10rem of text beside the action has the action under the text on a wide page too",
       about: "part content",
-      fixture: withAction({ w: 300 }),
+      fixture: withAction({ w: 260 }),
       assert: async ({ at, atWidth }) => {
         await atWidth(wide, () => {
           expect(boxOf(at(action)).top, "under the text").toBeGreaterThanOrEqual(
@@ -678,7 +678,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.action.bottom",
-      says: "an actionPosition of bottom puts the action under the text on a wide page too, in line with the title and as wide as its label, and auto puts it back beside the text",
+      says: "an actionPosition of bottom puts the action under the text on a wide page too, in line with the title and as wide as the text, and auto puts it back beside the text",
       about: "prop actionPosition",
       fixture: withAction({ w: 420, actionPosition: "bottom" }),
       assert: async ({ at, atWidth, update }) => {
@@ -687,7 +687,7 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
             const [pressed, text] = [boxOf(at(action)), boxOf(at(body))];
             expect(pressed.top, `under the text at ${width}`).toBeGreaterThanOrEqual(text.bottom);
             expect(pressed.left, `in line at ${width}`).toBeCloseTo(boxOf(at(titlePart)).left, 0);
-            expect(pressed.width, `its width at ${width}`).toBeLessThan(text.width / 2);
+            expect(pressed.width, `its width at ${width}`).toBeCloseTo(text.width, 0);
           });
         }
         await atWidth(wide, () => {
@@ -701,13 +701,17 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Notification.action.bottom-width",
-      says: "a Notification as wide as its content, with the action at the bottom, is no wider than the wider of its text and its action needs",
+      says: "a Notification as wide as its content, with the action at the bottom or under the text on a phone, is no wider than the wider of its text and its action needs",
       about: "prop actionPosition",
       fixture: withAction({ w: "max-content", actionPosition: "bottom" }),
-      assert: ({ root, update }) => {
-        const { width } = boxOf(root);
-        update({ action: undefined });
-        expect(width, "the width").toBeCloseTo(boxOf(root).width + 8, 0);
+      assert: async ({ root, atWidth, update }) => {
+        await atWidth(phone, () => {
+          const { width } = boxOf(root);
+          update({ actionPosition: "auto" });
+          expect(boxOf(root).width, "auto on a phone").toBeCloseTo(width, 0);
+          update({ action: undefined });
+          expect(width, "the width").toBeCloseTo(boxOf(root).width + 8, 0);
+        });
       },
       status: "holds",
     },
@@ -737,6 +741,24 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
             }
           });
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "Notification.action.right-width",
+      says: "a Notification as wide as its content, with the action at the right, shows the whole of an action wider than its text",
+      about: "prop actionPosition",
+      fixture: fixture("Notification", { w: "fit-content", actionPosition: "right" }, "Saved"),
+      assert: async ({ container, at, atWidth, update }) => {
+        await atWidth(wide, () => {
+          container.style.width = "max-content";
+          const [first, second] = [undo("Show the order"), undo("Show every other order")];
+          update({ action: [first, second] });
+          expect(boxOf(second).top, "in one row").toBeCloseTo(boxOf(first).top, 0);
+          expect(boxOf(second).right, "inside the action").toBeLessThanOrEqual(
+            boxOf(at(action)).right + 0.5,
+          );
+        });
       },
       status: "holds",
     },

@@ -282,8 +282,10 @@ export const WithTwoActions: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    const [open, later] = ["Open", "Later"].map((name) => canvas.getByRole("button", { name }));
-    await expect(open?.nextElementSibling).toBe(later);
+    const [open, later] = ["Open", "Later"].map((name) =>
+      canvas.getByRole("button", { name }).getBoundingClientRect(),
+    );
+    await expect(open?.right).toBeLessThan(later?.left ?? 0);
   },
 };
 

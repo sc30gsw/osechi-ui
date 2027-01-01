@@ -1,6 +1,6 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { CloseButton } from "#/dist/index.js";
+import { CloseButton, CloseIcon } from "#/dist/index.js";
 import { rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 test("CloseButton keeps default type=button when given explicit type={undefined}", () => {
@@ -25,4 +25,10 @@ test('CloseButton with component="a" and disabled sets aria-disabled without nat
   expect(valuesOf(root, "disabled")).toEqual([]);
   expect(valuesOf(root, "aria-disabled")).toEqual(["true"]);
   expect(valuesOf(root, "data-disabled")).toEqual([true]);
+});
+
+test("CloseIcon takes its size as its width and height, and writes no attribute of that name", () => {
+  const icon = rootElementOf(renderToString(() => <CloseIcon size="20px" />));
+  expect(valuesOf(icon, "size")).toEqual([]);
+  expect(valuesOf(icon, "style")).toEqual([expect.stringMatching(/width:\s*20px.*height:\s*20px/)]);
 });

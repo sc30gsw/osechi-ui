@@ -82,6 +82,7 @@ async function pointAt(element: HTMLElement, x: number, y: number) {
 }
 
 const boxOf = (element: Element) => element.getBoundingClientRect();
+const centreOf = (element: HTMLElement) => boxOf(element).left + element.offsetWidth / 2;
 
 test("it shows beside the pointer on the target, moves with it, and hides as the pointer leaves", async () => {
   using page = floatingPage();
@@ -105,7 +106,7 @@ test("position and offset say where it is from the pointer, and right stays righ
   const pointer = await pointAt(page.get("target"), 100, 60);
   const below = boxOf(page.get("tooltip"));
   expect(below.top - pointer.y).toBeCloseTo(24, -0.01);
-  expect(below.left + below.width / 2 - pointer.x).toBeCloseTo(0, -0.01);
+  expect(centreOf(page.get("tooltip")) - pointer.x).toBeCloseTo(0, -0.01);
   page.setProps({ position: "right" });
   expect(boxOf(page.get("tooltip")).left - pointer.x).toBeCloseTo(24, -0.01);
 });
@@ -208,4 +209,78 @@ test("it renders its label once, however far the pointer moves", async () => {
     await userEvent.hover(page.get("target"), { position: { x, y: 20 } });
   await page.opens();
   expect(made).toBe(1);
+});
+
+test("it shows where the pointer comes in, before the pointer moves", async () => {
+  using page = floatingPage();
+  page
+    .get("target")
+    .dispatchEvent(new MouseEvent("mouseenter", { clientX: target.left + 30, clientY: 160 }));
+  await page.opens();
+  await atRest();
+  expect(boxOf(page.get("tooltip")).left).toBeCloseTo(target.left + 40, -0.01);
+});
+
+test("open at first, it stands at the start of the page until the pointer comes", async () => {
+  using page = floatingPage({ defaultOpened: true });
+  await page.opens();
+  expect(page.get("tooltip").style.left).toBe("auto");
+  await pointAt(page.get("target"), 50, 50);
+  expect(page.get("tooltip").style.left).toMatch(/px$/);
+});
+
+test("a start position begins at the pointer, on the right of it in a right-to-left provider", async () => {
+  for (const dir of ["ltr", "rtl"] as const) {
+    using page = floatingPage({ position: "bottom-start" }, dir);
+    const pointer = await pointAt(page.get("target"), 100, 60);
+    await page.opens();
+    const { left, right } = boxOf(page.get("tooltip"));
+    expect((dir === "ltr" ? left : right) - pointer.x, dir).toBeCloseTo(0, -0.01);
+    await pointerRestsAway();
+  }
+});
+
+test("a label that changes while the pointer rests keeps the tooltip centred on it", async () => {
+  using page = floatingPage({ position: "bottom" });
+  const pointer = await pointAt(page.get("target"), 190, 60);
+  await page.opens();
+  page.setProps({ label: "A label with many more words" });
+  const centre = () => centreOf(page.get("tooltip"));
+  expect(centre() - pointer.x).toBeCloseTo(0, -0.01);
+  page.setProps({ label: "many words ".repeat(20), multiline: true, w: 150 });
+  expect(centre() - pointer.x).toBeCloseTo(0, -0.01);
+});
+
+test("it slides back from the sides of the page when it stands above or below the pointer", async () => {
+  using page = floatingPage({ position: "bottom", label: "A long text that has no room there" });
+  page.get("target").dispatchEvent(new MouseEvent("mouseenter", { clientX: 10, clientY: 150 }));
+  await page.opens();
+  expect(boxOf(page.get("tooltip")).left).toBe(5);
+});
+
+test("multiline is told on the tooltip, and autoContrast gives its text on a light colour one that is not white", async () => {
+  using page = floatingPage({ multiline: true, color: "yellow", autoContrast: false });
+  await pointAt(page.get("target"), 50, 50);
+  await page.opens();
+  expect(page.get("tooltip").hasAttribute("data-multiline")).toBe(true);
+  const textColour = () => getComputedStyle(page.get("tooltip")).color;
+  await expect.poll(textColour).toBe("rgb(255, 255, 255)");
+  page.setProps({ multiline: false, autoContrast: true });
+  await expect.poll(textColour).not.toBe("rgb(255, 255, 255)");
+  expect(page.get("tooltip").hasAttribute("data-multiline")).toBe(false);
+});
+
+test("a label that changes by itself keeps the tooltip centred on the pointer", async () => {
+  const [text, setText] = createSignal("Short");
+  using page = floatingPage({
+    position: "bottom",
+    get label() {
+      return text();
+    },
+  });
+  const pointer = await pointAt(page.get("target"), 190, 60);
+  await page.opens();
+  setText("A longer label");
+  flush();
+  expect(centreOf(page.get("tooltip")) - pointer.x).toBeCloseTo(0, -0.01);
 });

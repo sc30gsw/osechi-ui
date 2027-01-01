@@ -22,3 +22,29 @@ test("a getRootElement that finds an element inside the provider gives it the sc
   dispose();
   host.remove();
 });
+
+test("a provider leaves the manager the app gives it as the provider goes off the page", async () => {
+  const heard: string[] = [];
+  const manager = {
+    get: () => "dark" as const,
+    set: () => {},
+    clear: () => {},
+    subscribe: () => void heard.push("subscribe"),
+    unsubscribe: () => void heard.push("unsubscribe"),
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <OsechiProvider colorSchemeManager={manager} getRootElement={() => host}>
+        Content
+      </OsechiProvider>
+    ),
+    host,
+  );
+  flush();
+  await expect.poll(() => heard).toEqual(["subscribe"]);
+  dispose();
+  host.remove();
+  expect(heard).toEqual(["subscribe", "unsubscribe"]);
+});

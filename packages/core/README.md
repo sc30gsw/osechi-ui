@@ -46,6 +46,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Divider`, with `DividerProps`
 - `Drawer`, with `DrawerProps`, carries `Drawer.Root`, `Drawer.Overlay`, `Drawer.Content`, `Drawer.Header`, `Drawer.Title`, `Drawer.CloseButton`, `Drawer.Body`, `Drawer.Footer`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
+- `EmptyState`, with `EmptyStateProps`, carries `EmptyState.Indicator`, `EmptyState.Title`, `EmptyState.Description`, `EmptyState.Actions`
 - `Fieldset`, with `FieldsetProps`
 - `FileInput`, with `FileInputProps`
 - `FlatTreeNode`, with `FlatTreeNodeProps`

@@ -55,6 +55,7 @@ const trackOf = (color: string | undefined): JSX.CSSProperties => ({
 const thumbOver = (color: string | undefined, alpha: number): JSX.CSSProperties => {
   const tint = `color-mix(in srgb, ${color} ${alpha * 100}%, transparent)`;
   return {
+    "background-color": "white",
     "--color-slider-thumb-image":
       color === undefined ? undefined : `linear-gradient(${tint}, ${tint}), ${checkerboard.image}`,
   };

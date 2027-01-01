@@ -57,6 +57,27 @@ export const Default: Story = {
   },
 };
 
+export const DefaultPosition: Story = {
+  args: { defaultPosition: 20 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-valuenow", "20");
+  },
+};
+
+export const Horizontal: Story = {
+  args: { orientation: "horizontal" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-orientation", "horizontal");
+  },
+};
+
+export const Vertical: Story = {
+  args: { orientation: "vertical" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-orientation", "vertical");
+  },
+};
+
 export const Controlled: Story = {
   render: (args: CompareSliderProps) => {
     const [position, setPosition] = createSignal(30);
@@ -80,17 +101,29 @@ export const Controlled: Story = {
   },
 };
 
+const moveOverAQuarterOf = async (canvasElement: HTMLElement) => {
+  const root = canvasElement.querySelector(`.${CompareSlider.classes.root}`);
+  if (root === null) throw new Error("the slider has no root");
+  const { left, top, width } = root.getBoundingClientRect();
+  await userEvent.pointer({
+    target: root,
+    coords: { clientX: left + width / 4, clientY: top + 10 },
+  });
+};
+
 export const ChangePositionOnHover: Story = {
   args: { changePositionOnHover: true },
   play: async ({ canvas, canvasElement }) => {
-    const root = canvasElement.querySelector(`.${CompareSlider.classes.root}`);
-    if (root === null) throw new Error("the slider has no root");
-    const { left, top, width } = root.getBoundingClientRect();
-    await userEvent.pointer({
-      target: root,
-      coords: { clientX: left + width / 4, clientY: top + 10 },
-    });
+    await moveOverAQuarterOf(canvasElement);
     await expect(canvas.getByRole("slider")).toHaveAttribute("aria-valuenow", "25");
+  },
+};
+
+export const StaysUnderAHover: Story = {
+  args: { changePositionOnHover: false },
+  play: async ({ canvas, canvasElement }) => {
+    await moveOverAQuarterOf(canvasElement);
+    await expect(canvas.getByRole("slider")).toHaveAttribute("aria-valuenow", "50");
   },
 };
 
@@ -116,6 +149,15 @@ export const CustomHandle: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("slider")).toHaveTextContent("Drag");
+  },
+};
+
+export const WithHandle: Story = {
+  args: { disabled: false, withHandle: true },
+  play: async ({ canvas }) => {
+    const handle = canvas.getByRole("slider");
+    await expect(getComputedStyle(handle).opacity).toBe("1");
+    await expect(handle).not.toHaveAttribute("aria-disabled", "true");
   },
 };
 

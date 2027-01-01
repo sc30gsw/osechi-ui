@@ -22,8 +22,19 @@ beforeAll(async () => {
 afterAll(() => stylesheet.remove());
 
 const { olive, salmon } = testColours;
-const { Box, Checkbox, Code, OsechiProvider, Paper, Pill, Progress, Radio, Switch, TextInput } =
-  library;
+const {
+  Box,
+  Checkbox,
+  Code,
+  OsechiProvider,
+  Paper,
+  Pill,
+  Progress,
+  Radio,
+  RingProgress,
+  Switch,
+  TextInput,
+} = library;
 
 type Scheme = "light" | "dark";
 
@@ -47,6 +58,7 @@ function Parts(props: { scheme: Scheme }) {
       <Progress.Root data-part="progress">
         <Progress.Section value={40} aria-label="Cooked" />
       </Progress.Root>
+      <RingProgress sections={[]} attributes={{ curve: { "data-part": "ring" } }} />
       <Box data-part="track" bg="track" />
       <Box data-part="success" bg="success" />
     </div>
@@ -117,7 +129,8 @@ function mounted(
       [...host.querySelectorAll<HTMLElement>("[data-part]")].map((part) => {
         const name = part.dataset["part"] ?? "";
         const field = part.matches("input") ? part : part.querySelector("input");
-        return [name, inSrgb(getComputedStyle(field ?? part).backgroundColor)];
+        const { backgroundColor, stroke } = getComputedStyle(field ?? part);
+        return [name, inSrgb(part.matches("circle") ? stroke : backgroundColor)];
       }),
     );
   return { host, read, dispose };
@@ -236,7 +249,7 @@ test("a palette of the theme named as a surface keeps the name for itself", tag,
 });
 
 test(
-  "the track and success tokens repaint the empty part of a Progress and a success colour where the app sets them",
+  "the track and success tokens repaint the empty part of a Progress and a RingProgress and a success colour where the app sets them",
   tag,
   () => {
     const { host, read, dispose } = mounted(() => ({}));
@@ -248,6 +261,7 @@ test(
     expect(read()).toEqual({
       ...plain,
       progress: olive,
+      ring: olive,
       switch: olive,
       track: olive,
       success: salmon,

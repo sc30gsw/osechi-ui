@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, Show } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
@@ -369,6 +370,11 @@ export function Checkbox(rawProps: CheckboxProps) {
       if (control !== undefined) control.indeterminate = indeterminate;
     },
   );
+  const tellAgent = agentRef("check", {
+    component: "checkbox",
+    held,
+    isPartly: () => props.indeterminate,
+  });
   const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",
     ring: inlineControlRings,
@@ -407,6 +413,7 @@ export function Checkbox(rawProps: CheckboxProps) {
             ref={(element) => {
               control = element;
               ref(element);
+              tellAgent?.(element);
             }}
             id={field.id()}
             aria-describedby={field.describedBy()}

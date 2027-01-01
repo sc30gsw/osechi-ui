@@ -4,7 +4,11 @@ export const defaultStablePrefix = "osechi";
 
 export const stableClassPrefix = `${defaultStablePrefix}-`;
 
-export const partCondition = `:where([class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"])`;
+const ofAPart = `[class^="${stableClassPrefix}"], [class*=" ${stableClassPrefix}"]`;
+
+export const partCondition = `:where(${ofAPart})`;
+
+export const noPartCondition = `:where(:not(${ofAPart}))`;
 
 export const hiddenPartRule = `[hidden]${partCondition}:not([hidden="until-found"]){display:none}`;
 

@@ -1,5 +1,6 @@
 export {
   columnPinningFeature,
+  columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   constructRow,
@@ -26,6 +27,10 @@ export type {
   Cell,
   Column,
   ColumnHelper,
+  ColumnResizeDirection,
+  ColumnResizeMode,
+  columnResizingState,
+  ColumnSizingState,
   Header,
   OnChangeFn,
   PaginationState,

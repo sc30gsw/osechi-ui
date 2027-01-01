@@ -39,7 +39,7 @@ const cases: readonly {
 function inAModal(field: () => JSX.Element) {
   const onClose = vi.fn<() => void>();
   const page = shown(() => (
-    <Modal opened onClose={onClose} title="Booking" transitionProps={{ duration: 0 }}>
+    <Modal opened onClose={onClose} label="Booking" transitionProps={{ duration: 0 }}>
       {field()}
     </Modal>
   ));

@@ -126,7 +126,7 @@ function PickerInAModal() {
       <Modal
         opened={opened()}
         onClose={() => setOpened(false)}
-        title={timePickerBooking.title}
+        label={timePickerBooking.title}
         portalProps={portalProps}
         closeButtonProps={{ "aria-label": timePickerBooking.closeButton }}
       >

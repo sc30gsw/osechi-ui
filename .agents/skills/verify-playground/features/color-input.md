@@ -1,6 +1,6 @@
 # ColorInput
 
-A `ColorInput` lets a user type the colour of an ink, or pick it in a dropdown that opens under the field.
+A `ColorInput` lets a user type the colour of a text, or pick it in a dropdown that opens under the field.
 
 ## Sub-features
 
@@ -19,7 +19,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Typed.** Type in the `Ink` field and read the output. `apps/playground/tests/color-input.e2e.ts` drives "a typed colour reaches the app, and a text that is no colour is put right".
+- **Typed.** Type in the `Text color` field and read the output. `apps/playground/tests/color-input.e2e.ts` drives "a typed colour reaches the app, and a text that is no colour is put right".
 - **Picked.** The same file drives "the dropdown opens with the focus and writes the colour that is picked".
 - **Swatches.** The same file drives "a press of a swatch closes the dropdown of a field that asks for it".
 - **Settings.** The same file drives "the settings change the format, the size, and what the user can do".

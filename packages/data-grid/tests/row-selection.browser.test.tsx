@@ -13,6 +13,7 @@ import type {
 } from "#/src/index.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { drawn } from "#/tests/support/drawn.ts";
+import { selectFilterFn } from "#/src/select-filter-fn.ts";
 import { settleTasks } from "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
@@ -138,6 +139,19 @@ test("a range with Shift starts at the last selected row when none was pressed, 
   const empty = gridOf();
   empty.click(empty.box("d"), shift);
   expect(empty.selected()).toBe("d");
+});
+
+test("a range with Shift starts at the selected row also where a filter keeps the rows over a match", () => {
+  const { box, click, selected } = gridOf({
+    columnFilters: [{ id: "name", value: ["A", "B", "C", "D"] }],
+    columns: column.columns([
+      column.accessor("name", { header: "Name", filterFn: selectFilterFn }),
+    ]),
+    filterFromLeafRows: true,
+    tableOptions: { initialState: { rowSelection: { a: true } } },
+  });
+  click(box("d"), { shiftKey: true });
+  expect(selected()).toBe("abcd");
 });
 
 test("a range with Shift takes the rows in the order they are shown, and passes over those that cannot be selected", () => {

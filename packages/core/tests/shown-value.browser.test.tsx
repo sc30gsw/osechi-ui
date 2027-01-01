@@ -35,6 +35,7 @@ const {
   Menu,
   JsonInput,
   NativeSelect,
+  NavLink,
   createPinInput,
   PinInput,
   Pagination,
@@ -499,6 +500,17 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
+    },
+  },
+  NavLink: {
+    "with nested links": {
+      view: holding(false, ({ given, changed }) => (
+        <NavLink data-testid="target" label="Reports" opened={given()} onChange={changed}>
+          <NavLink href="#monthly" label="Monthly" />
+        </NavLink>
+      )),
+      act: press,
+      state: attribute("aria-expanded"),
     },
   },
   PillsInputField: {

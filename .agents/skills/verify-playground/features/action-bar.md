@@ -26,5 +26,4 @@ Preconditions:
 ## Gotchas
 
 - The bar of the orders is off on a fresh page, so that it covers nothing in the other sections. The one in the card gives the consumer's refs drive its elements.
-- `onClose` runs one task after an Escape, so poll for the bar after the key.
 - The bar takes 200 milliseconds to leave, so poll its count after a close.

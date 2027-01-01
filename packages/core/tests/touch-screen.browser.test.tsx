@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day, NavLink } = library;
+const { ActionBar, Day, NavLink } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -77,6 +77,23 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
     );
 
     expect(height).toBeGreaterThanOrEqual(44);
+  },
+);
+
+test.for(["xs", "sm", "md", "lg", "xl"] as const)(
+  "on a touch screen, an ActionBar.CloseButton of size %s takes a press over at least 40 pixels each way",
+  async (size) => {
+    const host = mounted(() => (
+      <ActionBar opened withinPortal={false} transitionProps={{ duration: 0 }}>
+        <ActionBar.CloseButton size={size} />
+      </ActionBar>
+    ));
+    const { width, height } = await commands.pressAreaOnATouchScreen(
+      pageOf(host.innerHTML),
+      "button",
+    );
+
+    expect(Math.round(Math.min(width, height))).toBeGreaterThanOrEqual(40);
   },
 );
 

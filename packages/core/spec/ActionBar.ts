@@ -135,13 +135,10 @@ const gapsOf = (element: Element) => {
 
 const status = ({ container }: Rendered) => container.querySelector('[role="status"]');
 
-const theNextTask = () => new Promise((resolve) => setTimeout(resolve));
-
-async function callsAfterEscape(within?: HTMLElement | null): Promise<readonly string[]> {
+function callsAfterEscape(within?: HTMLElement | null): readonly string[] {
   calls.length = 0;
   const pressed = { key: "Escape", bubbles: true, cancelable: true };
   (within ?? document.body).dispatchEvent(new KeyboardEvent("keydown", pressed));
-  await theNextTask();
   return [...calls];
 }
 
@@ -247,6 +244,20 @@ const whereItIs: readonly ActionBarEntry[] = [
       expect(at(affix).hasAttribute("data-with-safe-area"), "not given").toBe(true);
       update({ affixProps: { withSafeArea: false } });
       expect(at(affix).hasAttribute("data-with-safe-area"), "off").toBe(false);
+    },
+  }),
+  holds({
+    id: "ActionBar.safe-area.theme",
+    says: "a theme that turns withSafeArea off for Affix turns it off for the bar, unless affixProps turns it on",
+    about: "prop affixProps",
+    fixture: unbuilt(
+      "OsechiProvider",
+      { theme: { components: { Affix: { defaultProps: { withSafeArea: false } } } } },
+      [actionBar(), actionBar({ affixProps: { withSafeArea: true } })],
+    ),
+    assert: ({ all }) => {
+      const clear = all(affix).map((around) => around.hasAttribute("data-with-safe-area"));
+      expect(clear).toEqual([false, true]);
     },
   }),
   holds({
@@ -560,34 +571,31 @@ const howItCloses: readonly ActionBarEntry[] = [
     says: "with closeOnEscape one Escape calls onClose once, wherever the focus is, and only while the bar is open",
     about: "prop closeOnEscape",
     fixture: actionBar(listening),
-    assert: async ({ at, update }) => {
-      expect(await callsAfterEscape(), "on the page").toEqual(["close"]);
-      expect(await callsAfterEscape(at(actionBarMember.closeButton)), "in the bar").toEqual([
-        "close",
-      ]);
+    assert: ({ at, update }) => {
+      expect(callsAfterEscape(), "on the page").toEqual(["close"]);
+      expect(callsAfterEscape(at(actionBarMember.closeButton)), "in the bar").toEqual(["close"]);
       update({ opened: false, keepMounted: true });
-      expect(await callsAfterEscape(), "closed").toEqual([]);
+      expect(callsAfterEscape(), "closed").toEqual([]);
       update({ opened: true });
-      expect(await callsAfterEscape(), "open again").toEqual(["close"]);
+      expect(callsAfterEscape(), "open again").toEqual(["close"]);
       update({ closeOnEscape: undefined });
-      expect(await callsAfterEscape(), "without closeOnEscape").toEqual([]);
+      expect(callsAfterEscape(), "without closeOnEscape").toEqual([]);
     },
   }),
   holds({
     id: "ActionBar.escape.stopped",
-    says: "an Escape whose propagation a handler stops still closes the bar, and one that a handler prevents or that ends a composition does not",
+    says: "an Escape that a handler of the pressed element stops or prevents still closes the bar, and one that ends a composition does not",
     about: "prop closeOnEscape",
     fixture: besideTheBar(
       field("Stops", { onKeyDown: (event: Event) => event.stopPropagation() }),
       field("Prevents", { onKeyDown: (event: Event) => event.preventDefault() }),
     ),
-    assert: async (rendered) => {
-      expect(await callsAfterEscape(fieldIn(rendered, "Stops")), "stopped").toEqual(["close"]);
-      expect(await callsAfterEscape(fieldIn(rendered, "Prevents")), "prevented").toEqual([]);
+    assert: (rendered) => {
+      expect(callsAfterEscape(fieldIn(rendered, "Stops")), "stopped").toEqual(["close"]);
+      expect(callsAfterEscape(fieldIn(rendered, "Prevents")), "prevented").toEqual(["close"]);
       calls.length = 0;
       const composing = { key: "Escape", bubbles: true, isComposing: true };
       fieldIn(rendered, "Stops").dispatchEvent(new KeyboardEvent("keydown", composing));
-      await theNextTask();
       expect(calls, "composing").toEqual([]);
     },
   }),
@@ -602,9 +610,9 @@ const howItCloses: readonly ActionBarEntry[] = [
         field("Modal"),
       ]),
     ),
-    assert: async (rendered) => {
+    assert: (rendered) => {
       for (const name of ["Keeps", "Inside", "Modal"]) {
-        expect(await callsAfterEscape(fieldIn(rendered, name)), name).toEqual([]);
+        expect(callsAfterEscape(fieldIn(rendered, name)), name).toEqual([]);
       }
     },
   }),

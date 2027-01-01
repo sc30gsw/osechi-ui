@@ -53,19 +53,19 @@ export type ActionBarProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Whether the bar is shown. */
+    /** Whether the bar is shown. The app owns it: `onClose` only asks for a close, and the bar stays until this is `false`. */
     opened: boolean;
-    /** Called when `ActionBar.CloseButton` is pressed, and when Escape is with `closeOnEscape`. A change the app makes to `opened` does not call it. */
+    /** Called when a press on `ActionBar.CloseButton`, or Escape with `closeOnEscape`, asks to close the bar. A change the app makes to `opened` does not call it. */
     onClose?: () => void;
-    /** The distance of the bar from each side of the viewport, as on `Affix`: `{ bottom: 30, left: 0, right: 0 }` unless given, the middle of the bottom edge. For a bar at one side, name that side alone. */
+    /** Where the bar is, as on `Affix`: `{ bottom: 30, left: 0, right: 0 }` unless given, the middle of the bottom edge. For one side, leave the other out. */
     position?: AffixProps["position"];
     /** The `z-index` of the bar, 200 unless given. */
     zIndex?: AffixProps["zIndex"];
     /** Renders the bar in a `Portal`, `true` unless given. `false` renders it where it is written, also on the server. */
     withinPortal?: boolean;
-    /** The props of that `Portal`. */
+    /** The props of the `Portal`, used only with `withinPortal`. */
     portalProps?: AffixProps["portalProps"];
-    /** The other props of the `Affix` that places the bar. It lets presses beside the bar through to the page, and its `withSafeArea` is on unless given, so the bar stays clear of the home indicator of a phone. */
+    /** The other props of the `Affix` that places the bar. It lets presses beside the bar through to the page, and its `withSafeArea` is on unless given here or in the theme's `Affix`, so the bar stays clear of the home indicator of a phone. */
     affixProps?: Omit<AffixProps, SetByTheActionBar>;
     /** How the bar enters and leaves, with `pop` over 200 milliseconds unless given. An object without a `transition` fades, and one without a `duration` takes 250 milliseconds. */
     transitionProps?: Partial<Omit<TransitionProps, "children" | "keepMounted" | "mounted">>;
@@ -75,9 +75,9 @@ export type ActionBarProps = ElementProps<
     radius?: PaperProps["radius"];
     /** Draws a border of one pixel around the bar. */
     withBorder?: boolean;
-    /** Off unless `true`: Escape calls `onClose`, wherever the focus is. An Escape pressed in a dialog, in a dropdown or under `data-osechi-stop-propagation="true"` does not, nor does one that a handler prevented or that something else answered, such as an open `Select`. */
+    /** Off unless `true`: Escape calls `onClose`, wherever the focus is, but in a dialog, a dropdown, a field whose options are open, the field of an `Editable` or an element with `data-osechi-stop-propagation="true"`. It also closes a shown `Tooltip`. */
     closeOnEscape?: boolean;
-    /** What a screen reader says each time the bar opens, and when this changes while it is open. It is not seen. Give it while the bar is closed too: a screen reader hears the text only in a status that is already on the page. */
+    /** What a screen reader says when the bar opens, and when this changes while it is open. Give it while the bar is closed too, so its status is on the page before the text. */
     announcement?: JSX.Element;
     /** Keeps the closed bar in the document with `display: none`, so what it holds keeps its state. */
     keepMounted?: boolean;

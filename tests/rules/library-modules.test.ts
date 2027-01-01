@@ -1191,6 +1191,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
+    file: "packages/data-grid/src/DataGridSelectionBar.tsx",
+    property: "outline",
+    value: '{default:null,[floats]:{default:null,[forcedColors]:"0.0625remsolidCanvasText"}}',
+    alone: true,
+    reason:
+      "the bar takes no focus, and forced colours drop the shadow of a floating one, so a line of the text colour is its only edge there",
+  },
+  {
     file: "packages/dates/src/TimePicker.tsx",
     property: "outline",
     value: '"none"',

@@ -189,6 +189,7 @@ export { ToolbarToggleItem, type ToolbarToggleItemProps } from "#/src/ToolbarTog
 export { Tooltip, type TooltipProps } from "#/src/Tooltip.tsx";
 export { TooltipFloating, type TooltipFloatingProps } from "#/src/TooltipFloating.tsx";
 export { Tree, type TreeProps } from "#/src/Tree.tsx";
+export { Typography, type TypographyProps } from "#/src/Typography.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {

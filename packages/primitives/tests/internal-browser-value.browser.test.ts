@@ -9,6 +9,7 @@ import {
   mapBrowserValue,
   readOn,
   type Subscription,
+  whereAllowed,
 } from "#/src/internal-browser-value.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
 import {
@@ -292,4 +293,69 @@ test("a settable browser value shows what it is given at the next flush, in orde
   flush();
   expect(value()).toBe(6);
   expect(mount(settable)[0]()).toBe(6);
+});
+
+test("an onChange that is gone by the time a value arrives is not called, and raises nothing", async () => {
+  const seen: number[] = [];
+  const held: { onChange?: (value: number) => void; deliver?: (value: number) => void } = {
+    onChange: (value) => seen.push(value),
+  };
+  const value = mount(() =>
+    createBrowserValue<number>(
+      (deliver) => {
+        held.deliver = deliver;
+        deliver(1);
+      },
+      {
+        loadingValue: 0,
+        get onChange() {
+          return held.onChange;
+        },
+      },
+    ),
+  );
+  flush();
+  held.onChange = undefined;
+  held.deliver?.(2);
+  await nextTask();
+  flush();
+  expect([value(), seen]).toEqual([2, [1]]);
+});
+
+test("what a read throws reaches the caller as it is, also when it is no object", () => {
+  function* thrower() {
+    yield;
+  }
+  for (const thrown of [null, "text"]) {
+    const caught = (() => {
+      try {
+        return whereAllowed<unknown>(
+          () => thrower().throw(thrown),
+          () => "blocked",
+          () => undefined,
+        );
+      } catch (error) {
+        return { error };
+      }
+    })();
+    expect(caught).toEqual({ error: thrown });
+  }
+});
+
+test("a value whose new source is blocked goes back to the loading value", () => {
+  const [source, setSource] = createSignal("open");
+  const value = mount(() =>
+    createBrowserValue<number, string>(
+      (deliver, _keep, from) => {
+        if (from === "blocked") throw new DOMException("blocked", "SecurityError");
+        deliver(1);
+      },
+      { loadingValue: 7, config: source },
+    ),
+  );
+  expect(value()).toBe(1);
+
+  setSource("blocked");
+  flush();
+  expect(value()).toBe(7);
 });

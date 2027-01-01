@@ -20,8 +20,10 @@ export function createHeldDates(
     finalValue: first,
     onChange: ({ value }) => props.onChange?.(value),
   });
-  const ofThisType = (selected: SelectedDates) =>
-    selected.type === props.type ? selected : first();
+  const ofThisType = (selected: SelectedDates) => {
+    if (selected.type !== props.type) return first();
+    return write ? datesOf(selected.type, selected.value, write) : selected;
+  };
   const selected = createMemo(() => ofThisType(held.value()));
   const type = createMemo(() => props.type);
   const askInTheNewShape = () => {

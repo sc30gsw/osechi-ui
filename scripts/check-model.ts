@@ -1,15 +1,14 @@
 import { parseArgs } from "node:util";
-import { modelSuffixes } from "#/scripts/formal/chart.ts";
 import { reachedIn, reachedOf, unlikeTheChart } from "#/scripts/formal/reached.ts";
-import { runTlc, type TlcRun, typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
+import { modelSuffix, runTlc, type TlcRun } from "#/scripts/formal/tlc.ts";
 
-const usage = `usage: check-model.ts <model>{${modelSuffixes.join(",")}}`;
+const usage = `usage: check-model.ts <model>${modelSuffix}`;
 
 async function countsProblemOf(
   { rule, graph }: TlcRun,
   model: string,
 ): Promise<string | undefined> {
-  if (rule !== undefined || !model.endsWith(typeScriptModelSuffix)) return undefined;
+  if (rule !== undefined) return undefined;
   if (graph === undefined) return `${model} gave no state graph, so nothing counted its states.`;
   return unlikeTheChart(model, reachedIn(graph), await reachedOf(model));
 }

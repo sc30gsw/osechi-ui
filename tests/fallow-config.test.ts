@@ -7,7 +7,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
-import { modelSuffixes } from "#/scripts/formal/chart.ts";
+import { modelSuffix } from "#/scripts/formal/tlc.ts";
 import { manualEntryPointsIn, unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
@@ -138,9 +138,7 @@ function matchesAny(file: string, patterns: readonly string[]): boolean {
 function isBesideItsModel(file: string): boolean {
   return (
     chartOrView.test(file) &&
-    modelSuffixes.some((suffix) =>
-      existsSync(join(repositoryRoot, file.replace(chartOrView, suffix))),
-    )
+    existsSync(join(repositoryRoot, file.replace(chartOrView, modelSuffix)))
   );
 }
 
@@ -224,8 +222,8 @@ test("a hook command line splits at a separator written alone or glued to a word
     ["tee", "out.txt"],
     ["ls"],
   ]);
-  expect(commandsOf("npx tla-ts 'models/My Tabs.tla' || true")).toEqual([
-    ["npx", "tla-ts", "models/My Tabs.tla"],
+  expect(commandsOf("npx tla-ts 'models/My Tabs.tla.ts' || true")).toEqual([
+    ["npx", "tla-ts", "models/My Tabs.tla.ts"],
     ["true"],
   ]);
   expect(commandsOf(`vp run e2e run a.e2e.ts --grep="two words" --grep='a;b' -t"x y"z`)).toEqual([

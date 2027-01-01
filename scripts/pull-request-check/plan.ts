@@ -1,4 +1,5 @@
 import { storySpec } from "#/scripts/fails-first.ts";
+import type { StoriesJudged } from "#/scripts/repository.ts";
 
 export type CheckId =
   | "static"
@@ -12,11 +13,9 @@ export type CheckId =
   | "story spec"
   | "shared code";
 
-export type Check = {
+export type Check = StoriesJudged & {
   readonly id: CheckId;
   readonly files: readonly string[];
-  readonly unreachedComponents?: readonly string[];
-  readonly playedStories?: readonly string[];
 };
 
 export type Facts = {

@@ -114,10 +114,10 @@ describe("the text check", () => {
       expect(afterReview.stderr).toContain("own commits after it change docs/notes.md");
       const notInThePullRequest = check({ title, body: bodyWith(minimal, undefined, base) }, head);
       expect(notInThePullRequest.stderr).toContain("which is not a commit of this pull request");
-      const model = commit("Tabs.tla");
+      const model = commit("Tabs.tla.ts");
       const uncharted = check({ title, body: bodyWith(minimal, undefined, model) }, model);
       expect(uncharted.stderr).toContain(
-        "changes Tabs.tla, but ## Verification has no mermaid chart",
+        "changes Tabs.tla.ts, but ## Verification has no mermaid chart",
       );
     });
   });

@@ -11,6 +11,7 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import type { CascaderStore } from "#/src/create-cascader.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import type { GivenToPart } from "#/src/parts.ts";
+import { scrollSideways } from "#/src/scroll-sideways.ts";
 import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 import type { Style } from "#/src/styles-api.ts";
@@ -85,6 +86,15 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
   createEffect(
     () => [store.path(), store.isByKeys()] as const,
     ([, byKeys]) => hover.columnsChanged(byKeys),
+  );
+  createEffect(
+    () => [store.path(), store.window()] as const,
+    ([, { end }]) => {
+      const newest = columns.get(end - 1);
+      if (!opensOnHover() && around !== undefined && newest !== undefined) {
+        scrollSideways(around, newest);
+      }
+    },
   );
   createWindowEvent("mousemove", (event) => {
     const isInside = event.target instanceof Node && around?.contains(event.target) === true;

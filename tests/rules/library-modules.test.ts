@@ -528,6 +528,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/scroll-sideways.ts",
+    reason:
+      "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
+  },
+  {
     file: "packages/core/src/tree-item.ts",
     reason:
       "it reads at each arrow key which way the tree runs, so that the key opens towards the text",

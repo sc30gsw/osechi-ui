@@ -703,6 +703,40 @@ test("floatingHeight viewport keeps a column in the room the page has", async ()
   );
 });
 
+test.each(["ltr", "rtl"] as const)(
+  "where the page is too narrow for every column, the newest one is in view, %s",
+  async (dir) => {
+    const { field, at, lists } = cascaderPage(() => (
+      <DirectionProvider initialDirection={dir} detectDirection={false}>
+        <Cascader
+          label="Place"
+          data={places}
+          defaultValue={tokyo}
+          columnWidth={innerWidth * 0.45}
+          dir={dir}
+        />
+      </DirectionProvider>
+    ));
+    const isInView = (index: number) => {
+      const column = found(lists()[index]).getBoundingClientRect();
+      const { left, right } = found(
+        document.querySelector(".osechi-Cascader-columnsList"),
+      ).getBoundingClientRect();
+      return column.left >= left - 1 && column.right <= right + 1;
+    };
+    await userEvent.click(field());
+    await atRest();
+    expect([isInView(0), isInView(2)]).toEqual([false, true]);
+
+    at("Asia").scrollIntoView({ inline: "nearest" });
+    at("Europe").click();
+    await atRest();
+    at("France").click();
+    await atRest();
+    expect(isInView(2)).toBe(true);
+  },
+);
+
 test("the line between two columns follows the theme's scale", async () => {
   const [scale, setScale] = createSignal(1);
   cascaderPage(() => (

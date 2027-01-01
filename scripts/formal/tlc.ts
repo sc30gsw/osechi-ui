@@ -272,7 +272,8 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
     if (
       graph?.states.size === countsIn(stdout).distinct &&
       graph.states.size > 0 &&
-      !options.mayIdle
+      !options.mayIdle &&
+      (!isTypeScriptModel(spec) || run.dumpFile === typeScriptDumpFileOf(run.cwd, spec))
     ) {
       mkdirSync(dirname(run.dumpFile), { recursive: true });
       renameSync(graphFile, run.dumpFile);

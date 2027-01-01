@@ -89,3 +89,25 @@ test(
     );
   },
 );
+
+test(
+  "a model in TypeScript edited while tla-ts checks it and then put back gets the graph of the text it has",
+  { tags: ["rule:tlc-graph-kept-by-content"] },
+  async () => {
+    const typeScriptModel = "formal/Count.tla.ts";
+    const countTo = (size: number, run: string) =>
+      `// ${run}\nlet count = 0;\nexport const up = () => { count = (count + 1) % ${size}; };\n`;
+    const three = countTo(3, randomUUID());
+    await inTemporaryTree(
+      { "package.json": '{"type":"module"}', [typeScriptModel]: three },
+      async (root) => {
+        const asked = checkedGraph(typeScriptModel, { root });
+        writeFileSync(join(root, typeScriptModel), countTo(5, randomUUID()));
+        await asked;
+        writeFileSync(join(root, typeScriptModel), three);
+
+        expect((await checkedGraph(typeScriptModel, { root })).states.size).toBe(3);
+      },
+    );
+  },
+);

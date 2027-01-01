@@ -17,6 +17,7 @@ export function state({ opened, disabled }: PopoverVars): string {
 
 const steps: Readonly<Record<string, string>> = {
   pressTarget: "you press the target",
+  pressContextMenu: "you right-click its context area",
   pressOutside: "you press the page outside",
   escapeInside: "you press Escape in the dropdown",
   escapeElsewhere: "you press Escape on the target",

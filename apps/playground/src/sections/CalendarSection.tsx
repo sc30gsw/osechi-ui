@@ -67,7 +67,7 @@ export function CalendarSection() {
           {calendarNames.refuses}
         </label>
       </div>
-      <div role="group" aria-label={calendarNames.dropdowns}>
+      <div role="group" aria-label={calendarNames.nativeSelects}>
         <Calendar
           defaultDate={heldFirst.date}
           withNativeLevelSelect

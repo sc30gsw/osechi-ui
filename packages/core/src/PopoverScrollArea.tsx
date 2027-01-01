@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createSignal, onSettled, untrack } from "solid-js";
+import { createResizeObserver } from "@osechi/primitives";
+import { createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js";
+import { createDirection } from "#/src/direction.tsx";
 import {
   createParts,
   defaultsOf,
@@ -26,10 +28,20 @@ const styles = stylex.create({
       default: gutterWidth,
       "[data-offset-content]": `max(${gutterWidth}, var(--scrollarea-scrollbar-size))`,
     },
-    marginInlineEnd: `calc(${gutterWidth} * -1)`,
+    "--popover-scroll-area-padding-start": {
+      default: "0px",
+      "[data-bar-at-start]": "var(--popover-scroll-area-padding)",
+    },
+    "--popover-scroll-area-padding-end": {
+      default: "var(--popover-scroll-area-padding)",
+      "[data-bar-at-start]": "0px",
+    },
+    marginInlineEnd: { default: `calc(${gutterWidth} * -1)`, "[data-bar-at-start]": null },
+    marginInlineStart: { default: null, "[data-bar-at-start]": `calc(${gutterWidth} * -1)` },
   },
   content: {
-    paddingInlineEnd: "var(--popover-scroll-area-padding)",
+    paddingInlineEnd: "var(--popover-scroll-area-padding-end)",
+    paddingInlineStart: "var(--popover-scroll-area-padding-start)",
   },
 });
 
@@ -51,17 +63,43 @@ const defaults = defaultsOf<PopoverScrollAreaProps>("PopoverScrollArea")({
 
 export function PopoverScrollArea(rawProps: PopoverScrollAreaProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const [gutter, setGutter] = createSignal<number>();
+  const direction = createDirection().dir;
+  const barSide = () =>
+    props.verticalScrollbarPosition === (direction() === "rtl" ? "right" : "left")
+      ? "start"
+      : "end";
   let area: HTMLDivElement | undefined;
+  const [placed, setPlaced] = createSignal<HTMLDivElement>();
   onSettled(() => {
-    if (area !== undefined) setGutter(gutterOf(area));
+    setPlaced(area);
   });
+  const [watchInside, inside] = createResizeObserver();
+  const [watchOutside, outside] = createResizeObserver({ box: "border-box" });
+  const gutter = createMemo(
+    () => {
+      const element = placed();
+      inside();
+      outside();
+      return element && gutterOf(element, barSide());
+    },
+    { equals: (one, other) => one?.holder === other?.holder && one?.width === other?.width },
+  );
+  createEffect(
+    () => gutter()?.holder,
+    (holder) => {
+      if (holder === undefined) return;
+      watchInside(holder);
+      watchOutside(holder);
+    },
+  );
   const { root } = createParts("PopoverScrollArea", styles, props, {
     keep: ["children", "offsetScrollbars"],
-    mod: () => ({ offsetContent: props.offsetScrollbars }),
+    mod: () => ({ offsetContent: props.offsetScrollbars, barAtStart: barSide() === "start" }),
     keptStyle: () => {
-      const width = gutter();
-      return width === undefined ? {} : { "--popover-scroll-area-gutter": `${width}px` };
+      const measured = gutter();
+      return measured === undefined
+        ? {}
+        : { "--popover-scroll-area-gutter": `${measured.width}px` };
     },
     wraps: scrollAreaParts,
   });

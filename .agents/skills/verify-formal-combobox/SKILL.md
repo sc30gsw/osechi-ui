@@ -18,7 +18,7 @@ An arrow key on a closed Combobox opens it and selects the active option, or the
 | `packages/core/src/combobox-states.ts`: `firstIndex`, `lastIndex`, `nextIndex`, `previousIndex`, `listedIndex`, `indexOnceUpdated`, `keyActionOf` | The pure kernel: what a key asks for, and which option each ask selects. |
 | `packages/core/src/create-combobox.ts`, `packages/core/src/combobox-store.ts`, `packages/core/src/combobox-listed.ts`, `packages/core/src/create-combobox-target-props.ts` | The code that calls the kernel, which the browser replay drives through `Combobox`, `Combobox.Target` and `Combobox.Option`. |
 | `formal/combobox` | The model `Combobox.tla.ts`, its chart setup and its view. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/combobox-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, on a field with a loop and on a button without one. |
 
 ## Run it

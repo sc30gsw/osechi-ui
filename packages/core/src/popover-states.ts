@@ -1,5 +1,6 @@
 export type PopoverAsk =
   | "target-press"
+  | "context-press"
   | "outside-press"
   | "escape-inside"
   | "escape-elsewhere"
@@ -51,6 +52,7 @@ export function answerTo(
       return opened && closeOnEscape ? dismissed(true) : ignored;
     case "escape-elsewhere":
       return ignored;
+    case "context-press":
     case "agent-open":
       return opened ? ignored : changed(true);
     case "agent-close":

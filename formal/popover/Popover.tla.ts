@@ -1,3 +1,4 @@
+import { TLA } from "tla";
 import { answerTo, isShown, type PopoverAsk } from "#/packages/core/src/popover-states.ts";
 
 let opened!: boolean;
@@ -96,6 +97,15 @@ export const escapeElsewhere = () => {
 
 export const back = () => leaveByKey("back");
 
+export const pressContextMenu = () => {
+  const wasOpened = opened;
+  answer("context-press");
+  const opens = !disabled && !wasOpened;
+  if (dismissed || !(opens ? isAskedToBe(true, wasOpened) : isLeft(wasOpened))) {
+    throw new Error("aContextMenuPressNeverCloses");
+  }
+};
+
 const answerAgent = (ask: "agent-open" | "agent-close", wanted: boolean) => {
   const wasOpened = opened;
   answer(ask);
@@ -150,6 +160,6 @@ export const onlyAnAppKeepsItOpenBesideAnotherOfItsGroup = () =>
 
 type Before = { opened: boolean; disabled: boolean };
 
-/** @always */
-export const aClosedPopoverIsNeverDismissed = (before: Before) =>
-  !dismissed || (before.opened && !before.disabled);
+export const aClosedPopoverIsNeverDismissed = TLA.always(
+  (before: Before) => !dismissed || (before.opened && !before.disabled),
+);

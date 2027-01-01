@@ -67,6 +67,11 @@ function modelledPopover(start: Vars) {
       },
     },
     undefined,
+    () => (
+      <library.Popover.ContextMenu>
+        <div data-testid="area">Area</div>
+      </library.Popover.ContextMenu>
+    ),
     (popover) => (
       <Popover.Group>
         {popover()}
@@ -101,6 +106,10 @@ function modelledPopover(start: Vars) {
   };
   const steps: Readonly<Record<string, (before: Vars) => void | Promise<void>>> = {
     pressTarget: () => page.get("target").click(),
+    pressContextMenu: () =>
+      void page
+        .get("area")
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
     pressOutside: () =>
       void page.get("after").dispatchEvent(new MouseEvent("mousedown", { bubbles: true })),
     escapeInside: () => escapeOn("input"),

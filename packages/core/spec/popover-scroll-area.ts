@@ -124,6 +124,45 @@ export const popoverScrollArea: readonly PopoverEntry[] = [
     },
   }),
   holds({
+    id: "Popover.scroll-area.bar-on-the-other-side",
+    says: "verticalScrollbarPosition puts the scrollbar of Popover.ScrollArea at that edge of the dropdown and keeps the content clear of it there",
+    fixture: holding(area({ scrollbarSize: 20, verticalScrollbarPosition: "left" })),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(insetsOf(rendered), "left").toMatchObject({
+          content: { left: near(20), right: near(16) },
+          scrollbar: { left: near(0) },
+        }),
+      );
+      rendered.update({ verticalScrollbarPosition: "right" }, place.area);
+      await soon(() =>
+        expect(insetsOf(rendered), "right").toMatchObject({
+          content: { left: near(16), right: near(20) },
+          scrollbar: { right: near(0) },
+        }),
+      );
+    },
+  }),
+  holds({
+    id: "Popover.scroll-area.padding-changes",
+    says: "the scrollbar of Popover.ScrollArea stays at the edge of a dropdown whose padding changes while it is open",
+    fixture: holding(area(), { dropdown: { p: 24 } }),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() => expect(gutterOf(rendered)).toBe("24px"));
+      for (const p of [8, 24]) {
+        rendered.update({ p }, place.dropdown);
+        await soon(() =>
+          expect(insetsOf(rendered), `padding ${p}`).toMatchObject({
+            content: { right: near(p) },
+            scrollbar: { right: near(0) },
+          }),
+        );
+      }
+    },
+  }),
+  holds({
     id: "Popover.scroll-area.defaults",
     says: "Popover.ScrollArea has a scrollbar 4px wide that shows while it scrolls, unless scrollbarSize and type say otherwise",
     fixture: holding(area({ type: undefined })),
@@ -140,6 +179,8 @@ export const popoverScrollArea: readonly PopoverEntry[] = [
       );
       rendered.update({ scrollbarSize: 10 }, place.area);
       expect(boxOf(verticalBarOf(rendered)).width, "scrollbarSize").toEqual(near(10));
+      rendered.update({ type: "always", scrollHideDelay: 0 }, place.area);
+      expect(verticalBarOf(rendered).hasAttribute("data-visible"), "type").toBe(true);
     },
   }),
   holds({
@@ -215,12 +256,7 @@ export const popoverScrollArea: readonly PopoverEntry[] = [
       expect(root.classList.contains("given-class"), "class").toBe(true);
       expect(root.dataset, "mod").toMatchObject({ autosize: "", open: "", offsetContent: "" });
       expect(computed(root, "margin-top"), "style props").toBe("12px");
-      expect(
-        rendered
-          .all({ of: name, part: "thumb" })
-          .every((thumb) => thumb.classList.contains("given-thumb")),
-        "classes",
-      ).toBe(true);
+      expect(partOf(rendered, "thumb").classList.contains("given-thumb"), "classes").toBe(true);
       expect(computed(root, "--scrollarea-scrollbar-size"), "theme").toBe(pixelsInRem(20));
     },
   }),

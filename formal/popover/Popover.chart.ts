@@ -4,4 +4,4 @@ export const setup = {
   escapeCloses: true,
   outsideCloses: true,
 };
-export const reached = { starts: 32, states: 60, steps: 460 };
+export const reached = { starts: 32, states: 60, steps: 520 };

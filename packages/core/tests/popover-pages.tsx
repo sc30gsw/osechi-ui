@@ -58,6 +58,7 @@ export type Place = Readonly<Record<"left" | "top", number>>;
 export function basic(
   given: Partial<Library.PopoverProps> = {},
   at: Place = { left: 150, top: 200 },
+  beside?: () => JSX.Element,
   around: (popover: () => JSX.Element) => JSX.Element = (popover) => popover(),
 ) {
   const [props, setProps] = createSignal(given);
@@ -74,6 +75,7 @@ export function basic(
                 Target
               </button>
             </Popover.Target>
+            {beside?.()}
             <Popover.Dropdown data-testid="dropdown">
               <div style={{ width: "160px", height: "60px" }}>
                 <input aria-label="Name" data-testid="input" style={{ width: "80px" }} />

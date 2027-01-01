@@ -10,7 +10,7 @@ import {
 } from "../../../tests/support/solid-diagnostics.ts";
 
 const { createAgent } = await import("#/dist/headless.js");
-const { Combobox, Popover } = library;
+const { Combobox, Menu, Popover } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -197,6 +197,28 @@ test("a member that its group closed takes no focus back, and takes it back afte
   await focusIsOn(page, "bold");
 });
 
+test("a member whose app refused to close for its group takes the focus back when the app closes it later", async () => {
+  const [open, setOpen] = createSignal(false);
+  const [other, setOther] = createSignal(false);
+  using page = pageOf(() => (
+    <Popover.Group>
+      <Member name="bold" returnFocus opened={open()} />
+      <Member name="italic" left={220} opened={other()} />
+    </Popover.Group>
+  ));
+  page.get("bold").focus();
+  setOpen(true);
+  flush();
+  page.get("bold-field").focus();
+  setOther(true);
+  flush();
+  await page.showsOnly("bold", "italic");
+  setOpen(false);
+  flush();
+  await page.showsOnly("italic");
+  await focusIsOn(page, "bold");
+});
+
 test("a member that its app closes as another opens takes the focus back, whichever is written first", async () => {
   const [open, setOpen] = createSignal<string>();
   using page = pageOf(() => (
@@ -336,4 +358,28 @@ test("a Combobox is a member", async () => {
   await page.showsOnly("list");
   page.get("bold").click();
   await page.showsOnly("bold");
+});
+
+test("a Menu is a member, and a press on another member closes it", async () => {
+  const said: string[] = [];
+  using page = pageOf(() => (
+    <Popover.Group>
+      <Member name="bold" />
+      <Menu onChange={(opened) => said.push(`change:${opened}`)} onClose={() => said.push("close")}>
+        <Menu.Target>
+          <button data-testid="menu" style={{ ...besideEachOther, left: "220px" }} type="button">
+            Menu
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-dropdown">
+          <Menu.Item>Copy</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </Popover.Group>
+  ));
+  await page.press("menu");
+  await page.showsOnly("menu");
+  page.get("bold").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  await page.showsOnly("bold");
+  expect(said).toEqual(["change:true", "change:false", "close"]);
 });

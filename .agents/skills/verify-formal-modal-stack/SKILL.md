@@ -19,7 +19,7 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 | `packages/core/src/modal-base.ts`: `createModalBase`, `packages/core/src/ModalOverlay.tsx`: `ModalOverlay` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` and `Modal.Content` the covered flag, which hides the overlay under `data-covered` and the content under `data-hidden`. A covered Modal takes no Escape that `packages/core/src/modal-escape.ts` hands on. |
 | `packages/core/src/modal-stack-provider.tsx`: `ModalStack`, `packages/core/src/modal-stack-context.ts`: `ModalStackContext`, `packages/core/src/create-modals-stack.ts`: `createModalsStack` | `Modal.Stack` keeps its order with `stackAfter` and answers whether a Modal is covered with `isCovered`, and gives both to its Modals through `ModalStackContext`. `createModalsStack` opens and closes the Modals it names. Only the page replay covers them. |
 | `formal/modal-stack` | The model `ModalStack.tla.ts`, its chart setup `ModalStack.chart.ts` and its view `ModalStack.view.ts`. |
-| `tests/formal-typescript-models.test.ts` | The check that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
+| `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/src/sections/ModalStackSection.tsx`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the empty stack, against the built playground. |
 
 ## Run it

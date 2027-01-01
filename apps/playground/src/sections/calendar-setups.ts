@@ -5,7 +5,7 @@ export const calendarSectionId = "one-calendar-of-days-months-and-years";
 export const calendarNames = {
   own: "A calendar that keeps its own page",
   held: "A calendar whose page the app holds",
-  dropdowns: "A calendar with a month and a year to choose",
+  nativeSelects: "A calendar with a month and a year to choose",
   today: "A calendar that starts from today",
   modelled: "A calendar of four months, two at a time",
   shown: "The day of the page shown",

@@ -11,6 +11,7 @@ A `Popover` shows its `Popover.Dropdown` next to its `Popover.Target` when the t
 - `popover-tip`: a Popover that starts open. `Show the new feature` puts it on the page with its `Share` target.
 - `popover-toolbar`: three Popovers in one `Popover.Group`. A press outside closes none of them, so only the group closes the open one as another opens.
 - `popover-cities`: a dropdown whose list of 30 cities is in a `Popover.ScrollArea`.
+- `popover-file`: a `Popover.ContextMenu` whose dropdown opens at the pointer on a right click, or under a finger that rests, and moves at a second right click. `Browser's menu` turns it off, and `Shorter hold` opens it after 200 ms under a finger. The page writes the action that was chosen.
 
 ## How to get to it (user POV)
 
@@ -28,7 +29,8 @@ Preconditions:
 - **A text over two lines.** The same file drives "a word that wraps has its dropdown beside one of its lines only while the app asks".
 - **A Popover that starts open.** The same file drives "a Popover that starts open closes by a press on its target, which has the class it is given".
 - **A toolbar whose Popovers share a group.** `apps/playground/tests/popover-parts.e2e.ts` drives "in a Popover.Group the Popover that opens closes the one that was open".
-- **A long list.** The same file drives "a long list scrolls inside its dropdown, with the scrollbar at the edge and the padding kept": it presses End in the list, and reads where the scrollbar and the last city are.
+- **A long list.** The same file drives "a long list scrolls inside its dropdown, with the scrollbar at the edge and the padding kept": it presses End in the list, and reads how far it scrolled and where the scrollbar and the first city are.
+- **A right click.** `apps/playground/tests/popover.e2e.ts` drives "a right click opens the Popover of a file at the pointer, a second one moves it, and the browser's menu comes back while the app asks". It leaves a finger, and with it `Shorter hold`, to `packages/core/tests/popover-context-menu.browser.test.tsx`, which sends its touches by script.
 
 ## Gotchas
 

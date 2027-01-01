@@ -229,6 +229,41 @@ function CitiesPopover() {
   );
 }
 
+function FilePopover() {
+  const { has, flip } = createToggles<"Browser's menu" | "Shorter hold">([]);
+  const [last, setLast] = createSignal("nothing yet");
+  const [opened, setOpened] = createSignal(false);
+  const choose = (action: string) => {
+    setLast(action);
+    setOpened(false);
+  };
+  return (
+    <div data-testid="popover-file" style={{ padding: "1rem 1rem 14rem", width: "24rem" }}>
+      <ToggleButtons names={["Browser's menu", "Shorter hold"]} has={has} flip={flip} />
+      <Popover opened={opened()} onChange={(next) => setOpened(next)} withinPortal={false}>
+        <Popover.ContextMenu
+          class="outlined"
+          disabled={has("Browser's menu")}
+          longPressDelay={has("Shorter hold") ? 200 : 500}
+        >
+          <div style={{ padding: "2rem" }}>report.pdf: right-click it, or hold a finger on it</div>
+        </Popover.ContextMenu>
+        <Popover.Dropdown aria-label="Actions" data-testid="popover-file-dropdown">
+          <Button variant="subtle" onClick={() => choose("rename")}>
+            Rename
+          </Button>
+          <Button variant="subtle" onClick={() => choose("copy")}>
+            Copy
+          </Button>
+        </Popover.Dropdown>
+      </Popover>
+      <p>
+        You chose <output data-testid="popover-file-choice">{last()}</output>.
+      </p>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -241,6 +276,7 @@ export function PopoverSection() {
       <TipPopover />
       <ToolbarPopovers />
       <CitiesPopover />
+      <FilePopover />
     </section>
   );
 }

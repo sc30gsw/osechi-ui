@@ -58,6 +58,7 @@ export const LargeWithARadiusAndAnIconSize: Story = {
   args: { size: "lg", radius: "xs", iconSize: 20 },
   play: async () => {
     await expect(button()).toHaveAttribute("data-size", "lg");
+    await expect(getComputedStyle(button()).borderTopLeftRadius).toBe("2px");
     await expect(button().querySelector("svg")?.getBoundingClientRect().width).toBeLessThan(21);
   },
 };

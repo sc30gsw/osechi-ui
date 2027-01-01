@@ -71,7 +71,6 @@ type Fixture<Component> = {
   paintsAColor?: true;
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
-  drawnOutsideTheRoot?: readonly (keyof PropsOf<Component>)[];
   partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?:

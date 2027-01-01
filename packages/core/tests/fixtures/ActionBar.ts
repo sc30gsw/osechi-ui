@@ -16,7 +16,6 @@ export const actionBarFixtures = {
       children: "Content",
     },
     rendersWith: ["opened"],
-    drawnOutsideTheRoot: ["announcement"],
     carrier: "Affix",
     carrierProps: { withinPortal: false },
     wraps: "Paper",

@@ -74,7 +74,6 @@ import {
 } from "#/tests/consumer-props.ts";
 import {
   propsThatShow,
-  renderWithItsSurroundings,
   readsInOneRender,
   render,
   renderTwiceOnOnePage,
@@ -552,8 +551,9 @@ function expectNothingFrom(
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { drawnOutsideTheRoot = [], elementProps, hiddenBy, props, refusesAs }) => {
+  (name, { elementProps, hiddenBy, props, refusesAs }) => {
     const rendered = Object.keys(elementProps);
+    const drawn = (given: Readonly<Record<string, unknown>>) => renderUnderTheme(name, {}, given);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
@@ -565,26 +565,23 @@ test.each(servedComponents)(
         }
         continue;
       }
-      const drawn = drawnOutsideTheRoot.some((outside) => outside === prop)
-        ? renderWithItsSurroundings
-        : render;
       const hiding = hides.get(prop);
       const shown = {
         ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
         ...propsThatShow(name, prop),
       };
-      const without = drawn(name, { ...shown, [prop]: undefined });
+      const without = drawn({ ...shown, [prop]: undefined });
 
-      const zero = drawn(name, { ...shown, [prop]: 0 });
+      const zero = drawn({ ...shown, [prop]: 0 });
       if (kind === "state") {
         expect(zero, `${prop}={0} sets the state`).not.toBe(without);
-        const set = drawn(name, { ...shown, [prop]: true });
+        const set = drawn({ ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
-        expect(drawn(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+        expect(drawn({ ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
-      expectNothingFrom(kind, prop, (value) => drawn(name, { ...shown, [prop]: value }));
+      expectNothingFrom(kind, prop, (value) => drawn({ ...shown, [prop]: value }));
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
   },

@@ -1,5 +1,5 @@
 import { ActionBar, type ActionBarProps, Button } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { createSignal, merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -85,7 +85,7 @@ export const ClosesOnEscape: Story = {
   args: { closeOnEscape: true },
   play: async ({ args }) => {
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(args.onClose).toHaveBeenCalledOnce());
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 };
 
@@ -93,7 +93,6 @@ export const StaysOpenOnEscape: Story = {
   args: { closeOnEscape: false },
   play: async ({ args }) => {
     await userEvent.keyboard("{Escape}");
-    await new Promise((nextTask) => setTimeout(nextTask));
     await expect(args.onClose).not.toHaveBeenCalled();
   },
 };
@@ -168,8 +167,24 @@ export const WithBorder: Story = {
 
 export const SlidesUp: Story = {
   args: { transitionProps: { transition: "slide-up", duration: 100, onEntered: fn() } },
-  play: async () => {
-    await atRest();
+  render: (args) => {
+    const [opened, setOpened] = createSignal(false);
+    return (
+      <>
+        <Button onClick={() => setOpened(true)}>Choose three</Button>
+        {meta.render(
+          merge(args, {
+            get opened() {
+              return opened();
+            },
+          }),
+        )}
+      </>
+    );
+  },
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Choose three" }));
+    await waitFor(() => expect(args.transitionProps?.onEntered).toHaveBeenCalledOnce());
     await expect(bar()).toBeVisible();
   },
 };
@@ -185,7 +200,10 @@ export const OverTheHomeIndicator: Story = {
 
 export const ManyActionsInANarrowWindow: Story = {
   render: (args) => (
-    <div style={{ contain: "paint", height: "14rem", width: "20rem", border: "1px solid" }}>
+    <div
+      data-testid="narrow window"
+      style={{ contain: "paint", height: "14rem", width: "20rem", border: "1px solid" }}
+    >
       <ActionBar {...args}>
         <span>3 selected</span>
         <ActionBar.Divider />
@@ -198,9 +216,11 @@ export const ManyActionsInANarrowWindow: Story = {
   ),
   play: async () => {
     await atRest();
-    const box = (bar().closest("div[style*=contain]") as HTMLElement).getBoundingClientRect();
+    const box = screen.getByTestId("narrow window").getBoundingClientRect();
     for (const button of screen.getAllByRole("button")) {
-      await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+      const { left, right } = button.getBoundingClientRect();
+      await expect(left).toBeGreaterThanOrEqual(box.left);
+      await expect(right).toBeLessThanOrEqual(box.right);
     }
   },
 };

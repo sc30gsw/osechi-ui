@@ -19,7 +19,7 @@ export function twoSelectedIn(library: object): Store {
   }) as unknown as Store;
 }
 
-export const twoSelected = madeFromLibrary<Store>(twoSelectedIn);
+export const twoRowsSelected = madeFromLibrary<Store>(twoSelectedIn);
 
 const members = {
   DataGridToolbar: { part: "toolbar", parts: ["root"], children: "Tools" },
@@ -55,7 +55,7 @@ const statuses = {
 } as const;
 
 const inAGrid = (name: Member, props: Props): Fixture =>
-  unbuilt("DataGrid", { store: twoSelected }, [unbuilt(name, props, members[name].children)]);
+  unbuilt("DataGrid", { store: twoRowsSelected }, [unbuilt(name, props, members[name].children)]);
 
 function entriesOf(name: Member): MemberEntry[] {
   const { part, parts } = members[name];
@@ -89,7 +89,7 @@ export const dataGridMembers: readonly MemberEntry[] = [
     fixture: fixture(
       "DataGrid",
       {
-        store: twoSelected,
+        store: twoRowsSelected,
         classes: { toolbar: "mine", rowCount: "mine", selectionBarClose: "mine" },
         styles: { globalFilter: { opacity: 0.5 }, selectionBarCount: { opacity: 0.5 } },
       },

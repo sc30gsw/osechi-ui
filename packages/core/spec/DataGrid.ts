@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { dataGridMembers, twoSelected } from "#/spec/data-grid-members.ts";
+import { dataGridMembers, twoRowsSelected } from "#/spec/data-grid-members.ts";
 import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
   computed,
@@ -986,7 +986,7 @@ const barEntries: GridEntry[] = [
     id: "DataGrid.bars.children",
     says: "a toolbar stands over the rows, a selection bar takes its place while rows are selected, and other children stand under the rows",
     about: "prop children",
-    fixture: fixture("DataGrid", { store: twoSelected }, [
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
       fixture("DataGridRowCount", {}),
       fixture("DataGridToolbar", {}, "Tools"),
       fixture("DataGridSelectionBar", {}, "Move"),
@@ -1011,7 +1011,7 @@ const barEntries: GridEntry[] = [
     id: "DataGrid.bars.floating",
     says: "beside a floating selection bar the frame of the toolbar and the rows takes the look of the card",
     about: "part frame",
-    fixture: fixture("DataGrid", { store: twoSelected }, [
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
       fixture("DataGridToolbar", {}, "Tools"),
       fixture("DataGridSelectionBar", { floating: true }, "Move"),
     ]),

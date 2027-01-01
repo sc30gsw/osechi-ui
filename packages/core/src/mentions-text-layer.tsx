@@ -4,6 +4,8 @@ import type { MentionProps } from "#/src/mention.tsx";
 import type { MentionSpan, MentionText, Range } from "#/src/mention-text.ts";
 import { type MentionSelectionState, selectionStateOf } from "#/src/mention-answers.ts";
 import type { GivenToPart } from "#/src/parts.ts";
+import { styleOf } from "#/src/styles-api.ts";
+import { useTheme } from "#/src/theme-context.ts";
 
 /** @public */
 export type MentionsRenderMentionInput = {
@@ -62,6 +64,7 @@ function MentionInText(props: {
   readonly span: MentionSpan;
   readonly of: TextLayerProps;
 }): JSX.Element {
+  const theme = useTheme();
   const source = () => props.of.sources[props.span.source];
   const state = () => selectionStateOf(props.span, props.of.selected);
   const mention: MentionsRenderMentionInput = {
@@ -80,7 +83,7 @@ function MentionInText(props: {
   };
   const highlight = props.of.part("highlight", () => ({
     class: source()?.class,
-    style: source()?.style,
+    style: styleOf(source()?.style, theme()),
     "data-trigger": props.span.trigger,
     "data-mention-selection": state() ?? undefined,
   }));

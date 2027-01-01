@@ -879,13 +879,17 @@ const partEntries: readonly Entry[] = [
     says: "a mention carries its trigger, and the class and the style of its source",
     about: "part highlight",
     fixture: from(
-      { class: "person", style: { "text-decoration-line": "underline" } },
+      {
+        class: "person",
+        style: [{ "text-decoration-line": "underline" }, () => ({ color: "rgb(1, 2, 3)" })],
+      },
       { defaultValue: stored },
     ),
     assert: ({ at }) => {
       const mark = at({ part: "highlight" });
       expect(mark.classList.contains("person"), "class").toBe(true);
       expect(computed(mark, "text-decoration-line"), "style").toBe("underline");
+      expect(computed(mark, "color"), "style in a list").toBe("rgb(1, 2, 3)");
       expect(mark.dataset["trigger"], "data-trigger").toBe("@");
     },
   }),

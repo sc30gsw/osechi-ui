@@ -221,11 +221,13 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   });
 
   const [armed, setArmed] = createSignal<number | undefined>(undefined);
+  let armedSince: number | undefined;
   let disarming: ReturnType<typeof setTimeout> | undefined;
   const arm = (at: number | undefined) => {
     clearTimeout(disarming);
-    onFlush(() => setArmed(at));
-    if (at !== undefined) disarming = setTimeout(() => setArmed(undefined), armedTime);
+    armedSince = at;
+    onFlush(() => setArmed(armedSince));
+    if (at !== undefined) disarming = setTimeout(() => arm(undefined), armedTime);
   };
   onCleanup(() => clearTimeout(disarming));
   const confirm = () => {
@@ -237,7 +239,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     event.preventDefault();
     if (isDisabled(event.currentTarget)) return;
     const now = performance.now();
-    const press = shortPressOn(armAt(armed(), now), action.canStart());
+    const press = shortPressOn(armAt(armedSince, now), action.canStart());
     if (press === "confirms") confirm();
     else if (press === "arms") arm(now);
   };

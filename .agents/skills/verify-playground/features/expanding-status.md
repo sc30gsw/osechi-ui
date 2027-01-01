@@ -20,7 +20,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Grow, use, close, then each setting off and on.** `apps/playground/tests/expanding-status.e2e.ts` drives "a press grows the status into a card whose controls work, a press of the card, one outside and Escape make it small again, and each setting changes it": it captions the state before and after each step, and reads `aria-expanded`, the place of the text below, the focus and the look.
-- **Each edge.** The same file drives "a status at an edge of the screen stays there and grows away from it": it moves the upload to the top and to the bottom, and reads its distance from that edge closed and open.
+- **Each edge.** `apps/playground/tests/expanding-status.e2e.ts` drives "a status at the %s of the screen stays there and grows away from it", once for the top and once for the bottom: it moves the upload there and reads its distance from that edge closed and open.
 
 ## Gotchas
 

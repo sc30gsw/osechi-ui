@@ -66,13 +66,18 @@ export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Acces
         .map(({ key }) => key),
     (key) => {
       const query = () => `(min-width: ${widthOf(key) ?? "0px"})`;
-      return { key, query, matches: createMediaQuery(query) };
+      const reached = createMemo(() => {
+        const media = query();
+        let list: MediaQueryList | undefined;
+        return () => (list ??= window.matchMedia(media)).matches;
+      });
+      return { key, reached, matches: createMediaQuery(query) };
     },
   );
   const widest = createMemo(() => {
     const listed = followed();
     if (listed.filter(({ matches }) => matches()).length === 0) return "base";
-    return listed.findLast(({ query }) => window.matchMedia(query()).matches)?.key ?? "base";
+    return listed.findLast(({ reached }) => reached()())?.key ?? "base";
   });
   return createMemo(() => Reflect.get(access(values), widest()));
 }

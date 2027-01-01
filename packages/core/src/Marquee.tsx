@@ -117,6 +117,11 @@ const styles = stylex.create({
   },
 });
 
+type MarqueeContext = {
+  /** How many times the children are drawn now: `repeat`, or more where they do not fill the width. */
+  readonly copiesCount: number;
+};
+
 export type MarqueeProps = ElementProps<
   "div",
   typeof styles,
@@ -143,7 +148,9 @@ export type MarqueeProps = ElementProps<
     fadeEdgeColor?: VariableProp<typeof marqueeVariables, "marquee-fade-color">;
     /** The length of each fade, a number of pixels or any CSS length. */
     fadeEdgeSize?: VariableProp<typeof marqueeVariables, "marquee-fade-size">;
-  }
+  },
+  never,
+  MarqueeContext
 >;
 
 const defaults = defaultsOf<MarqueeProps>(marqueeVariables)({
@@ -161,6 +168,7 @@ export function Marquee(rawProps: MarqueeProps) {
     root: () => marquee,
   });
   const { root, part } = createParts(marqueeVariables, styles, props, {
+    context: () => ({ copiesCount: count() }),
     keep: [
       "children",
       "duration",

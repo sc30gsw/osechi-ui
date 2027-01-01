@@ -181,6 +181,24 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "Marquee.repeat.context",
+    says: "the functions of classes, styles and vars are told how many copies are drawn",
+    about: "every part",
+    fixture: marquee({
+      styles: (_theme: unknown, _props: unknown, { copiesCount }: { copiesCount: number }) => ({
+        root: { "--copies": copiesCount },
+      }),
+    }),
+    assert: async ({ all, root, update }) => {
+      const told = () => Number(root.style.getPropertyValue("--copies"));
+      await expect.poll(told).toBe(4);
+      update({ repeat: 7 });
+      await expect.poll(told, { message: "after a change" }).toBe(7);
+      expect(all(group), "the drawn copies").toHaveLength(told());
+    },
+    status: "holds",
+  },
+  {
     id: "Marquee.copies.tab-order",
     says: "what takes the focus in a copy is left out of the tab order",
     about: "every part",

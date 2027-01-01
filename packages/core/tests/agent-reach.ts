@@ -17,15 +17,7 @@ const controlsOf = [
 
 const pressed = 'a[href], button, [role="button"], [role^="menuitem"]';
 
-const holdOthers = new Set([
-  "accordion",
-  "carousel",
-  "collapsible",
-  "dialog",
-  "pagination",
-  "popover",
-  "tabs",
-]);
+const holdOthers = new Set(["accordion", "carousel", "collapsible", "dialog", "popover", "tabs"]);
 
 const isForAPerson = (control: Element) =>
   control.checkVisibility({ visibilityProperty: true }) &&
@@ -33,7 +25,9 @@ const isForAPerson = (control: Element) =>
 
 const reaches = ({ component, element }: Seen, control: Element) =>
   element === control ||
-  (element.contains(control) && (!holdOthers.has(component) || control.matches(pressed)));
+  (component !== "pagination" &&
+    element.contains(control) &&
+    (!holdOthers.has(component) || control.matches(pressed)));
 
 export function controlsOutOfReach(
   agent: Agent,

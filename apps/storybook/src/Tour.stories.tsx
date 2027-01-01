@@ -3,6 +3,7 @@ import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import {
   drawnPart,
@@ -224,8 +225,13 @@ const isInTheWindow = (element: HTMLElement) => {
   return top >= 0 && bottom <= window.innerHeight;
 };
 
-const startsAtTheTop = () => {
-  window.scrollTo({ top: 0, behavior: "instant" });
+const startsAtTheTop = async () => {
+  let stillFrames = 0;
+  await drawnUntil(() => {
+    stillFrames = window.scrollY === 0 ? stillFrames + 1 : 0;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return stillFrames === 3;
+  }, "the page still scrolls");
 };
 
 export const BringsItsTargetIntoView: Story = {

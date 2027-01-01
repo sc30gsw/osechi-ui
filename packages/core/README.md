@@ -88,6 +88,7 @@ The package exports each component below with its props type, such as `Accordion
 - `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
+- `QRCode`, with `QRCodeProps`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
 - `Rating`, with `RatingProps`
 - `RingProgress`, with `RingProgressProps`

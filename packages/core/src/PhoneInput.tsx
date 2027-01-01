@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children } from "solid-js";
+import { children, flush } from "solid-js";
 import { agentField } from "#/src/agent-fields.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ComboboxProps } from "#/src/combobox.tsx";
@@ -263,6 +263,7 @@ export function PhoneInput(rawProps: PhoneInputProps) {
     onDropdownOpen: () => {
       if (props.searchable) store.focusSearchInput();
       props.onDropdownOpen?.();
+      flush();
     },
     onDropdownClose: (eventSource) => {
       if (eventSource === "keyboard") store.focusTarget();

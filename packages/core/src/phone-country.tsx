@@ -194,12 +194,17 @@ export function WithCountries(props: WithCountriesProps) {
   );
 }
 
+type Typed = { readonly text: string; readonly byTheUser: boolean };
+
+const nothingTyped: Typed = { text: "", byTheUser: false };
+
 function CountryDropdown(props: CountriesProps) {
   const { store } = useCombobox("PhoneInput");
   const message = children(() => props.of.nothingFoundMessage);
-  const [search, setSearch] = createSignal<string>((before = "") =>
-    store.dropdownOpened() ? before : "",
+  const [typed, setTyped] = createSignal<Typed>((before = nothingTyped) =>
+    store.dropdownOpened() ? nothingTyped : before,
   );
+  const search = () => typed().text;
   const found = createMemo(() => ({
     preferred: searchedCountries(props.offered.preferred, search(), props.of.getCountryLabel),
     others: searchedCountries(props.offered.others, search(), props.of.getCountryLabel),
@@ -207,9 +212,9 @@ function CountryDropdown(props: CountriesProps) {
   createMarkOnOpening({ store, selectsFirstOnOpen: () => false, isSearching: () => false });
   createMarkOnceChanged(() => props.offered, { store, isSearching: () => search() !== "" });
   createEffect(
-    search,
-    () => {
-      if (store.isDropdownOpened()) store.selectFirstOption();
+    typed,
+    ({ byTheUser }) => {
+      if (byTheUser && store.isDropdownOpened()) store.selectFirstOption();
     },
     { defer: true },
   );
@@ -249,7 +254,7 @@ function CountryDropdown(props: CountriesProps) {
           aria-label={props.of.searchPlaceholder}
           placeholder={props.of.searchPlaceholder}
           value={search()}
-          onInput={(event) => setSearch(event.currentTarget.value)}
+          onInput={(event) => setTyped({ text: event.currentTarget.value, byTheUser: true })}
         />
       </Show>
       <OptionsScrollArea

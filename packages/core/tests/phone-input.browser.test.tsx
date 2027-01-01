@@ -362,5 +362,49 @@ test("a list with no country, no search and no message shows no empty box", asyn
   await userEvent.click(button);
   await atRest();
   const dropdown = document.querySelector<HTMLElement>(".osechi-PhoneInput-dropdown");
-  expect(dropdown?.checkVisibility() ?? false).toBe(false);
+  expect([isOpen(button), dropdown?.checkVisibility()]).toEqual([true, false]);
+});
+
+test("the countries that a search left out stay out of view while the list closes, and are back when it opens again", async () => {
+  const { button } = mounted(() => <PhoneInput label="Phone" defaultCountry="us" />);
+  await userEvent.click(button);
+  await atRest();
+  await userEvent.keyboard("viet");
+  await atRest();
+  expect(optionNames()).toHaveLength(1);
+  const visible = () =>
+    [...document.querySelectorAll('[role="option"]')].filter((option) => option.checkVisibility());
+  const drawn: number[] = [];
+  const look = () => {
+    drawn.push(visible().length);
+    frame = requestAnimationFrame(look);
+  };
+  let frame = requestAnimationFrame(look);
+  onTestFinished(() => cancelAnimationFrame(frame));
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(visible()).toEqual([]));
+  expect(Math.max(...drawn)).toBe(1);
+  await userEvent.click(button);
+  await atRest();
+  expect(visible().length).toBeGreaterThan(200);
+});
+
+test("after a search that was given up, ArrowDown marks the chosen country again and Enter keeps it", async () => {
+  const onCountryChange = vi.fn<NonNullable<Library.PhoneInputProps["onCountryChange"]>>();
+  const { button } = mounted(() => (
+    <PhoneInput label="Phone" defaultCountry="us" onCountryChange={onCountryChange} />
+  ));
+  await userEvent.click(button);
+  await atRest();
+  await userEvent.keyboard("viet{Escape}");
+  await vi.waitFor(() => expect(document.activeElement).toBe(button));
+  await userEvent.keyboard("{ArrowDown}");
+  await vi.waitFor(() => expect(document.activeElement).toHaveAttribute("placeholder"));
+  await atRest();
+  expect(document.activeElement).toHaveValue("");
+  const marked = document.activeElement?.getAttribute("aria-activedescendant") ?? "";
+  expect(document.getElementById(marked)?.textContent).toBe("United States+1");
+  await userEvent.keyboard("{Enter}");
+  expect(button.textContent).toBe("US");
+  expect(onCountryChange).not.toHaveBeenCalled();
 });

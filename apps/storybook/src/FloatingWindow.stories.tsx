@@ -154,7 +154,8 @@ export const ByItsTitle: Story = {
   render: (args) => (
     <FloatingWindow {...args} initialPosition={{ top: 40, left: 40 }}>
       <Box data-title style={{ cursor: "move" }}>
-        Shopping <Button size="xs">Add</Button>
+        <span aria-hidden="true">⠿ </span>
+        <span>Shopping</span> <Button size="xs">Add</Button>
       </Box>
       Rice, miso, tea
     </FloatingWindow>

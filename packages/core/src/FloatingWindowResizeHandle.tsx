@@ -47,8 +47,8 @@ const styles = stylex.create({
     userSelect: "none",
     width: { default: "1.5rem", "@media (pointer: coarse)": "2.75rem" },
     "::after": {
-      borderBottomRightRadius: "0.25rem",
-      borderBottomStyle: "solid",
+      borderBottomRightRadius: { default: 0, '[data-resizes="both"]': "0.25rem" },
+      borderBottomStyle: { default: "solid", '[data-resizes="width"]': "none" },
       borderColor: {
         default: tokens["--osechi-color-muted"],
         [`${resizes}:hover`]: {
@@ -57,15 +57,23 @@ const styles = stylex.create({
         },
         "[data-resizing]": tokens["--osechi-color-text"],
       },
-      borderRightStyle: "solid",
+      borderRightStyle: { default: "solid", '[data-resizes="height"]': "none" },
       borderWidth: "0.125rem",
       bottom: "0.5rem",
       boxSizing: "border-box",
       content: { default: null, [`${resizes}:empty`]: '""' },
-      height: { default: "0.5rem", "[data-resizing]": "0.75rem" },
+      height: {
+        default: "0.5rem",
+        "@media (pointer: coarse)": { default: "0.75rem", "[data-resizing]": "1rem" },
+        "[data-resizing]": "0.75rem",
+      },
       position: "absolute",
       right: "0.5rem",
-      width: { default: "0.5rem", "[data-resizing]": "0.75rem" },
+      width: {
+        default: "0.5rem",
+        "@media (pointer: coarse)": { default: "0.75rem", "[data-resizing]": "1rem" },
+        "[data-resizing]": "0.75rem",
+      },
     },
   },
 });

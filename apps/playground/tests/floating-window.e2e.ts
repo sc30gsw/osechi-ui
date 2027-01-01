@@ -99,8 +99,8 @@ describe("the floating window on a freshly hydrated page", () => {
     await count.click();
     await expect.poll(() => list.getByText(/Counted 1 times/).count()).toBe(1);
 
-    await drag(titleBar, [-900, 0]);
-    await caption(browser, component, "左の外までドラッグした後：端から 12 離れて止まった。", {
+    await drag(titleBar, [-180, 0]);
+    await caption(browser, component, "左の端の先までドラッグした後：端から 12 離れて止まった。", {
       image: "floating-window-edge",
       parts: [list],
     });

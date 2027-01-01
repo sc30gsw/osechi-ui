@@ -446,6 +446,42 @@ const placement: readonly Entry[] = [
   })),
   {
     ...holds,
+    id: "FloatingWindow.drag.looks-draggable",
+    says: "a window that a press anywhere drags shows a bar at its top, and one that stays or has drag handles of its own shows none",
+    about: "prop dragHandleSelector",
+    fixture: floating(),
+    assert: ({ root, update }) => {
+      const barOf = () => getComputedStyle(root, "::before").content;
+      expect(barOf(), "the whole window").toBe('""');
+      update({ enabled: false });
+      expect(barOf(), "it stays").toBe("none");
+      update({ enabled: true, dragHandleSelector: "#field" });
+      expect(barOf(), "a handle of its own").toBe("none");
+    },
+  },
+  {
+    ...holds,
+    id: "FloatingWindow.resize-handle.grip-by-side",
+    says: "the grip draws the sides that it changes",
+    about: "export FloatingWindow.ResizeHandle",
+    fixture: floating({ dimensions }, [handle()]),
+    assert: (rendered) => {
+      const drawn = () => {
+        const { borderBottomStyle, borderRightStyle } = getComputedStyle(
+          gripOf(rendered),
+          "::after",
+        );
+        return [borderRightStyle, borderBottomStyle];
+      };
+      expect(drawn(), "both").toEqual(["solid", "solid"]);
+      rendered.update({ dimensions: { minWidth: 100 } });
+      expect(drawn(), "the width").toEqual(["solid", "none"]);
+      rendered.update({ dimensions: { minHeight: 80 } });
+      expect(drawn(), "the height").toEqual(["none", "solid"]);
+    },
+  },
+  {
+    ...holds,
     id: "FloatingWindow.z-index.value",
     says: "zIndex is 400 unless it is given, and is written as given",
     about: "prop zIndex",

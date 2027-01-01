@@ -13,6 +13,8 @@ const grip = { ...handle, pseudo: "::after" } as const;
 
 export const floatingWindowLook: LookSpec = [
   looks(floating(), "border-top-left-radius", "1.5rem"),
+  looks(floating(), "cursor", "grab"),
+  looks(floating(), "width", "32px", undefined, { pseudo: "::before" }),
   looks(floating({ dimensions }), "width", "200px"),
   looks(floating({ dimensions }), "height", "150px"),
   looks(floating({ dimensions }), "cursor", "nwse-resize", undefined, handle),

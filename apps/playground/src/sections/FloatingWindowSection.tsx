@@ -89,6 +89,7 @@ export function FloatingWindowSection() {
           withBorder
         >
           <div data-title style={titleBar}>
+            <span aria-hidden="true">⠿ </span>
             <span>{floatingWindowNames.title}</span>{" "}
             <Button size="xs" onClick={() => setCounted((times) => times + 1)}>
               {floatingWindowNames.check}

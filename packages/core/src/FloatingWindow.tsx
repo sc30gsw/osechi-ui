@@ -39,6 +39,7 @@ import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const overThePaper = "[data-floating-window]";
+const draggable = "[data-draggable]";
 
 const styles = stylex.create({
   root: {
@@ -58,7 +59,7 @@ const styles = stylex.create({
       default: null,
       [overThePaper]: `var(--paper-shadow, ${tokens["--osechi-shadow-md"]})`,
     },
-    cursor: { default: null, "[data-dragging]": "grabbing" },
+    cursor: { default: null, [draggable]: "grab", "[data-dragging]": "grabbing" },
     height: "var(--floating-window-height)",
     maxHeight: "var(--floating-window-max-height)",
     maxWidth: "var(--floating-window-max-width)",
@@ -67,6 +68,21 @@ const styles = stylex.create({
     position: "fixed",
     width: "var(--floating-window-width)",
     zIndex: "var(--floating-window-z-index)",
+    "::before": {
+      backgroundColor: {
+        default: tokens["--osechi-color-muted"],
+        "@media (forced-colors: active)": "CanvasText",
+      },
+      borderRadius: "0.125rem",
+      content: { default: null, [draggable]: '""' },
+      height: "0.25rem",
+      insetInline: 0,
+      marginInline: "auto",
+      pointerEvents: "none",
+      position: "absolute",
+      top: "0.375rem",
+      width: { default: "2rem", "[data-dragging]": "3rem" },
+    },
   },
 });
 
@@ -80,7 +96,7 @@ export type FloatingWindowProps<T extends ValidComponent = "div"> = PolymorphicP
     constrainToViewport?: boolean;
     /** How far the window stays from the edges of the viewport, in pixels, with `constrainToViewport`. 0 unless given. */
     constrainOffset?: number;
-    /** A CSS selector of the parts inside the window that drag it. The whole window unless given. */
+    /** A CSS selector of the parts inside the window that drag it. The whole window unless given, which then shows a small bar at its top. Give these parts a look that says they can be dragged. */
     dragHandleSelector?: string;
     /** A CSS selector of the parts that do not drag it, such as `"button"`. A resize handle never does. */
     excludeDragHandleSelector?: string;
@@ -188,7 +204,11 @@ export function FloatingWindow(rawProps: FloatingWindowProps) {
       "floating-window-min-height": () => inPixels(limits("height").min),
       "floating-window-max-height": () => inPixels(limits("height").max),
     },
-    mod: () => ({ floatingWindow: true, dragging: place.isDragging() }),
+    mod: () => ({
+      floatingWindow: true,
+      draggable: props.enabled && props.dragHandleSelector === undefined,
+      dragging: place.isDragging(),
+    }),
     fallback: { role: () => (componentOf(props) === "div" ? "group" : undefined) },
     winningStyle: () => {
       const { width, height } = resized();

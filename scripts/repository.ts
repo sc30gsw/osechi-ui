@@ -1,5 +1,5 @@
 import { type Dirent, globSync, readFileSync } from "node:fs";
-import { basename, join, sep } from "node:path";
+import { join, sep } from "node:path";
 import { askPackageManager } from "#/scripts/package-manager.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
@@ -18,10 +18,6 @@ export type StoriesJudged = {
   readonly playedStories?: readonly string[];
   readonly unreachedComponents?: readonly string[];
 };
-
-export function storyNameOf(file: string): string {
-  return basename(file, ".stories.tsx");
-}
 
 export function environmentJudging({
   playedStories,

@@ -1,5 +1,6 @@
 import { storySpec } from "#/scripts/fails-first.ts";
-import { type StoriesJudged, storyNameOf } from "#/scripts/repository.ts";
+import type { StoriesJudged } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 
 export type CheckId =
   | "static"

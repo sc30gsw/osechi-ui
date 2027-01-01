@@ -16,7 +16,8 @@ import {
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
-import { repositoryRoot, storiesOfTheSharedProps, storyNameOf } from "#/scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";

@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, posix as posixPath, relative, resolve
 import { storySpec } from "#/scripts/fails-first.ts";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { globsIn, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { opensThePage, runsThePlayground, sectionReachOf } from "#/scripts/section-reach.ts";
 import { sharedPropTypes } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -472,6 +473,19 @@ function importGraphOf(
   };
 }
 
+function modelsReachedIn(root: string, changed: readonly string[]): readonly string[] {
+  return globSync(modelFilePatterns, {
+    cwd: root,
+    exclude: (entry) => notTests.has(basename(entry)),
+  })
+    .map(posix)
+    .filter((model) =>
+      importClosure([join(root, model)]).some((file) =>
+        changed.includes(posix(relative(root, file))),
+      ),
+    );
+}
+
 const storybookSetupFiles = "apps/storybook/{*.{ts,tsx},.storybook/*.ts}";
 const storybookConfig = "e2e.storybook.config.ts";
 const readsTheStories = /\b(?:storyIndex|indexedStoryFiles)\(|\bstoryFiles\b|"build-storybook"/;
@@ -658,6 +672,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
       ]),
     ),
     e2e,
+    modelsReached: modelsReachedIn(root, changed),
     reachedByBuild: reachedByBuild(
       root,
       base,

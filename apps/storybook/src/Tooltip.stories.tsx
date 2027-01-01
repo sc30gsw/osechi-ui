@@ -2,7 +2,7 @@ import { Button, type FloatingPosition, Tooltip, type TooltipProps } from "@osec
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { drawnIn } from "#/popover-plays.ts";
+import { calledIn, drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const save = "Save";
@@ -304,10 +304,10 @@ export const FadesIn: Story = {
   play: async ({ args }) => {
     await userEvent.hover(target());
     await shown();
-    await waitFor(() => expect(args.transitionProps?.onEntered).toHaveBeenCalledOnce());
+    await calledIn(args.transitionProps?.onEntered);
     await userEvent.unhover(target());
     await isClosed();
-    await waitFor(() => expect(args.transitionProps?.onExited).toHaveBeenCalledOnce());
+    await calledIn(args.transitionProps?.onExited);
   },
 };
 

@@ -485,6 +485,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/create-cropper-gesture.ts",
+    reason:
+      "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
+  },
+  {
     file: "packages/core/src/create-floating.ts",
     reason:
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",

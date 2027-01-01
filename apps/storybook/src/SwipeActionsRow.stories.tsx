@@ -31,6 +31,13 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.getByRole("listitem")).toHaveAttribute("tabindex", "0");
+  },
+};
+
 export const OpensOnALongPull: Story = {
   args: { disabled: false },
   play: async ({ canvas }) => {

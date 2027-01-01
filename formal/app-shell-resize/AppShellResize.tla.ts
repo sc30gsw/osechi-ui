@@ -55,20 +55,24 @@ const crossed = (before: number, after: number) => {
 
 export const press = () => {
   if (drag !== undefined) return;
+  const before = kept();
   asked = shown();
   take({ name: "press", from: asked });
   if (drag === undefined) throw new Error("aPressStartsADrag");
-  if (!isQuiet()) throw new Error("aPressTellsNothing");
+  if (!isQuiet() || kept() !== before) throw new Error("aPressTellsAndKeepsNothing");
 };
 
 export const dragTo = (to: Asked) => {
   if (drag === undefined || asked === "none") return;
+  const { from } = drag;
   const before = asked;
+  const keptBefore = kept();
   asked = to;
   take({ name: "drag", to });
   if (resized !== fitted(to) || shown() !== fitted(to)) throw new Error("aDragStaysInTheLimits");
   if (collapse !== crossed(before, to)) throw new Error("aDragTellsEachCrossing");
-  if (ended !== "none") throw new Error("aDragEndsNothing");
+  if (ended !== "none" || kept() !== keptBefore) throw new Error("aDragEndsAndKeepsNothing");
+  if (drag === undefined || drag.from !== from) throw new Error("aDragRemembersWhereItBegan");
 };
 
 export const release = () => {
@@ -86,9 +90,11 @@ export const cancel = () => {
   if (drag === undefined || asked === "none") return;
   const { from } = drag;
   const before = asked;
+  const keptBefore = kept();
   asked = "none";
   take({ name: "cancel" });
   if (ended !== "none" || resized !== "none") throw new Error("aCancelEndsNothing");
+  if (kept() !== keptBefore) throw new Error("aCancelKeepsWhatWasHeld");
   if (collapse !== crossed(before, from)) throw new Error("aCancelTakesBackACollapse");
 };
 
@@ -128,12 +134,16 @@ export const key = (pressed: Key) => {
 };
 
 export const set = (to: Size) => {
+  const isDragged = drag !== undefined;
   take({ name: "set", to });
+  if (isDragged !== (drag !== undefined)) throw new Error("aCommandLeavesTheDrag");
   if (!isQuiet() || kept() !== to) throw new Error("aCommandSetsAndTellsNothing");
 };
 
 export const reset = () => {
+  const isDragged = drag !== undefined;
   take({ name: "reset" });
+  if (isDragged !== (drag !== undefined)) throw new Error("aResetLeavesTheDrag");
   const forgotten = kept();
   if (!isQuiet() || forgotten !== undefined) throw new Error("aResetForgetsTheInitialSize");
 };

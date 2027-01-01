@@ -11,6 +11,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { settled } from "#/tests/support/settled.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { still, toTheMiddle } from "#/tests/support/still.ts";
 
@@ -226,6 +227,7 @@ describe("the tags inputs of the playground", () => {
     await suggest.toTheMiddle();
     await suggest.field.click();
     await expect.poll(suggest.names).toEqual(["Shoyu", "Ponzu", "Yuzu", "Shichimi"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -235,6 +237,7 @@ describe("the tags inputs of the playground", () => {
     await suggest.option("Shoyu").click();
     await expect.poll(suggest.pills).toEqual(["Shoyu"]);
     await expect.poll(suggest.names).toEqual(["Ponzu", "Yuzu", "Shichimi", "Sansho"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -243,6 +246,7 @@ describe("the tags inputs of the playground", () => {
     );
     const list = suggest.list.getByRole("listbox");
     const finding = still("finds-by-first-letters", suggest.box, list);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "設定がオフで、打つ前：4 つが並ぶ。", finding);
     await suggest.press("Find a seasoning by its first letters");
     await suggest.press("Mark the first seasoning");
@@ -254,6 +258,7 @@ describe("the tags inputs of the playground", () => {
     await expect
       .poll(() => suggest.list.locator("[data-combobox-selected]").allTextContents())
       .toEqual(["A pinch of Shichimi"]);
+    await settled(playwrightPage(hydrated));
     await caption(
       browser,
       component,
@@ -318,11 +323,13 @@ describe("the tags inputs of the playground", () => {
 
     await field.click();
     const reaching = still("reaches-the-last-option", list.locator(".osechi-TagsInput-dropdown"));
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "上矢印を押す前：長い一覧の先頭が見える。", reaching);
     await page.keyboard.press("ArrowUp");
     const last = option("Spice 40");
     await expect.poll(() => last.getAttribute("data-combobox-selected")).not.toBeNull();
     await expect.poll(() => last.isVisible()).toBe(true);
+    await settled(playwrightPage(hydrated));
     await caption(browser, component, "上矢印を押した後：最後の候補まで動いた。", reaching);
   });
 });

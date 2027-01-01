@@ -15,12 +15,12 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const requests = await controlledGraph();
+const controlled = await controlledGraph();
 
 describe(
   "the controlled model of Tabs, replayed with an agent on the development playground",
   { tags: ["rule:restated-model-tied"] },
   () => {
-    for (const replay of controlledReplays(requests, "agent")) replayGraph(replay, test);
+    for (const replay of controlledReplays(controlled, "agent")) replayGraph(replay, test);
   },
 );

@@ -22,13 +22,13 @@ afterEach(() => {
 });
 
 const roving = await rovingGraph();
-const requests = await controlledGraph();
+const controlled = await controlledGraph();
 
 describe(
   "the models of Tabs, replayed on the playground",
   { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     for (const setup of tabsSetups) replayGraph(rovingReplay(roving, setup), test);
-    for (const replay of controlledReplays(requests, "user")) replayGraph(replay, test);
+    for (const replay of controlledReplays(controlled, "user")) replayGraph(replay, test);
   },
 );

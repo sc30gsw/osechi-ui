@@ -11,6 +11,7 @@ import type {
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { keyOn, pressAround } from "#/spec/slider-gestures.ts";
 import { rootPromises } from "#/spec/system-props.ts";
+import { expectSeenOverEveryColour } from "#/spec/thumb-contrast.ts";
 
 const reference = {
   props: [
@@ -511,6 +512,14 @@ const shownEntries: readonly Entry[] = [
     assert: ({ root }) => {
       expect([hiddenIn(root).name, hiddenIn(root).disabled]).toEqual(["tint", true]);
     },
+  },
+  {
+    ...holds,
+    id: "ColorWheel.thumb.seen",
+    says: "the edge of the thumb has a contrast of 3 to 1 or more with what is next to it, over every colour",
+    about: "part thumb",
+    fixture: wheel(),
+    assert: ({ at }) => expectSeenOverEveryColour(at(part("thumb"))),
   },
   {
     ...holds,

@@ -16,6 +16,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { thumbEdge } from "#/src/thumb-edge.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const inAnOffFieldset =
@@ -78,7 +79,10 @@ const styles = stylex.create({
     borderRadius: "50%",
     borderStyle: "solid",
     borderWidth: "var(--color-wheel-border)",
-    boxShadow: { default: tokens["--osechi-shadow-md"], "[data-hidden]": "none" },
+    boxShadow: {
+      default: `${thumbEdge.shadow}, ${tokens["--osechi-shadow-md"]}`,
+      "[data-hidden]": "none",
+    },
     boxSizing: "border-box",
     forcedColorAdjust: "none",
     height: "var(--cw-thumb-size)",

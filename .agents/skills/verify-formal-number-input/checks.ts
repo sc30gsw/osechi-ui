@@ -24,7 +24,7 @@ export default skillChecks({
     { tool: "tlc", model },
     {
       tool: "vitest",
-      files: ["tests/formal-typescript-models.test.ts", "tests/formal-kernels.test.ts"],
+      files: ["tests/chart-views.test.ts", "tests/formal-kernels.test.ts"],
     },
     { tool: "vitest", files: [page] },
   ],

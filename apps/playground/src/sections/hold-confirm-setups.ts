@@ -1,6 +1,6 @@
 import type { HoldConfirmProps } from "@osechi/animated";
 
-export const holdConfirmSectionId = "hold-confirm";
+export const holdConfirmSectionId = "button-to-hold";
 
 export const holdConfirmTexts = {
   label: "Delete project",

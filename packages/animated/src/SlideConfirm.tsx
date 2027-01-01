@@ -25,7 +25,15 @@ import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createSignal, createUniqueId, Match, Switch, untrack } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  createUniqueId,
+  Match,
+  onFlush,
+  Switch,
+  untrack,
+} from "solid-js";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
@@ -234,11 +242,18 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   };
   const restingPlace = () => (takesAPress(action.status()) ? 0 : 1);
 
-  let slide: Slide = "resting";
+  const held: { slide: Slide; pulled: number | undefined } = {
+    slide: "resting",
+    pulled: undefined,
+  };
+  const pullTo = (progress: number | undefined) => {
+    held.pulled = progress;
+    onFlush(() => setPulled(held.pulled));
+  };
   const take = (event: SlideEvent) => {
-    const step = slideAfter(slide, event);
-    slide = step.slide;
-    if (slide !== "sliding") setPulled(undefined);
+    const step = slideAfter(held.slide, event);
+    held.slide = step.slide;
+    if (held.slide !== "sliding") pullTo(undefined);
     if (step.asks === "confirm") arm.confirm();
     if (step.asks === "press" && elements.button !== undefined) arm.press(elements.button);
   };
@@ -259,7 +274,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     }
     take({ kind: "move", distance: Math.abs(right) });
     const at = progressAt(right);
-    if (slide === "sliding") setPulled(at);
+    if (held.slide === "sliding") pullTo(at);
     if (isLast) take({ kind: "up", isAtTheEnd: at >= props.confirmThreshold });
   });
   createEffect(isSliding, (isOn) => {

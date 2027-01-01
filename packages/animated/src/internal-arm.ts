@@ -1,4 +1,4 @@
-import { type Accessor, createSignal, onCleanup } from "solid-js";
+import { type Accessor, createSignal, onCleanup, onFlush } from "solid-js";
 import type { Action } from "#/src/internal-action.ts";
 import { type Arm, shortPressOn } from "#/src/internal-arm-states.ts";
 
@@ -30,27 +30,28 @@ type ArmedPress = {
 
 /** The way to confirm without a gesture: press, then press again within 3 seconds. */
 export function createArm(action: Pick<Action, "canStart" | "start">): ArmedPress {
-  const [armed, setArmed] = createSignal<number | undefined>(undefined);
-  let disarming: ReturnType<typeof setTimeout> | undefined;
-  const arm = (at: number | undefined) => {
-    clearTimeout(disarming);
-    setArmed(at);
-    if (at !== undefined) disarming = setTimeout(() => setArmed(undefined), armedTime);
+  const [isArmed, setIsArmed] = createSignal(false);
+  const held: { armed: number | undefined; expiry: ReturnType<typeof setTimeout> | undefined } = {
+    armed: undefined,
+    expiry: undefined,
   };
-  onCleanup(() => clearTimeout(disarming));
+  const arm = (at: number | undefined) => {
+    clearTimeout(held.expiry);
+    held.armed = at;
+    onFlush(() => setIsArmed(held.armed !== undefined));
+    if (at !== undefined) held.expiry = setTimeout(() => arm(undefined), armedTime);
+  };
+  onCleanup(() => clearTimeout(held.expiry));
   const confirm = () => {
     arm(undefined);
     action.start();
   };
   return {
-    isArmed: () => {
-      const at = armed();
-      return at !== undefined;
-    },
+    isArmed,
     press: (button) => {
       if (isDisabled(button)) return;
       const now = performance.now();
-      const press = shortPressOn(armAt(armed(), now), action.canStart());
+      const press = shortPressOn(armAt(held.armed, now), action.canStart());
       if (press === "confirms") confirm();
       else if (press === "arms") arm(now);
     },

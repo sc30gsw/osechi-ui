@@ -453,6 +453,30 @@ const statusEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
+    about: "prop failedLabel",
+    fixture: button(labelled),
+    assert: async (rendered) => {
+      const onConfirm = () => Promise.reject(new Error("no answer"));
+      await handed(
+        rendered,
+        { onConfirm, onError: () => undefined },
+        async ({ pass, press, slide }) => {
+          await slide(1);
+          await pass(600);
+          expect(spoken(), "when it fails").toBe("Not paid");
+          await press();
+          await pass(600);
+          expect(spoken(), "after a short press").toBe(hint);
+          await pass(3000);
+          expect(shownText(rendered.root), "when the hint has gone").toBe("Not paid");
+          expect(spoken(), "when the hint has gone").not.toContain("Not paid");
+        },
+      );
+    },
+    status: "holds",
+  },
+  {
     says: "where the app holds status, the button shows it, and the promise of onConfirm moves nothing",
     about: "prop status",
     fixture: button({ status: "idle", ...labelled }),

@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createSignal, onCleanup } from "solid-js";
+import { type Accessor, createEffect, createSignal, onCleanup, onFlush } from "solid-js";
 import {
   type ActionEvent,
   actionAfter,
@@ -39,7 +39,7 @@ export function createAction(given: ActionGiven): Action {
     const { run, status } = held.state;
     if (status === before) return run;
     clearTimeout(held.expiry);
-    setOwn(status);
+    onFlush(() => setOwn(held.state.status));
     const resetAfter = status === "done" && given.resetAfter();
     if (resetAfter !== false) {
       held.expiry = setTimeout(() => take({ kind: "expire" }), resetAfter);

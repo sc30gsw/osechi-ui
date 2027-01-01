@@ -53,7 +53,7 @@ export function HoldConfirmSection() {
         </Button>
       </Group>
       <p>
-        The server was asked {asked()} times and refused {refused()} times.
+        The server got {asked()} requests and refused {refused()}.
       </p>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <h3>Without words for each status</h3>
@@ -91,7 +91,7 @@ export function HoldConfirmSection() {
           )}
         </For>
       </Group>
-      <p>The app was asked to publish {published()} times.</p>
+      <p>The app got {published()} requests to publish.</p>
     </section>
   );
 }

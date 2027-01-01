@@ -33,7 +33,7 @@ function opened(browser: Browser, hydrated: Browser) {
     main: buttons.nth(0),
     bin: buttons.nth(1),
     publish: buttons.nth(2),
-    asked: textOf(section.getByText(/The server was asked/)),
+    asked: textOf(section.getByText(/The server got/)),
     press: (name: string) => named(name).click(),
     tell,
     tellSettled,
@@ -79,7 +79,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
       "短く押した後：何も実行せず、長押しするよう案内した。",
       shortPress,
     );
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/got 0 requests/).waitFor();
     await expect.poll(() => shownIn(main)).toBe(label);
 
     await press("Stay done");
@@ -89,13 +89,13 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await pressDown(page, main);
     await expect.poll(() => uncovered(main)).toBeLessThan(70);
     await tell("押している途中：左から塗りが進む。まだ実行しない。", "hold", main, asked);
-    await section.getByText(/asked 0 times/).waitFor();
+    await section.getByText(/got 0 requests/).waitFor();
     await page.mouse.up();
     await press("Long hold");
     await expect.poll(() => shownIn(main)).toBe(label);
     await hold(page, main);
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/asked 1 times/).waitFor();
+    await section.getByText(/got 1 requests/).waitFor();
     await tellSettled("最後まで押した後：一度だけ実行し、実行中と示した。", "hold", main, asked);
     await press("Server agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
@@ -114,7 +114,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.waitForTimeout(600);
     await main.click();
     await expect.poll(() => shownIn(main)).toBe(pending);
-    await section.getByText(/asked 1 times/).waitFor();
+    await section.getByText(/got 1 requests/).waitFor();
     await tellSettled(
       "案内を見て、もう一度押した後：長押しできない人も実行できた。",
       "second-press",
@@ -125,7 +125,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await tell("サーバーが断る前：実行中。", "refused", main, asked);
     await press("Server refuses");
     await expect.poll(() => shownIn(main)).toBe(failed);
-    await section.getByText(/refused 1 times/).waitFor();
+    await section.getByText(/refused 1\./).waitFor();
     await tellSettled("サーバーが断った後：失敗と示した。", "refused", main, asked);
 
     await tell("キーで押す前：失敗のまま待っている。", "keyboard", main, asked);
@@ -133,7 +133,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.keyboard.down("Enter");
     await expect.poll(() => shownIn(main)).toBe(pending);
     await page.keyboard.up("Enter");
-    await section.getByText(/asked 2 times/).waitFor();
+    await section.getByText(/got 2 requests/).waitFor();
     await tellSettled("Enter を長押しした後：もう一度実行した。", "keyboard", main, asked);
     await press("Server agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
@@ -142,7 +142,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await tellSettled("完了から 2 秒後：元の表示に戻った。", "keyboard", main, asked);
 
     await hold(page, main);
-    await section.getByText(/asked 3 times/).waitFor();
+    await section.getByText(/got 3 requests/).waitFor();
     await press("Server agrees");
     await main.focus();
     for (let repeat = 0; repeat < 35; repeat += 1) {
@@ -152,7 +152,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await page.keyboard.up("Enter");
     expect(await statusOf(main)).toBe("idle");
     expect(await shownIn(main)).toBe(label);
-    await section.getByText(/asked 3 times/).waitFor();
+    await section.getByText(/got 3 requests/).waitFor();
   });
 
   test("each setting changes the button, and gives it back when it is switched off", async ({
@@ -224,11 +224,11 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await tellSettled("長押しした後：印だけで完了と示し、幅は同じ。", "icon", bin, emptied);
 
     await press("idle");
-    const published = textOf(section.getByText(/asked to publish/));
+    const published = textOf(section.getByText(/requests to publish/));
     await publish.scrollIntoViewIfNeeded();
     await tellSettled("長押しする前：アプリが状態を持つボタン。", "held", publish, published);
     await hold(page, publish);
-    await section.getByText(/asked to publish 1 times/).waitFor();
+    await section.getByText(/got 1 requests to publish/).waitFor();
     expect(await statusOf(publish)).toBe("idle");
     await tellSettled(
       "長押しした後：アプリに伝えた。表示はアプリが変えるまで同じ。",

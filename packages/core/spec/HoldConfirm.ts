@@ -256,6 +256,30 @@ const pressEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    says: "a failure is read out once: when the hint of a later short press goes, failedLabel shows again and is not read again",
+    about: "prop failedLabel",
+    fixture: button({ failedLabel: "Not deleted" }),
+    assert: async (rendered) => {
+      const onConfirm = () => Promise.reject(new Error("no answer"));
+      await handed(
+        rendered,
+        { onConfirm, onError: () => undefined },
+        async ({ hold, pass, press }) => {
+          await hold(1000);
+          await pass(600);
+          expect(spoken(), "when it fails").toBe("Not deleted");
+          await press();
+          await pass(600);
+          expect(spoken(), "after a short press").toBe(hint);
+          await pass(3000);
+          expect(shownText(rendered.root), "when the hint has gone").toBe("Not deleted");
+          expect(spoken(), "when the hint has gone").not.toContain("Not deleted");
+        },
+      );
+    },
+    status: "holds",
+  },
+  {
     says: "the button is described by the hint beside the app's own description, but not while the hint is its name",
     about: "prop hint",
     fixture: button(),

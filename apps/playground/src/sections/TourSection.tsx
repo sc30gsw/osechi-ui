@@ -1,7 +1,9 @@
 import { Button, Group, Modal, Text, Tour } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { pageHasParameter } from "#/src/page-parameter.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { tourValues } from "#/src/sections/tour-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
@@ -31,8 +33,9 @@ const board = {
 const list = { height: "7rem", "overflow-y": "auto", border: "1px solid #888" } as const;
 
 export function TourSection() {
-  const { has, flip } = createToggles<Toggle>([]);
-  const [active, setActive] = createSignal(false);
+  const isOpenOnLoad = pageHasParameter(tourValues.openParameter);
+  const { has, flip } = createToggles<Toggle>(isOpenOnLoad ? ["In place"] : []);
+  const [active, setActive] = createSignal(isOpenOnLoad);
   const [hasReport, setHasReport] = createSignal(false);
   const [saves, setSaves] = createSignal(0);
   const [last, setLast] = createSignal("nothing");

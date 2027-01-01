@@ -21,6 +21,7 @@ Preconditions:
 - **By the keyboard.** The same file drives "the arrow keys move the tour, Tab stays in it and Escape ends it".
 - **The page behind.** The same file drives "the page behind takes a press only through the hole, and a press beside it can end the tour", with a real press of the mouse at the target.
 - **Beacons.** The same file drives "beacons wait at their targets, and each opens its step".
+- **On as the page loads.** `apps/playground/tests/dev/tour.e2e.ts` opens the development page with `open-tour` in its address, so the server writes the tour in place, and drives "a tour in place that is on as the page loads shows its step once hydrated, goes on and ends, and the page reports nothing".
 - **In a Modal.** The same file drives "a tour in a Modal lies over it, and Escape ends the tour before it closes the Modal".
 - **Parts.** The same file drives "the parts of a tour take a list of chapters of the app's own".
 

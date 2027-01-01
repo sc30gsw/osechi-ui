@@ -225,10 +225,10 @@ function writes(canvas: Element, text: string): boolean {
   return false;
 }
 
-const readByItsParentOnceShown: ReadonlySet<string> = new Set(["TourStep"]);
+const countsOnceRead: ReadonlySet<string> = new Set(["TourStep"]);
 
 function shownIn(canvas: Element, { component, readByIt, returned }: Live): boolean {
-  if (readByItsParentOnceShown.has(component)) return readByIt.size > 0;
+  if (countsOnceRead.has(component)) return readByIt.size > 0;
   return nodesOf(returned).some((node) =>
     typeof node === "string"
       ? node !== "" && writes(canvas, node)

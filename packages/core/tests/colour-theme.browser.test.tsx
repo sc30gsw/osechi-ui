@@ -215,6 +215,44 @@ test(
 );
 
 test(
+  "an inner provider that replaces the palette at the end of two virtual colours repaints the one on top",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const over = (name: string, under: string) =>
+      library.virtualColor({ name, light: under, dark: under } as Parameters<
+        typeof library.virtualColor
+      >[0]);
+    const outer = {
+      colors: {
+        top: over("top", "middle"),
+        middle: over("middle", "deep"),
+        deep: over("deep", "teal"),
+      },
+    };
+    const inner = { colors: { deep: over("deep", "red") } };
+    expect(paintedInside({ outer, inner, props: { color: "top" }, scheme: null }, background)).toBe(
+      painted({ theme: {}, scheme: "light", props: { color: "red" } }, background),
+    );
+  },
+);
+
+test(
+  "a Button keeps the library's colour of a palette that virtual colours put in the place of each other",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const swapped = {
+      colors: {
+        teal: library.virtualColor({ name: "teal", light: "red", dark: "red" }),
+        red: library.virtualColor({ name: "red", light: "teal", dark: "teal" }),
+      },
+    };
+    const as = (theme: object) =>
+      painted({ theme, scheme: "light", props: { color: "teal" } }, background);
+    expect(as(swapped)).toBe(as({}));
+  },
+);
+
+test(
   "a theme's primaryColor may name a palette of its colors, and a palette of its colors may take the place of the library's",
   { tags: ["rule:theme-colour-keys"] },
   () => {

@@ -6,10 +6,14 @@ export const themeColoursId = "paint-with-theme-colours";
 
 export const themeColoursScope = "theme-colours-provider";
 
+export const themeColoursInnerScope = "theme-colours-inner-provider";
+
 export const themeColoursHeading = {
   link: "Theme colours",
   href: `#${themeColoursId}`,
 } as const;
+
+type VirtualColorInput = { name: string; light: string; dark: string };
 
 export const themeColoursValues = {
   sunset: [
@@ -27,15 +31,21 @@ export const themeColoursValues = {
   white: "#fffaf0",
   black: "#1a1a2e",
   accent: { name: "accent", light: "teal", dark: "grape" },
+  link: { name: "link", light: "accent", dark: "accent" },
+  action: { name: "action", light: "link", dark: "link" },
   otherAccent: { name: "accent", light: "orange", dark: "violet" },
-  action: { name: "action", light: "accent", dark: "accent" },
+  swappedTeal: { name: "teal", light: "grape", dark: "grape" },
+  swappedGrape: { name: "grape", light: "teal", dark: "teal" },
 } as const satisfies {
   sunset: OsechiColorsTuple;
   white: string;
   black: string;
-  accent: { name: string; light: string; dark: string };
-  otherAccent: { name: string; light: string; dark: string };
-  action: { name: string; light: string; dark: string };
+  accent: VirtualColorInput;
+  link: VirtualColorInput;
+  action: VirtualColorInput;
+  otherAccent: VirtualColorInput;
+  swappedTeal: VirtualColorInput;
+  swappedGrape: VirtualColorInput;
 };
 
 export const themeColoursSamples = {
@@ -49,13 +59,13 @@ export const themeColoursSamples = {
 export const themeColoursNames = {
   autoContrast: "Turn the theme's autoContrast off",
   otherAccent: "Give accent other palettes",
+  swap: "Put teal and grape in each other's place",
   paint: (color: string) => `Paint ${color}`,
   themeColor: (color: string) => `getThemeColor of ${color}`,
   contrastColor: (color: string) => `getContrastColor of ${color}`,
   island: (scheme: string) => `The ${scheme} scheme`,
   accentIn: (scheme: string) => `Accent in the ${scheme} scheme`,
-  actionIn: (scheme: string) => `Action, over accent, in the ${scheme} scheme`,
-  actionShadeIn: (scheme: string) => `Action 3 in the ${scheme} scheme`,
+  actionIn: (scheme: string) => `Action, two layers over accent, in the ${scheme} scheme`,
   paletteIn: (scheme: string) => `Its palette in the ${scheme} scheme`,
 };
 
@@ -63,6 +73,7 @@ declare module "@osechi/core" {
   interface OsechiPalettes {
     sunset: true;
     accent: true;
+    link: true;
     action: true;
   }
 }

@@ -508,7 +508,7 @@ export function getContrastColor({
 }
 
 /**
- * `getContrastColor` of the palette a virtual colour takes in the scheme, with `autoContrast` on whatever the theme's: that palette's `contrast` token, or the text on the `shade` given. A palette that is itself a virtual colour stands for the one it takes in the scheme.
+ * `getContrastColor` of the palette a virtual colour takes in the scheme, with `autoContrast` on whatever the theme's: that palette's `contrast` token, or the text on the `shade` given, or on the one after the palette's name. A palette that is itself a virtual colour stands for the one it takes in the scheme.
  * @public
  */
 export function getVirtualColorContrast(
@@ -520,9 +520,10 @@ export function getVirtualColorContrast(
   const color = colorScheme === "dark" ? value.dark : value.light;
   const read = themeColorOf(color, theme);
   if (read.kind !== "palette") return getContrastColor({ color, theme, autoContrast: true });
-  return shade === undefined
+  const at = shade ?? read.shade;
+  return at === undefined
     ? `var(${paletteToken(paletteBehind(read.palette, colorScheme, theme), contrastShade)})`
-    : textOnShade(read.palette, `${shade}`, theme, colorScheme);
+    : textOnShade(read.palette, `${at}`, theme, colorScheme);
 }
 
 /**

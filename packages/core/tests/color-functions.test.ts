@@ -363,6 +363,12 @@ test("the text on a shade of two library palettes that virtual colours put in ea
   );
 });
 
+test("a shade after the palette's name is read where no shade is given", () => {
+  const over = { light: "pale.3", dark: "deep.3" };
+  expect(getVirtualColorContrast(over, layered, "light")).toBe(blackText);
+  expect(getVirtualColorContrast(over, layered, "dark")).toBe(whiteText);
+});
+
 test("a colour that is no palette keeps its text whatever the shade", () => {
   expect(getVirtualColorContrast({ light: "#ffffff", dark: "#000000" }, {}, "light", 3)).toBe(
     blackText,

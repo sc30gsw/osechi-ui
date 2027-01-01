@@ -92,61 +92,68 @@ describe("the theme's colours in a freshly hydrated page", () => {
   );
 
   test(
-    "a press gives accent other palettes, and action, a virtual colour over accent, follows in each scheme",
+    "an inner provider gives accent other palettes, and action, two virtual colours over it, follows; one that puts teal and grape in each other's place leaves their colours as they are",
     { tags: ["rule:theme-colour-keys"] },
     async ({ browser, hydrated }) => {
       const title = "仮想の色の上の仮想の色";
       await focusOn(browser, themeColoursId, title);
       const section = sectionOf(playwrightPage(hydrated));
-      const islands = (["light", "dark"] as const).map((scheme) => ({
-        scheme,
-        island: section.getByRole("group", { name: themeColoursNames.island(scheme) }),
-      }));
-      const button = (at: number, name: (scheme: string) => string) => {
-        const { scheme, island } = islands[at];
-        return island.getByRole("button", { name: name(scheme), exact: true });
-      };
-      const still = {
-        image: "theme-colours-layers",
-        parts: [0, 1].map((at) => button(at, themeColoursNames.actionIn)),
-      };
-      const follows = async () => {
-        for (const at of [0, 1]) {
-          for (const property of ["backgroundColor", "color"] as const) {
-            expect(await painted(button(at, themeColoursNames.actionIn), property)).toBe(
-              await painted(button(at, themeColoursNames.paletteIn), property),
-            );
-          }
-        }
-        const [light, dark] = await Promise.all(
-          [0, 1].map((at) =>
-            painted(button(at, themeColoursNames.actionShadeIn), "backgroundColor"),
+      const inScheme = (scheme: string, name: (scheme: string) => string) =>
+        section
+          .getByRole("group", { name: themeColoursNames.island(scheme) })
+          .getByRole("button", { name: name(scheme), exact: true });
+      const schemes = ["light", "dark"] as const;
+      const paintedAs = (name: (scheme: string) => string) =>
+        Promise.all(
+          schemes.flatMap((scheme) =>
+            (["backgroundColor", "color"] as const).map((property) =>
+              painted(inScheme(scheme, name), property),
+            ),
           ),
         );
-        expect(light, "the lighter shade in each scheme").not.toBe(dark);
-        return Promise.all(
-          [0, 1].map((at) => painted(button(at, themeColoursNames.actionIn), "backgroundColor")),
-        );
-      };
+      const parts = schemes.map((scheme) => inScheme(scheme, themeColoursNames.actionIn));
+      const layers = { image: "theme-colours-layers", parts };
+      const swap = { image: "theme-colours-swap", parts };
+      const press = (name: string) => section.getByRole("button", { name }).click();
 
-      const before = await follows();
+      const first = await paintedAs(themeColoursNames.paletteIn);
+      expect(await paintedAs(themeColoursNames.actionIn)).toEqual(first);
       await caption(
         browser,
         title,
-        "変える前：action は accent の上の色。明るい画面で teal、暗い画面で grape になる。隣は同じ色の 3 番目。",
-        still,
+        "変える前：action は accent の 2 つ上の色。明るい画面で teal、暗い画面で grape になる。",
+        layers,
       );
-      await section.getByRole("button", { name: themeColoursNames.otherAccent }).click();
-      await expect.poll(async () => (await follows())[0]).not.toBe(before[0]);
-      expect((await follows())[1]).not.toBe(before[1]);
+      await press(themeColoursNames.otherAccent);
+      await expect.poll(() => paintedAs(themeColoursNames.paletteIn)).not.toEqual(first);
+      await expect
+        .poll(() => paintedAs(themeColoursNames.actionIn))
+        .toEqual(await paintedAs(themeColoursNames.paletteIn));
       await caption(
         browser,
         title,
-        "変えた後：accent だけを変えた。action も、明るい画面で orange、暗い画面で violet になる。",
-        still,
+        "変えた後：内側のテーマで accent だけを変えた。action も orange と violet になる。",
+        layers,
       );
-      await section.getByRole("button", { name: themeColoursNames.otherAccent }).click();
-      await expect.poll(async () => (await follows())[0]).toBe(before[0]);
+
+      await press(themeColoursNames.otherAccent);
+      await expect.poll(() => paintedAs(themeColoursNames.actionIn)).toEqual(first);
+      await caption(browser, title, "入れ替える前：teal と grape で塗られている。", swap);
+      await press(themeColoursNames.swap);
+      await expect
+        .poll(() =>
+          section
+            .getByRole("button", { name: themeColoursNames.swap })
+            .getAttribute("aria-pressed"),
+        )
+        .toBe("true");
+      await caption(
+        browser,
+        title,
+        "入れ替えた後：teal と grape を互いの上に置いた。輪になるので使わず、元の色のまま塗る。",
+        swap,
+      );
+      expect(await paintedAs(themeColoursNames.actionIn)).toEqual(first);
     },
   );
 });

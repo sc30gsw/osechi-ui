@@ -156,6 +156,23 @@ test.each([
   },
 );
 
+test.each([[undefined], ["nope"]])(
+  "with the primary colour %j, which leaves the primary blue, a blue over the primary is refused",
+  (primaryColor) => {
+    const theme = { ...colorsOf({ blue: virtual("blue", "primary", "red") }), primaryColor };
+    expect([...themePalettesOf(theme as OsechiTheme).keys()]).toEqual([]);
+  },
+);
+
+test("a virtual colour over the primary is monochrome where the blue that the primary is left as is", () => {
+  const theme = colorsOf({
+    blue: virtual("blue", "monochrome", "red"),
+    over: virtual("over", "primary", "primary"),
+  });
+  expect(isMonochromeIn("light", "over", theme)).toBe(true);
+  expect(isMonochromeIn("dark", "over", theme)).toBe(false);
+});
+
 test("a virtual colour over the library's monochrome, through another, is monochrome in that scheme", () => {
   const theme = colorsOf({
     top: virtual("top", "pair", "pair"),

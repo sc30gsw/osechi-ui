@@ -150,15 +150,15 @@ export type SlideConfirmProps = ElementProps<
   "button",
   typeof styles,
   {
-    /** Runs when the handle is let go at the end, or on a second press 0.5 to 3 seconds after a short one. The button is `pending` until its promise settles. */
+    /** Runs when the handle is let go at the end, or on a second press 0.5 to 3 seconds after the first. The button is `pending` until its promise settles. */
     onConfirm: () => unknown;
     /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place. */
     label: string;
-    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a short press. Keep it short: the longest text sets the width of the button. */
+    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a press. Keep it short: the longest text sets the width of the button. */
     hint: string;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
-    /** What the handle shows while it waits. An arrow when left out. */
+    /** What the handle shows while the button is `idle` or `failed`. An arrow when left out. */
     icon?: JSX.Element;
     /** Shown while the action runs, and read out. Without it only the loader in the handle shows. */
     pendingLabel?: JSX.Element;

@@ -86,10 +86,12 @@ export const ByTheKeyboard: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Slide to pay" });
     button.focus();
-    await waitFor(async () => {
-      await userEvent.keyboard("{Enter}");
-      await expect(args.onConfirm).toHaveBeenCalledOnce();
-    });
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(shownIn(button)).toHaveTextContent("Press again to pay"));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
   },
 };
 

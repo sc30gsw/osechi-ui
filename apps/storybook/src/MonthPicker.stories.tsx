@@ -33,7 +33,7 @@ const pressed = (canvas: Canvas) =>
 
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {
+export const Default = {
   args: { type: "default", allowDeselect: false, onChange: (value) => told(value) },
   play: async ({ canvas, userEvent }) => {
     told.mockClear();
@@ -43,17 +43,17 @@ export const Default: Story = {
     await expect(pressed(canvas)).toEqual(["Mar"]);
     await expect(told.mock.calls.flat()).toEqual(["2026-02-01", "2026-03-01", "2026-03-01"]);
   },
-};
+} satisfies Story;
 
-export const Deselects: Story = {
+export const Deselects = {
   args: { allowDeselect: true, defaultValue: "2026-02-01" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Feb" }));
     await expect(pressed(canvas)).toEqual([]);
   },
-};
+} satisfies Story;
 
-export const SeveralMonths: Story = {
+export const SeveralMonths = {
   args: { type: "multiple", defaultValue: ["2026-02-01"] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Jun" }));
@@ -61,9 +61,9 @@ export const SeveralMonths: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Aug" }));
     await expect(pressed(canvas)).toEqual(["Feb", "Jun", "Aug"]);
   },
-};
+} satisfies Story;
 
-export const Range: Story = {
+export const Range = {
   args: { type: "range" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Feb" }));
@@ -72,9 +72,9 @@ export const Range: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Jun" }));
     await expect(pressed(canvas)).toEqual(["Feb", "Jun"]);
   },
-};
+} satisfies Story;
 
-export const RangeOfOne: Story = {
+export const RangeOfOne = {
   args: { type: "range", allowSingleDateInRange: true, defaultValue: ["2026-02-01", null] },
   play: async ({ canvas, userEvent }) => {
     const control = canvas.getByRole("button", { name: "Feb" });
@@ -82,9 +82,9 @@ export const RangeOfOne: Story = {
     await expect(control).toHaveAttribute("data-first-in-range");
     await expect(control).toHaveAttribute("data-last-in-range");
   },
-};
+} satisfies Story;
 
-export const Presets: Story = {
+export const Presets = {
   args: {
     presets: [
       { value: "2026-03-01", label: "This one" },
@@ -96,7 +96,7 @@ export const Presets: Story = {
     await expect(canvas.getByRole("button", { name: "2027" })).toBeVisible();
     await expect(pressed(canvas)).toHaveLength(1);
   },
-};
+} satisfies Story;
 
 export const HeldByTheApp: Story = {
   render: (args) => {
@@ -120,22 +120,22 @@ export const HeldByTheApp: Story = {
   },
 };
 
-export const Limits: Story = {
+export const Limits = {
   args: { minDate: "2026-03-01", maxDate: "2026-06-01" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Feb" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Mar" })).toBeEnabled();
   },
-};
+} satisfies Story;
 
-export const ColumnsOfMonths: Story = {
+export const ColumnsOfMonths = {
   args: { type: "range", numberOfColumns: 2 },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("grid")).toHaveLength(2);
   },
-};
+} satisfies Story;
 
-export const FromTheYears: Story = {
+export const FromTheYears = {
   args: {
     defaultLevel: "decade",
     defaultValue: "2024-05-01",
@@ -148,19 +148,19 @@ export const FromTheYears: Story = {
     await expect(pressed(canvas)).toEqual(["May"]);
     await expect(told.mock.calls.flat()).toEqual(["year"]);
   },
-};
+} satisfies Story;
 
 export const DefaultPages: Story = { ...stories.defaults, play: stories.defaults.play };
 
 export const NoYearKeys: Story = { ...stories.noYearKeys, play: stories.noYearKeys.play };
 
-export const RangeNotOfOne: Story = {
+export const RangeNotOfOne = {
   args: { type: "range", allowSingleDateInRange: false, defaultValue: ["2026-02-01", null] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Feb" }));
     await expect(pressed(canvas)).toEqual([]);
   },
-};
+} satisfies Story;
 
 export const FullWidth: Story = { ...stories.fullWidth, play: stories.fullWidth.play };
 

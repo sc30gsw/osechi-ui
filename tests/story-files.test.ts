@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import {
   chromiumStoryRuns,
+  darkChromiumStoryRuns,
   everyStoryRuns,
   firefoxStoryRuns,
   mostStoryFilesInOneChromium,
@@ -91,6 +92,11 @@ test.each([
   {
     engine: "Chromium",
     runs: chromiumStoryRuns.map(({ playedStories }) => ({ files: playedStories })),
+    most: mostStoryFilesInOneChromium,
+  },
+  {
+    engine: "Chromium in the dark scheme",
+    runs: darkChromiumStoryRuns,
     most: mostStoryFilesInOneChromium,
   },
   { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },

@@ -343,6 +343,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(ring("frame"), "before").toBe("none");
         at({ part: "screen" }).focus({ focusVisible: true });
         expect([ring("frame"), ring("screen")], "on the screen").toEqual(["solid", "none"]);
+        expect(computed(at({ part: "frame" }), "outline-offset"), "outside the frame").toBe("2px");
         at({ of: "Button", part: "root" }).focus({ focusVisible: true });
         expect(ring("frame"), "on a control in it").toBe("none");
       },

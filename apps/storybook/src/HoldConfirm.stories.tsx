@@ -58,7 +58,7 @@ export const ShortPress: Story = {
 };
 
 export const QuickHold: Story = {
-  args: { holdDuration: 300, resetAfter: false },
+  args: { holdDuration: 300, resetAfter: Infinity },
   play: async ({ args, canvas }) => {
     await held(canvas.getByRole("button", { name: "Delete project" }));
     await expect(args.onConfirm).toHaveBeenCalledOnce();

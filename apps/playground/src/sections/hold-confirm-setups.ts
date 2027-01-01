@@ -14,7 +14,7 @@ export const holdConfirmTexts = {
 
 export const holdConfirmSetups = {
   "Long hold": { holdDuration: 8000 },
-  "Stay done": { resetAfter: false },
+  "Stay done": { resetAfter: Infinity },
   "Light look": { variant: "light" },
   Gradient: { variant: "gradient", gradient: { from: "red", to: "orange", deg: 90 } },
   "Yellow, text by contrast": { color: "yellow", autoContrast: true },

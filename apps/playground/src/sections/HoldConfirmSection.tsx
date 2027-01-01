@@ -60,7 +60,7 @@ export function HoldConfirmSection() {
       <HoldConfirm
         variant="light"
         hint="Hold to empty"
-        resetAfter={false}
+        resetAfter={Infinity}
         onConfirm={() => setEmptied((count) => count + 1)}
       >
         {holdConfirmTexts.quiet}

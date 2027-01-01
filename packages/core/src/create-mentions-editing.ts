@@ -17,7 +17,7 @@ type MentionsEditingSetup = {
   readonly canInteract: () => boolean;
   readonly ghost: () => { readonly id: string } | undefined;
   readonly setSuggests: (suggests: boolean) => void;
-  readonly onSubmitted: (id: string) => void;
+  readonly onSubmitted: (id: unknown) => void;
 };
 
 export function createMentionsEditing(

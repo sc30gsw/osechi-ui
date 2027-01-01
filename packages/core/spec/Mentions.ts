@@ -903,6 +903,38 @@ const partEntries: readonly Entry[] = [
       ]);
     },
   }),
+  holds({
+    id: "Mentions.parts.field-under-props",
+    says: "an attribute given to the component goes before the one that attributes gives its field, which stays where the component is given none",
+    about: "part field",
+    fixture: from(
+      {},
+      {
+        placeholder: "Of the component",
+        "aria-label": "Of the component",
+        "data-given": "component",
+        "data-other": null,
+        attributes: {
+          field: {
+            placeholder: "Of the field",
+            "aria-label": "Of the field",
+            "data-given": "field",
+            "data-other": "field",
+            title: "Of the field",
+          },
+        },
+      },
+    ),
+    assert: (rendered) => {
+      const control = controlOf(rendered);
+      expect([control.placeholder, control.ariaLabel, control.dataset["given"]]).toEqual([
+        "Of the component",
+        "Of the component",
+        "component",
+      ]);
+      expect([control.title, control.dataset["other"]]).toEqual(["Of the field", "field"]);
+    },
+  }),
   ...(["inlineSuggestion", "inlineSuggestionPrefix", "inlineSuggestionText"] as const).map((part) =>
     holds({
       id: `Mentions.parts.${part}`,

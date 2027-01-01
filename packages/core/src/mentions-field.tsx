@@ -32,7 +32,7 @@ import { MentionsTextLayer } from "#/src/mentions-text-layer.tsx";
 import { ariaKey, ariaName, ariaValue, isWritten } from "#/src/part-attributes.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { handledKeys } from "#/src/part-props.ts";
-import { type GivenToPart, givenUnder } from "#/src/parts.ts";
+import { type GivenToPart, withFallback } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { given } from "#/src/renders-something.ts";
 import { textId } from "#/src/text-id.ts";
@@ -53,25 +53,17 @@ type FieldPart =
   | "inlineSuggestionPrefix"
   | "inlineSuggestionText";
 
-const writtenAria = (given: object) =>
+const onlyOnceWritten = (key: PropertyKey) =>
+  typeof key === "string" && (ariaKey.test(key) || key.startsWith("data-"));
+
+const written = (given: object) =>
   Object.fromEntries(
     Object.keys(given)
-      .filter((key) => ariaKey.test(key))
+      .filter(onlyOnceWritten)
       .map((key): [string, unknown] => [key, Reflect.get(given, key)])
       .filter(([, value]) => isWritten(value))
       .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
   );
-
-function withFallback(
-  given: Readonly<Record<string, unknown>>,
-  fallback: Readonly<Record<`aria-${string}`, () => unknown>>,
-) {
-  const filled = Object.entries(fallback).map(
-    ([name, make]) =>
-      [name, { enumerable: true, get: () => givenUnder(given, name) ?? make() }] as const,
-  );
-  return merge(given, Object.defineProperties({}, Object.fromEntries(filled)));
-}
 
 export type MentionsFieldProps = {
   readonly of: MentionsProps & { readonly singleLine: boolean };
@@ -99,12 +91,12 @@ const boxKeys: ReadonlySet<PropertyKey> = new Set([
 ]);
 
 export function MentionsField(props: MentionsFieldProps): JSX.Element {
-  const { of, root, part, content, store } = untrack(() => ({ ...props }));
+  const { of, root, part, content, store } = untrack(() => props);
   const popover = usePopover("Mentions");
   const box = omit(root as Record<string, unknown>, (key) => !boxKeys.has(key));
   const handedOn = omit(
     root as Record<string, unknown>,
-    (key) => boxKeys.has(key) || ariaKey.test(String(key)),
+    (key) => boxKeys.has(key) || onlyOnceWritten(key),
   );
   const error = children(() => of.error);
   const wrapperProps = merge(() => of.wrapperProps ?? {}, {
@@ -181,15 +173,15 @@ export function MentionsField(props: MentionsFieldProps): JSX.Element {
     });
     const wrapperField = () => (claim?.held() ? claim : undefined);
     const isShown = () => store.dropdownOpened();
-    const ofTheApp = merge(handedOn, () => writtenAria(root), part("field"));
+    const ofTheApp = merge(part("field"), handedOn, () => written(root));
     const ownRef = ownFieldRef(of);
-    const own = withFallback(ofTheApp, {
-      "aria-busy": () => (of.loading ? "true" : undefined),
-      "aria-describedby": () => wrapperField()?.describedBy(),
-      "aria-invalid": () => (given(error()) ? "true" : undefined),
-      "aria-labelledby": () => wrapperField()?.labelledBy(),
-      "aria-required": () => (wrapperField()?.wiring().ariaRequired ? "true" : undefined),
-    });
+    const own = withFallback(ofTheApp, [
+      ["aria-busy", () => (of.loading ? "true" : undefined)],
+      ["aria-describedby", () => wrapperField()?.describedBy()],
+      ["aria-invalid", () => (given(error()) ? "true" : undefined)],
+      ["aria-labelledby", () => wrapperField()?.labelledBy()],
+      ["aria-required", () => (wrapperField()?.wiring().ariaRequired ? "true" : undefined)],
+    ]);
     const field = merge(own, {
       get id() {
         return wrapperField()?.id() ?? textId(of.id);

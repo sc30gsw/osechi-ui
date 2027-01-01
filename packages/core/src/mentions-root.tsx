@@ -33,7 +33,7 @@ type MentionsRootProps = Omit<MentionsFieldProps, "of" | "part"> & {
 };
 
 export function MentionsRoot(props: MentionsRootProps): JSX.Element {
-  const { of, part, store } = untrack(() => ({ ...props }));
+  const { of, part, store } = untrack(() => props);
   const ofTheList = <Look,>(lookOf: (name: ListPart) => Look) => ({
     dropdown: lookOf("dropdown"),
     options: lookOf("options"),

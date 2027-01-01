@@ -631,3 +631,18 @@ test("redo puts the caret after what it brings back", async () => {
   await vi.waitFor(() => expect(field.value).toBe("helloa"));
   expect(field.selectionStart).toBe(6);
 });
+
+test("the message for no match is made only once a query finds nothing", async () => {
+  const made = vi.fn<() => string>(() => "Nobody of that name");
+  const Message = () => <b>{made()}</b>;
+  const at = page(() => (
+    <Mentions aria-label="Comment" nothingFoundMessage={<Message />}>
+      <Mentions.Mention data={people} />
+    </Mentions>
+  ));
+  at.field().focus();
+  await atRest();
+  expect(made).not.toHaveBeenCalled();
+  await userEvent.keyboard("@nobody");
+  await expect.poll(() => made.mock.calls.length).toBe(1);
+});

@@ -27,6 +27,7 @@ Preconditions:
 - **Keyboard.** Focus the first time, press Space, Tab and Enter. `apps/playground/tests/time-grid.e2e.ts` drives "Tab reaches each time, and Space and Enter choose it".
 - **The provider's theme.** Read the corners and the class of the second grid. `apps/playground/tests/time-grid.e2e.ts` drives "the provider's theme gives a TimeGrid its radius and its root class".
 - **Settings.** Switch each checkbox on and off. `apps/playground/tests/time-grid.e2e.ts` drives one test for each setting, such as "minTime 11:00 changes a TimeGrid when it is switched on, and gives it back when it is switched off".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to choose in `A time the app keeps` and to clear it. `apps/playground/tests/dev/agent-times.e2e.ts` drives "chooses a time of a TimeGrid and clears it".
 
 ## Gotchas
 

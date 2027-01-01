@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { CalendarLevel, CalendarProps } from "@osechi/dates";
 import { createSignal, For } from "solid-js";
-import { expect, fn, type userEvent, type within } from "storybook/test";
+import { expect, fn, type userEvent, within } from "storybook/test";
 import { headerNames } from "#/header-names.ts";
 
 type Played = { canvas: ReturnType<typeof within>; userEvent: ReturnType<typeof userEvent.setup> };
@@ -91,12 +91,12 @@ function focusedElement(): HTMLElement {
   return activeElement;
 }
 
-async function expectPlainPage(canvas: Played["canvas"]): Promise<void> {
+export async function expectPlainPage(canvas: Played["canvas"]): Promise<void> {
   await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
   await expect(canvas.getByRole("button", { name: "Next" })).toBeEnabled();
   await expect(canvas.queryByRole("combobox")).toBeNull();
   await expect(canvas.getByRole("grid").getBoundingClientRect().width).toBeLessThan(300);
-  await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
+  await expect(canvas.getAllByRole("cell").at(-1)).toHaveStyle({ padding: "0.5px" });
 }
 
 function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
@@ -115,7 +115,7 @@ function pagesStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
     noCellSpacing: {
       args: { withCellSpacing: false },
       play: async ({ canvas }) => {
-        await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0px" });
+        await expect(canvas.getAllByRole("cell").at(-1)).toHaveStyle({ padding: "0px" });
       },
     },
     namedArrows: {
@@ -176,31 +176,10 @@ function turnsStoriesOf(
   } satisfies Readonly<Record<string, StoryOf<PagesArgs>>>;
 }
 
-export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
+export function yearPagesStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
   return {
     ...pagesStoriesOf(Shown),
     ...turnsStoriesOf(Shown),
-    picks: {
-      args: {
-        defaultLevel: "decade",
-        onYearSelect: (date) => told(`year ${date}`),
-        onMonthSelect: (date) => told(`month ${date}`),
-        onYearMouseEnter: (event, date) => told(`${event.type} ${date}`),
-        onMonthMouseEnter: (event, date) => told(`${event.type} ${date}`),
-      },
-      play: async ({ canvas, userEvent }) => {
-        told.mockClear();
-        await userEvent.click(canvas.getByRole("button", { name: "2024" }));
-        await userEvent.click(canvas.getByRole("button", { name: "May" }));
-        const calls = told.mock.calls.flat();
-        await expect(calls.filter((call) => !call.startsWith("mouseenter"))).toEqual([
-          "year 2024-01-01",
-          "month 2024-05-01",
-        ]);
-        await expect(calls).toContain("mouseenter 2024-01-01");
-        await expect(calls).toContain("mouseenter 2024-05-01");
-      },
-    },
     heldPage: {
       render: (args) => {
         const [level, setLevel] = createSignal<MonthsArgs["level"]>("year");
@@ -235,6 +214,57 @@ export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
         await expect(canvas.getAllByText("2020 – 2029")).toHaveLength(1);
       },
     },
+    highest: {
+      args: { maxLevel: "year" },
+      play: async ({ canvas }) => {
+        await expect(canvas.getByText("2026")).toBeVisible();
+        await expect(canvas.queryByRole("button", { name: "2026" })).toBeNull();
+      },
+    },
+    twoYears: {
+      args: { numberOfColumns: 2, columnsToScroll: 1 },
+      play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+        await expect(canvas.getByRole("button", { name: "2027" })).toBeVisible();
+        await expect(canvas.getByRole("button", { name: "2028" })).toBeVisible();
+      },
+    },
+    nativeSelects: {
+      args: { withNativeLevelSelect: true, yearsSelectRange: [2024, 2028] },
+      play: async ({ canvas, userEvent }) => {
+        const year = canvas.getByRole("combobox", { name: "Year" });
+        await expect(year.querySelectorAll("option")).toHaveLength(5);
+        await userEvent.selectOptions(year, "2028");
+        await expect(year).toHaveValue("2028");
+      },
+    },
+  } satisfies Readonly<Record<string, StoryOf<MonthsArgs>>>;
+}
+
+export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
+  return {
+    ...yearPagesStoriesOf(Shown),
+    picks: {
+      args: {
+        defaultLevel: "decade",
+        onYearSelect: (date) => told(`year ${date}`),
+        onMonthSelect: (date) => told(`month ${date}`),
+        onYearMouseEnter: (event, date) => told(`${event.type} ${date}`),
+        onMonthMouseEnter: (event, date) => told(`${event.type} ${date}`),
+      },
+      play: async ({ canvas, userEvent }) => {
+        told.mockClear();
+        await userEvent.click(canvas.getByRole("button", { name: "2024" }));
+        await userEvent.click(canvas.getByRole("button", { name: "May" }));
+        const calls = told.mock.calls.flat();
+        await expect(calls.filter((call) => !call.startsWith("mouseenter"))).toEqual([
+          "year 2024-01-01",
+          "month 2024-05-01",
+        ]);
+        await expect(calls).toContain("mouseenter 2024-01-01");
+        await expect(calls).toContain("mouseenter 2024-05-01");
+      },
+    },
     defaults: {
       args: {
         defaultLevel: "year",
@@ -261,30 +291,6 @@ export function monthsStoriesOf(Shown: (props: MonthsArgs) => JSX.Element) {
         await expect(canvas.getByRole("button", { name: "2026" })).toBeVisible();
         await userEvent.keyboard("{ArrowRight}");
         await expect(focusedElement()).toHaveTextContent("Apr");
-      },
-    },
-    highest: {
-      args: { maxLevel: "year" },
-      play: async ({ canvas }) => {
-        await expect(canvas.getByText("2026")).toBeVisible();
-        await expect(canvas.queryByRole("button", { name: "2026" })).toBeNull();
-      },
-    },
-    twoYears: {
-      args: { numberOfColumns: 2, columnsToScroll: 1 },
-      play: async ({ canvas, userEvent }) => {
-        await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-        await expect(canvas.getByRole("button", { name: "2027" })).toBeVisible();
-        await expect(canvas.getByRole("button", { name: "2028" })).toBeVisible();
-      },
-    },
-    nativeSelects: {
-      args: { withNativeLevelSelect: true, yearsSelectRange: [2024, 2028] },
-      play: async ({ canvas, userEvent }) => {
-        const year = canvas.getByRole("combobox", { name: "Year" });
-        await expect(year.querySelectorAll("option")).toHaveLength(5);
-        await userEvent.selectOptions(year, "2028");
-        await expect(year).toHaveValue("2028");
       },
     },
     customControls: {
@@ -402,7 +408,10 @@ export function yearsStoriesOf(Shown: (props: YearsArgs) => JSX.Element) {
   } satisfies Readonly<Record<string, StoryOf<YearsArgs>>>;
 }
 
-export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
+export function calendarStoriesOf(
+  Shown: (props: CalendarArgs) => JSX.Element,
+  beforeTheDays: readonly string[] = [],
+) {
   return {
     ...pagesStoriesOf(Shown),
     ...turnsStoriesOf(Shown),
@@ -426,7 +435,16 @@ export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
       play: async ({ canvas, userEvent }) => {
         const button = (name: string) => canvas.getByRole("button", { name });
         await expectPlainPage(canvas);
-        await expect(headerNames(canvas)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+        await expect(headerNames(canvas)).toEqual([
+          ...beforeTheDays,
+          "Mo",
+          "Tu",
+          "We",
+          "Th",
+          "Fr",
+          "Sa",
+          "Su",
+        ]);
         await userEvent.click(button("March 2026"));
         await expect(focusedElement()).toBe(button("2026"));
         await userEvent.click(button("2026"));
@@ -674,7 +692,7 @@ export function calendarStoriesOf(Shown: (props: CalendarArgs) => JSX.Element) {
       play: async ({ canvas }) => {
         const first = canvas
           .getAllByRole("grid")
-          .map((table: HTMLElement) => table.querySelector("th")?.textContent);
+          .map((table: HTMLElement) => headerNames(within(table))[beforeTheDays.length]);
         await expect(first).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
       },
     },

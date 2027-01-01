@@ -1,7 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import type { CalendarSettings } from "#/src/internal-calendar-settings.ts";
+import type { GetWeekControlProps } from "#/src/internal-day-picker.tsx";
+import type { GetDateListControlProps } from "#/src/internal-date-list.tsx";
 import type {
   CalendarLevel,
+  DateLabelFormat,
   DatePickerType,
   DatePickerValue,
   DateStringValue,
@@ -9,7 +12,7 @@ import type {
 
 /** A value that one press picks, shown beside a picker of the same type. */
 export type PickerPreset<Type extends DatePickerType = "default"> = {
-  /** What the picker then holds, each date as `YYYY-MM-DD`. */
+  /** What the picker then holds, each date as `YYYY-MM-DD`. `WeekPicker` and `QuarterPicker` hold the first day of its week or quarter. */
   value: DatePickerValue<Type, DateStringValue>;
   label: JSX.Element;
 };
@@ -56,7 +59,7 @@ export type MonthsSettings = Omit<
   | "maxLevel"
   | "onLevelChange"
 > & {
-  /** What to show: the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
+  /** What to show: the months or quarters of a year, or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
   level?: LevelOfMonths;
   /** What to show at first while `level` is not given, `year` unless given. */
   defaultLevel?: LevelOfMonths;
@@ -82,6 +85,46 @@ export type YearsSettings = Omit<
   | "yearLabelFormat"
   | "yearsSelectRange"
 >;
+
+export type WeeksSettings = Omit<CalendarSettings, "withWeekNumbers"> & {
+  /** Gives the button of each week its props, such as `disabled` or `aria-label`, from the first day of the week as `YYYY-MM-DD`. They win over the props of the selection, but a week whose days are all out of bounds or excluded stays disabled. Without `aria-label` a week is named by its number and its first and last day. */
+  getWeekControlProps?: GetWeekControlProps;
+};
+
+export type QuartersSettings = Omit<
+  MonthsSettings,
+  | "enableKeyboardNavigation"
+  | "getMonthControlProps"
+  | "monthsListFormat"
+  | "onMonthMouseEnter"
+  | "onMonthSelect"
+  | "onNextYear"
+  | "onPreviousYear"
+> & {
+  /** Called with the new date when the quarters turn onward. */
+  onNextYear?: (date: DateStringValue) => void;
+  /** Called with the new date when the quarters turn back. */
+  onPreviousYear?: (date: DateStringValue) => void;
+  /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
+  quartersListFormat?: DateLabelFormat<JSX.Element>;
+  /** Gives the `PickerControl` of a quarter its props, such as `disabled`, from the first day of the quarter as `YYYY-MM-DD`. They win over the props of the selection, and `disabled` over the bounds. */
+  getQuarterControlProps?: GetDateListControlProps;
+  /** Called with the first day of the quarter that is pressed, as `YYYY-MM-DD`, after `onChange`. */
+  onQuarterSelect?: (date: DateStringValue) => void;
+  /** Called when the pointer enters a quarter, with its first day. */
+  onQuarterMouseEnter?: (event: MouseEvent, date: DateStringValue) => void;
+};
+
+export const quarterSettings = [
+  "quartersListFormat",
+  "getQuarterControlProps",
+  "onQuarterSelect",
+  "onQuarterMouseEnter",
+] as const satisfies readonly (keyof QuartersSettings)[];
+
+export const weekSettings = [
+  "getWeekControlProps",
+] as const satisfies readonly (keyof WeeksSettings)[];
 
 export type PickerPresetPart = "presetsList" | "presetButton";
 

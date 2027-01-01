@@ -269,6 +269,13 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
+function isInACallbackOfFor(returned: ts.Node): boolean {
+  const drawing = returned.parent.parent;
+  if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  const owner = tagOf(drawing.parent.parent);
+  return owner?.tagName.getText() === "For";
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
@@ -276,7 +283,8 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    return tag ? [tag] : [];
+    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    return tag && !isAnotherPart ? [tag] : [];
   });
 }
 
@@ -300,6 +308,8 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
+  ["QuarterPicker", "PickerRoot"],
+  ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],
   ["YearPicker", "PickerRoot"],
 ]);
@@ -1167,6 +1177,11 @@ const bindsWithoutParts: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/popover-target.tsx",
     reason:
       "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
+  },
+  {
+    file: "packages/core/src/ring-section.tsx",
+    reason:
+      "RingProgress reads out each section by itself, so each binds the ring's curve to its own value as it is drawn",
   },
   {
     file: "packages/core/src/scroll-area-bar.tsx",

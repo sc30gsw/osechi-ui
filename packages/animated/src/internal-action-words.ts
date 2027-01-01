@@ -43,10 +43,10 @@ export function createActionWords(of: {
     () => ({ message: shown(), isSaid: hasWords(shown()) }),
     ({ message, isSaid }, before) => {
       const element = elements[message];
-      const isBack = message === beforeTheHint;
+      const isAnOldFailure = message === "failed" && message === beforeTheHint;
       if (message !== "hint") beforeTheHint = message;
       if (before === undefined || before.message === message) return;
-      if (message === "label" || isBack) return;
+      if (message === "label" || isAnOldFailure) return;
       if (element === undefined) return;
       announce(isSaid ? (element.textContent ?? "") : "", { doc: element.ownerDocument });
     },

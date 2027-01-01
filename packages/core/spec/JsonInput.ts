@@ -15,6 +15,7 @@ const reference = {
     "serialize",
     "deserialize",
     "indentSpaces",
+    "bottomSectionPointerEvents",
     "label",
     "error",
     "success",
@@ -209,11 +210,12 @@ const overTextarea: Entry = {
   about: "part input",
   fixture: json({ label: "Settings", leftSection: "L", class: "given" }),
   assert: ({ root, at }) => {
-    expect([...root.classList].slice(-3), "the root's classes").toEqual([
-      "osechi-Textarea-root",
-      "osechi-JsonInput-root",
-      "given",
-    ]);
+    const rootNames = ["osechi-Textarea-root", "osechi-JsonInput-root", "given"];
+    expect(
+      [...root.classList].filter((name) => rootNames.includes(name)),
+      "the root's classes",
+    ).toEqual(rootNames);
+    expect([...root.classList].at(-1), "the last one").toBe("given");
     for (const part of ["label", "wrapper", "input", "section"]) {
       const names = [`osechi-Textarea-${part}`, `osechi-JsonInput-${part}`];
       expect(
@@ -225,6 +227,20 @@ const overTextarea: Entry = {
   status: "holds",
 };
 
+const bottomSectionPress: Entry = {
+  id: id("bottom-section.pointer-events"),
+  says: "the bottom section lets a press through to the field, and takes it with bottomSectionPointerEvents",
+  about: "prop bottomSectionPointerEvents",
+  fixture: json({ bottomSection: "Format" }),
+  assert: ({ at, update }) => {
+    const section = at({ part: "bottomSection" });
+    expect(computed(section, "pointer-events"), "with no prop").toBe("none");
+    update({ bottomSectionPointerEvents: "all" });
+    expect(computed(section, "pointer-events"), "given").toBe("all");
+  },
+  status: "holds",
+};
+
 export const jsonInputSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -232,6 +248,7 @@ export const jsonInputSpec: FunctionSpec<typeof reference> = {
     ...layouts,
     attributes,
     overTextarea,
+    bottomSectionPress,
     ...fieldEntries("JsonInput", id, "textarea").filter(
       (entry) => entry.id !== id("parts.over-input-base"),
     ),

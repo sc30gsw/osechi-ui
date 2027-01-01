@@ -40,3 +40,19 @@ test("dragAfter changes no gesture it is given", () => {
   dragAfter(gesture, signal("move", 30, 10), { ...rules, axis: "lock" });
   expect(gesture).toEqual(before);
 });
+
+test("dragAfter counts elapsedTime from the press, for a release and a cancel", () => {
+  const moved = [signal("down", 0, 1000), signal("move", 30, 1010)];
+
+  expect(after([...moved, signal("up", 30, 1050)]).report?.elapsedTime).toBe(50);
+  expect(after([...moved, signal("cancel", 30, 1050)]).report?.elapsedTime).toBe(50);
+});
+
+test("dragAfter goes on with its gesture when its pointer is said to go down again", () => {
+  const { gesture } = after([signal("down", 0, 0), signal("move", 30, 10)]);
+
+  expect(dragAfter(gesture, signal("down", 40, 20), rules)).toEqual({
+    gesture,
+    report: undefined,
+  });
+});

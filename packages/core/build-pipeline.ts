@@ -36,12 +36,13 @@ import {
   outerLayerOrder,
   stylePropLayer,
 } from "#/src/layers.ts";
+import { typographyClass } from "#/src/typography-class.ts";
 import { isVariables, type Variables } from "#/src/variables.ts";
 import { STYLEX_MODULE } from "#/stylex-module.ts";
 
 export const LIBRARY_CASCADE_LAYER = libraryCascadeLayer;
 export const LIBRARY_CLASS_PREFIX = stylePropClassPrefix;
-export const LIBRARY_CLASS_PREFIXES = [stylePropClassPrefix, colorClassPrefix];
+export const LIBRARY_CLASS_PREFIXES = [stylePropClassPrefix, colorClassPrefix, typographyClass];
 export const STYLE_PROP_LAYER = stylePropLayer;
 export const HIDDEN_LAYER = hiddenLayer;
 export const BEHAVIOUR_SDK_LAYER = behaviourSdkLayer;

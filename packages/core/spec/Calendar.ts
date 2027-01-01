@@ -93,6 +93,7 @@ const reference = {
     "monthRow",
     "monthCell",
     "weekNumber",
+    "weekControl",
     "day",
     ...listParts,
   ],
@@ -1112,7 +1113,7 @@ export const calendarSpec: FunctionSpec<typeof reference> = {
       component: "Calendar",
       reference,
       fixture: (props) => node({ withWeekNumbers: true, ...props }),
-      partsElsewhere: ["calendarHeaderSelect", ...listParts],
+      partsElsewhere: ["calendarHeaderSelect", "weekControl", ...listParts],
       statuses: {
         parts: "holds",
         mod: "holds",

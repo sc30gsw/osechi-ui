@@ -6,12 +6,12 @@ import {
   type PartContrast,
 } from "#/tests/support/contrast-parts.ts";
 
-export const pickerPresetsContrast: PartContrast = {
+export const pickerStylesContrast: PartContrast = {
   exceptions: excused(
     "edge",
     border,
     "--osechi-color-body",
     bothSchemes,
-    componentPart("internal-picker-presets", "presetsList", "default"),
+    componentPart("internal-picker-styles", "presetsList", "default"),
   ),
 };

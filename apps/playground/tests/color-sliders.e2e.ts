@@ -108,6 +108,35 @@ describe("the colour sliders on a freshly hydrated page", () => {
     await caption(browser, component, "Home を押した後：左の端の 0%。", ofOpacity);
   });
 
+  test("the thin look keeps both values, and a drag moves the thumb", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, colorSlidersSectionId, component);
+    const { hue, mouse, opacity, placeOn, readOf, toggle } = partsOf(playwrightPage(hydrated));
+    const look = { image: "thin", parts: [hue, opacity] };
+
+    await caption(browser, component, "切り替える前：つまみは線の中に収まる。", look);
+    await toggle(colorSliderNames.thin).click();
+    await expect.poll(async () => (await sizeOf(hue)).height).toBe(18);
+    expect([await readOf(hue)(), await readOf(opacity)()]).toEqual(["180°", "60%"]);
+    await caption(browser, component, "切り替えた後：つまみが線の上下にはみ出る。値は同じ。", look);
+
+    const from = await placeOn(hue, 0.5);
+    const to = await placeOn(hue, 1);
+    await mouse.move(from.x, from.y);
+    await mouse.down();
+    await mouse.move(to.x, to.y, { steps: 8 });
+    await mouse.up();
+    await expect.poll(readOf(hue)).toBe("360°");
+    await caption(
+      browser,
+      component,
+      "右の端まで引いた後：つまみは線の端で止まり、色相は 360°。不透明度のつまみも赤になる。",
+      look,
+    );
+  });
+
   test("the settings make it larger, leave the value to the app, and take it out of the tab order", async ({
     browser,
     hydrated,

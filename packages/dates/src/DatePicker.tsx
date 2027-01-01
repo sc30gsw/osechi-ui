@@ -17,7 +17,7 @@ import {
   wrappedByAPicker,
 } from "#/src/internal-picker.tsx";
 import type { LevelPart } from "#/src/internal-carrier-contexts.tsx";
-import { presetStyles } from "#/src/internal-picker-presets.tsx";
+import { pickerStyles } from "#/src/internal-picker-styles.tsx";
 import {
   daysParts,
   monthsParts,
@@ -28,10 +28,10 @@ import type { PickerSettings } from "#/src/internal-picker-settings.ts";
 import type { DatePickerType } from "#/src/types.ts";
 
 const styles = {
-  root: presetStyles.root,
-  datePickerRoot: presetStyles.box,
-  presetsList: presetStyles.presetsList,
-  presetButton: presetStyles.presetButton,
+  root: pickerStyles.root,
+  datePickerRoot: pickerStyles.box,
+  presetsList: pickerStyles.presetsList,
+  presetButton: pickerStyles.presetButton,
 };
 
 export type DatePickerProps<Type extends DatePickerType = "default"> = ElementProps<

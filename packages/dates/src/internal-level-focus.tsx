@@ -11,11 +11,13 @@ type DrawnTable = {
   readonly rows: Accessor<readonly (readonly DateStringValue[])[]>;
 };
 
+export type FocusedControls = "days" | "weeks";
+
 type ControlKeyDown = KeyboardEvent & { readonly currentTarget: HTMLElement };
 
 type LevelFocus = {
   readonly draw: (table: DrawnTable) => void;
-  readonly press: (event: ControlKeyDown, from: DateStringValue) => void;
+  readonly press: (event: ControlKeyDown, from: DateStringValue, on?: FocusedControls) => void;
 };
 
 export type TurnablePages = ShownPages & { readonly canTurn: (turn: Turn) => boolean };
@@ -32,7 +34,7 @@ type GroupFocusInput<Command> = {
   readonly pages: Accessor<readonly DateStringValue[]>;
   readonly awaitFocus: (awaited: AwaitedFocus | undefined) => void;
   readonly turn: (turned: NonNullable<FocusMove["turn"]>, command: Command) => void;
-  readonly keys: Accessor<KeyMoves<Command>>;
+  readonly keys: (on: FocusedControls) => KeyMoves<Command>;
 };
 
 export const LevelFocusContext = createContext<LevelFocus | null>(null);
@@ -41,13 +43,19 @@ export function useLevelFocus(): LevelFocus | undefined {
   return useContext(LevelFocusContext) ?? undefined;
 }
 
-function controlIn(table: DrawnTable | undefined, date: DateStringValue): HTMLElement | undefined {
+function controlIn(
+  table: DrawnTable | undefined,
+  date: DateStringValue,
+  on: FocusedControls,
+): HTMLElement | undefined {
   const rows = table?.rows() ?? [];
-  const row = rows.findIndex((dates) => dates.includes(date));
+  const row = rows.findIndex((dates) =>
+    on === "weeks" ? dates[0] === date : dates.includes(date),
+  );
   const cells = table?.body.rows.item(row)?.cells;
   if (cells === undefined) return undefined;
   const beforeDates = cells.length - rows[row].length;
-  const cell = cells.item(beforeDates + rows[row].indexOf(date));
+  const cell = cells.item(on === "weeks" ? 0 : beforeDates + rows[row].indexOf(date));
   return cell?.querySelector("button") ?? undefined;
 }
 
@@ -56,10 +64,10 @@ export function createGroupFocus<Command>(
 ): (column: number) => LevelFocus {
   const direction = createDirection();
   const tables = new Map<number, DrawnTable>();
-  function controlOnAnyPage(date: DateStringValue): HTMLElement | undefined {
+  function controlOnAnyPage(date: DateStringValue, on: FocusedControls): HTMLElement | undefined {
     const drawn = input.pages().map((page, column) => ({
       isOfPage: isSamePeriod(date, page, input.level()),
-      control: controlIn(tables.get(column), date),
+      control: controlIn(tables.get(column), date, on),
     }));
     const placed =
       drawn.find(({ isOfPage, control }) => isOfPage && control) ??
@@ -71,9 +79,9 @@ export function createGroupFocus<Command>(
     draw: (table) => {
       tables.set(column, table);
     },
-    press: (event, from) => {
+    press: (event, from, on = "days") => {
       if (event.defaultPrevented || event.altKey) return;
-      const keys = input.keys();
+      const keys = input.keys(on);
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;
       event.preventDefault();
@@ -81,12 +89,12 @@ export function createGroupFocus<Command>(
       const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {
-        controlIn(tables.get(move.column), move.date)?.focus();
+        controlIn(tables.get(move.column), move.date, on)?.focus();
         return;
       }
       input.awaitFocus({
         from: event.currentTarget,
-        find: () => controlOnAnyPage(move.date),
+        find: () => controlOnAnyPage(move.date, on),
       });
       input.turn(move.turn, command);
     },

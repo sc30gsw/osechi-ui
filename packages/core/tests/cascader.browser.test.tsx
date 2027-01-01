@@ -703,6 +703,15 @@ test("floatingHeight viewport keeps a column in the room the page has", async ()
   );
 });
 
+const columnsList = () =>
+  found(document.querySelector<HTMLElement>(".osechi-Cascader-columnsList"));
+
+const isInView = (column: Element | undefined) => {
+  const { left, right } = found(column).getBoundingClientRect();
+  const room = columnsList().getBoundingClientRect();
+  return left >= room.left - 1 && right <= room.right + 1;
+};
+
 test.each(["ltr", "rtl"] as const)(
   "where the page is too narrow for every column, the newest one is in view, %s",
   async (dir) => {
@@ -717,25 +726,77 @@ test.each(["ltr", "rtl"] as const)(
         />
       </DirectionProvider>
     ));
-    const isInView = (index: number) => {
-      const column = found(lists()[index]).getBoundingClientRect();
-      const { left, right } = found(
-        document.querySelector(".osechi-Cascader-columnsList"),
-      ).getBoundingClientRect();
-      return column.left >= left - 1 && column.right <= right + 1;
-    };
     await userEvent.click(field());
     await atRest();
-    expect([isInView(0), isInView(2)]).toEqual([false, true]);
+    expect([isInView(lists()[0]), isInView(lists()[2])]).toEqual([false, true]);
 
-    at("Asia").scrollIntoView({ inline: "nearest" });
+    columnsList().scrollLeft = 0;
     at("Europe").click();
     await atRest();
     at("France").click();
     await atRest();
-    expect(isInView(2)).toBe(true);
+    expect(isInView(lists()[2])).toBe(true);
   },
 );
+
+test("on a narrow page the control of the earlier columns shows the one it brings back", async () => {
+  const { field, lists } = cascaderPage(() => (
+    <Cascader
+      label="Place"
+      data={places}
+      defaultValue={tokyo}
+      columnWidth={innerWidth * 0.6}
+      maxDisplayedLevels={2}
+    />
+  ));
+  await userEvent.click(field());
+  await atRest();
+  expect(isInView(lists()[1])).toBe(true);
+
+  found(document.querySelector<HTMLElement>('[data-position="start"]')).click();
+  await atRest();
+  expect(isInView(lists()[0])).toBe(true);
+});
+
+test("on a narrow page the chosen option is in view where a pointer opens the columns", async () => {
+  const { field, lists } = cascaderPage(() => (
+    <Cascader
+      label="Place"
+      data={places}
+      defaultValue={tokyo}
+      columnWidth={innerWidth * 0.45}
+      expandTrigger="hover"
+    />
+  ));
+  await userEvent.click(field());
+  await atRest();
+  expect(isInView(lists()[2])).toBe(true);
+});
+
+test("columns the user scrolled stay where they are while the options load again", async () => {
+  const [data, setData] = createSignal(places);
+  const { field } = cascaderPage(() => (
+    <Cascader label="Place" data={data()} defaultValue={tokyo} columnWidth={innerWidth * 0.45} />
+  ));
+  await userEvent.click(field());
+  await atRest();
+  columnsList().scrollLeft = 0;
+
+  setData(structuredClone(places));
+  await atRest();
+
+  expect(columnsList().scrollLeft).toBe(0);
+});
+
+test("a column wider than the page shows the start of its options", async () => {
+  const { field } = cascaderPage(() => (
+    <Cascader label="Place" data={places} columnWidth={innerWidth * 1.2} />
+  ));
+  await userEvent.click(field());
+  await atRest();
+
+  expect(columnsList().scrollLeft).toBe(0);
+});
 
 test("the line between two columns follows the theme's scale", async () => {
   const [scale, setScale] = createSignal(1);

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createWindowEvent } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import { createEffect, For, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, For, onCleanup, Show, untrack } from "solid-js";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { type CascaderNode, type CascaderOption } from "#/src/cascader-data.ts";
 import { type CascaderSafeAreaPolygonOptions, createCascaderHover } from "#/src/cascader-hover.ts";
@@ -11,9 +11,9 @@ import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import type { CascaderStore } from "#/src/create-cascader.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import type { GivenToPart } from "#/src/parts.ts";
-import { scrollSideways } from "#/src/scroll-sideways.ts";
 import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+import { scrollSideways } from "#/src/scroll-sideways.ts";
 import type { Style } from "#/src/styles-api.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
@@ -87,15 +87,21 @@ export function CascaderColumns(props: CascaderColumnsProps): JSX.Element {
     () => [store.path(), store.isByKeys()] as const,
     ([, byKeys]) => hover.columnsChanged(byKeys),
   );
-  createEffect(
-    () => [store.path(), store.window()] as const,
-    ([, { end }]) => {
-      const newest = columns.get(end - 1);
-      if (!opensOnHover() && around !== undefined && newest !== undefined) {
-        scrollSideways(around, newest);
-      }
-    },
-  );
+  const bringIntoView = (level: number) => {
+    const column = columns.get(level);
+    if (around !== undefined && column !== undefined) scrollSideways(around, column);
+  };
+  const bringTheNewest = () => bringIntoView(untrack(store.window).end - 1);
+  const firstShown = createMemo(() => store.window().start);
+  createEffect(firstShown, (start, before) => {
+    if (before !== undefined && start < before) bringIntoView(start);
+    else bringTheNewest();
+  });
+  const columnsThere = createMemo(() => JSON.stringify([store.columns().length, store.path()]));
+  createEffect(columnsThere, () => {
+    if (!opensOnHover() || untrack(store.isByKeys)) bringTheNewest();
+  });
+  createEffect(store.field.dropdownOpened, bringTheNewest);
   createWindowEvent("mousemove", (event) => {
     const isInside = event.target instanceof Node && around?.contains(event.target) === true;
     if (hover.moved(event) && isInside) store.usePointer();

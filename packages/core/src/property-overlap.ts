@@ -43,9 +43,11 @@ const otherNames: Readonly<Record<string, string>> = {
 type Placed = { readonly box: string; readonly sides: readonly string[] };
 
 function placed(property: string): Placed | undefined {
-  const [, box, side] = /^(margin|padding|inset)(-.+)?/.exec(property) ?? [];
-  const sides = ownValueOf(sidesNamed, side ?? "");
-  return box === undefined || sides === undefined ? undefined : { box, sides: sides.split(" ") };
+  const found = /^(margin|padding|inset)(.*)/.exec(property);
+  if (found === null) return undefined;
+  const [, box, side] = found;
+  const sides = ownValueOf(sidesNamed, side);
+  return sides === undefined ? undefined : { box, sides: sides.split(" ") };
 }
 
 function nameOf(property: string): string {

@@ -11,9 +11,16 @@ export const deviceFrameContrast: PartContrast = {
     ...excused(
       "edge",
       border,
-      "--osechi-color-gray-3",
+      "--osechi-color-surface",
       bothSchemes,
-      componentPart("DeviceFrame", "frame", "default"),
+      componentPart("DeviceFrame", "frame", '[data-device="browser"]'),
+    ),
+    ...excused(
+      "edge",
+      border,
+      "--osechi-color-surface",
+      bothSchemes,
+      componentPart("DeviceFrame", "bar", "default"),
     ),
   ],
 };

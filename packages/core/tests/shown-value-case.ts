@@ -37,3 +37,4 @@ export function holding<Value>(
 
 export const press = (target: HTMLElement) => userEvent.click(target);
 export const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
+export const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;

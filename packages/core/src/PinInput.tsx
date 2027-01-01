@@ -6,9 +6,9 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { createPinBoard } from "#/src/create-pin-board.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { boardOf, type PinInputController } from "#/src/create-pin-input.ts";
-import { neverFocused } from "#/src/pin-focus-states.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
@@ -123,7 +123,8 @@ export type PinInputProps = ElementProps<
     /** Receives the root. */
     rootRef?: ComponentProps<"div">["ref"];
   },
-  PinInputPart
+  PinInputPart,
+  InputContext | undefined
 >;
 
 const defaults = defaultsOf<PinInputProps>(pinInputVariables, [
@@ -198,7 +199,7 @@ export function PinInput(rawProps: PinInputProps) {
   const board = createMemo(() => (props.controller ? boardOf(props.controller) : own));
   const cells = () => board().cells();
   const count = createMemo(() => cells().length);
-  const { adopt, eventsOf, isOff, enter } = createPinCells(props, board);
+  const { eventsOf, isOff, enter } = createPinCells(props, board);
   const tellAgent = agentRef("entry", {
     component: "pin-input",
     value: () => board().code(),
@@ -238,8 +239,6 @@ export function PinInput(rawProps: PinInputProps) {
             takesTheField={index === 0}
             given={props.getInputProps?.(index)}
             events={eventsOf(index)}
-            onFocused={(focused) => board().moved(focused ? index : neverFocused.now)}
-            onElement={(element) => adopt(element, index)}
           />
         )}
       </Repeat>

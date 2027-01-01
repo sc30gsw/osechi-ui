@@ -453,3 +453,39 @@ test("a second Combobox.Options keeps its id on the target once the first has le
   flush();
   expect(held.store?.listId()).toBe("second");
 });
+
+test("the class of a target is on the element around its field, and follows the app", () => {
+  const [name, setName] = createSignal("first");
+  using shows = page(() => <div data-testid="around">{kinds.component("field")}</div>, {
+    given: {
+      get class() {
+        return name();
+      },
+    },
+  });
+  const classes = () => [...shows.get("around").classList];
+  expect(classes()).toEqual(["first"]);
+  expect(shows.get("field").classList).not.toContain("first");
+  setName("second");
+  flush();
+  expect(classes()).toEqual(["second"]);
+});
+
+test("an input element offers a completion unless it is read-only", () => {
+  const offers = (readonly: boolean) => {
+    using shows = page(() => <input data-testid="field" readonly={readonly} />);
+    return shows.get("field").getAttribute("aria-autocomplete");
+  };
+  expect([offers(false), offers(true)]).toEqual(["list", null]);
+});
+
+test("the element of a function that takes no props is the target", async () => {
+  using shows = page(() => () => kinds.element("field"));
+  await isTheOnlyTarget(shows, shows.get("field"));
+});
+
+test("an attribute of a target whose name has a handler's name in it reaches the field", () => {
+  const iconOnly = { "data-iconOnly": "yes" };
+  using shows = page(() => <TextInput data-testid="field" />, { given: iconOnly });
+  expect(shows.get("field").getAttribute("data-icononly")).toBe("yes");
+});

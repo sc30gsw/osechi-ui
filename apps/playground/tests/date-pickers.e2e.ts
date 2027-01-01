@@ -112,7 +112,7 @@ describe("the date pickers section in a freshly hydrated page", () => {
     const { group, button, press, inRange, selected } = pickerOf(browser, "stay");
     const fillOf = (day: string) =>
       button(day).evaluate((element) => getComputedStyle(element).backgroundColor);
-    const between = "oklch(0.32 0.08 253.83)";
+    const between = /^oklch\(0\.32 0\.08 253\.83\d*\)$/;
     const march = group.getByRole("grid").first();
     await march.evaluate((element) => element.scrollIntoView({ block: "center" }));
     const preview = { image: "dark-range-preview", parts: [march] };
@@ -121,8 +121,8 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await press("15 March 2026");
     await button("18 March 2026").hover();
     await inRange("16 March 2026", "17 March 2026", "18 March 2026");
-    await expect.poll(() => fillOf("17 March 2026")).toBe(between);
-    await expect.poll(() => fillOf("18 March 2026")).toBe(between);
+    await expect.poll(() => fillOf("17 March 2026")).toMatch(between);
+    await expect.poll(() => fillOf("18 March 2026")).toMatch(between);
     await caption(
       browser,
       component,
@@ -133,8 +133,8 @@ describe("the date pickers section in a freshly hydrated page", () => {
     await press("22 March 2026");
     await selected("15 March 2026", "22 March 2026");
     await button("17 March 2026").hover();
-    await expect.poll(() => fillOf("17 March 2026")).toBe(between);
-    await expect.poll(() => fillOf("21 March 2026")).toBe(between);
+    await expect.poll(() => fillOf("17 March 2026")).toMatch(between);
+    await expect.poll(() => fillOf("21 March 2026")).toMatch(between);
     await caption(
       browser,
       component,

@@ -90,13 +90,18 @@ function withoutItsTarget(name: string, html: string): string {
 export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
   const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
+  const writesItself: readonly PropertyKey[] = isComponentName(name)
+    ? (fixtures[name].ownAttributes ?? [])
+    : [];
   const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
+      Object.keys(fixtureProps).filter(
+        (prop) => prop !== childrenProp && !byThePart.has(prop) && !writesItself.includes(prop),
+      ),
     ),
-    `${name} keeps every prop its fixture gives, but children, off its elements`,
+    `${name} keeps every prop its fixture gives, but children and one it names as an attribute of its own, off its elements`,
   ).toEqual([]);
   expect(
     attributesNamed(html, handledOffEveryElement),

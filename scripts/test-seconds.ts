@@ -171,6 +171,7 @@ export const testSeconds: Readonly<Record<string, Readonly<Record<string, number
     "tests/fallow-audit.test.ts": 7,
     "tests/forbidden-commands-hook.test.ts": 10,
     "tests/formal-kernels.test.ts": 5,
+    "tests/formal-picker-input-differential.test.ts": 7,
     "tests/merged-branch.test.ts": 6,
     "tests/migration.test.ts": 69,
     "tests/playground-ready-when-rendered.test.ts": 19,

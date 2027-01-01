@@ -550,8 +550,8 @@ test(
 );
 
 test.each(servedComponents)(
-  "%s reads each prop of its type that takes an element once in a server render of its fixture, but one it renders only once its user acts, so an element a consumer passes is created once",
-  (name, { elementProps, hiddenBy, props }) => {
+  "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, but one it renders only once its user acts, so an element a consumer passes is created once for each",
+  (name, { elementProps, hiddenBy, props, partsShowingEachProp = 1 }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
 
@@ -562,7 +562,7 @@ test.each(servedComponents)(
       if (kind === "late") continue;
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
-      expect(readsInOneRender(name, prop, shown), prop).toBe(1);
+      expect(readsInOneRender(name, prop, shown), prop).toBe(partsShowingEachProp);
     }
   },
 );
@@ -588,6 +588,14 @@ function expectNothingFrom(
   }
 }
 
+function expectOneElementAlone(name: string, prop: string, refusesAs: string | undefined): void {
+  for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
+    expect(() => render(name, { [prop]: other }), `${prop}={${JSON.stringify(other)}}`).toThrow(
+      `${refusesAs} takes one element`,
+    );
+  }
+}
+
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members or that it renders only once its user acts, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
@@ -597,12 +605,7 @@ test.each(servedComponents)(
     const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
-        for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
-          expect(
-            () => render(name, { [prop]: other }),
-            `${prop}={${JSON.stringify(other)}}`,
-          ).toThrow(`${refusesAs} takes one element`);
-        }
+        expectOneElementAlone(name, prop, refusesAs);
         continue;
       }
       const hiding = hides.get(prop);
@@ -619,10 +622,8 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
-      } else if (kind === "late") {
-        expect(zero, `${prop}={0} before the user acts`).toBe(without);
-      } else if (kind === "membersOnly") {
-        expect(zero, `${prop}={0} is no member`).toBe(without);
+      } else if (kind === "late" || kind === "membersOnly") {
+        expect(zero, `${prop}={0} shows nothing, as it is ${kind}`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
@@ -1751,6 +1752,10 @@ const wideAroundAFocusedField = classesOfRule(
   /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select,\s?textarea\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
+const ringAroundAFocusedButton = classesOfRule(
+  /\.([\w-]+):has\(> button:focus-visible\)\{outline-style:solid\}/g,
+);
+
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
@@ -1812,13 +1817,17 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const buttonRinged =
+      ringDrawnBy !== undefined &&
+      elementsOf(render(ringDrawnBy)).some((element) => carries(element, ringAroundAFocusedButton));
     const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && ["input", "textarea"].includes(element.tag)),
+          !(ringed && ["input", "textarea"].includes(element.tag)) &&
+          !(buttonRinged && element.tag === "button"),
       )
       .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);

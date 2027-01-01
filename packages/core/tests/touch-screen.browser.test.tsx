@@ -157,30 +157,33 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
   expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 });
 
-test("on a touch screen, the links and the button of a collapsed path are at least 44 pixels high, and the button is as wide", async () => {
-  const host = mounted(() => (
-    <div style={{ width: "150px" }}>
-      <Breadcrumbs collapse>
-        <Link href="#path">Workspace</Link>
-        <Link href="#path">Projects</Link>
-        <Link href="#path">Data</Link>
-      </Breadcrumbs>
-    </div>
-  ));
-  await expect.poll(() => host.querySelector("button")).not.toBeNull();
-  for (const link of host.querySelectorAll("a")) {
-    if (link.getClientRects().length === 0) link.dataset.hidden = "";
-  }
-  const targets = await commands.targetsOnATouchScreen(
-    pageOf(host.innerHTML),
-    "button, a:not([data-hidden])",
-  );
+test.each(["start", "end"] as const)(
+  "on a touch screen, the links and the button of a path collapsed from its %s are at least 44 pixels high, and the button is as wide",
+  async (side) => {
+    const host = mounted(() => (
+      <div style={{ width: "150px" }}>
+        <Breadcrumbs collapse collapseFrom={side}>
+          <Link href="#path">Workspace</Link>
+          <Link href="#path">Projects</Link>
+          <Link href="#path">Data</Link>
+        </Breadcrumbs>
+      </div>
+    ));
+    await expect.poll(() => host.querySelector("button")).not.toBeNull();
+    for (const link of host.querySelectorAll("a")) {
+      if (link.getClientRects().length === 0) link.dataset.hidden = "";
+    }
+    const targets = await commands.targetsOnATouchScreen(
+      pageOf(host.innerHTML),
+      "button, a:not([data-hidden])",
+    );
 
-  expect(targets.length).toBeGreaterThan(1);
-  expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
-  expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
-  expect(targets[0].width).toBeGreaterThanOrEqual(44);
-});
+    expect(targets.length).toBeGreaterThan(1);
+    expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
+    expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
+    expect(targets.at(side === "start" ? 0 : -1)?.width).toBeGreaterThanOrEqual(44);
+  },
+);
 
 test("on a touch screen, the least size of a link in a path follows the theme's scale once", async () => {
   const host = mounted(() => (

@@ -39,7 +39,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
       ),
       {
         media: "(pointer: coarse)",
-        path: ["[data-breadcrumbs-line]", "[data-breadcrumbs-rest]", "*"],
+        path: ["[data-breadcrumbs-line]", "*", "[data-breadcrumbs-rest]", "*"],
         set: (own) => ({ "min-height": own, "min-width": own }),
       },
     ],

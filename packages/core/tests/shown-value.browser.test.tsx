@@ -48,6 +48,7 @@ const {
   Textarea,
   TextInput,
   Toggle,
+  Toolbar,
   Tooltip,
 } = library;
 const { TimeGrid } = await builtLibraries<LibraryExports>();
@@ -739,6 +740,34 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         <Toggle active={given()} data-testid="target" onActiveChange={changed}>
           Toggle
         </Toggle>
+      )),
+      act: press,
+      state: attribute("aria-pressed"),
+    },
+  },
+  ToolbarToggleGroup: {
+    "of one": {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <Toolbar>
+          <Toolbar.ToggleGroup type="single" value={given()} onChange={changed}>
+            <Toolbar.ToggleItem data-testid="target" value="a">
+              A
+            </Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+        </Toolbar>
+      )),
+      act: press,
+      state: attribute("aria-pressed"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Toolbar>
+          <Toolbar.ToggleGroup type="multiple" value={given()} onChange={changed}>
+            <Toolbar.ToggleItem data-testid="target" value="a">
+              A
+            </Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+        </Toolbar>
       )),
       act: press,
       state: attribute("aria-pressed"),

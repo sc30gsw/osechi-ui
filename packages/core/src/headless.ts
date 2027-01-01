@@ -70,6 +70,7 @@ export { progress } from "@ui-sdk/core/progress";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 export { toggle } from "@ui-sdk/core/toggle";
+export { toolbar } from "@ui-sdk/core/toolbar";
 export { tooltip } from "@ui-sdk/core/tooltip";
 export { tree } from "@ui-sdk/core/tree";
 

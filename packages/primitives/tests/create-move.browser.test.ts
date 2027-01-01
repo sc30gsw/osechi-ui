@@ -47,7 +47,7 @@ test("a press of the real mouse with no move gives its position between onScrubS
   const calls: string[] = [];
   const { ref } = mount(() =>
     createMove<HTMLElement>(({ x, y }) => calls.push(`${x.toFixed(1)} ${y.toFixed(1)}`), {
-      onScrubStart: () => calls.push("start"),
+      onScrubStart: (at) => calls.push(`start ${at?.x.toFixed(1)} ${at?.y.toFixed(1)}`),
       onScrubEnd: () => calls.push("end"),
     }),
   );
@@ -56,6 +56,6 @@ test("a press of the real mouse with no move gives its position between onScrubS
   await press(element);
   await reported(() => calls.includes("end"), "the end of the drag");
 
-  expect([calls[0], calls.at(-1)]).toEqual(["start", "end"]);
+  expect([calls[0], calls.at(-1)]).toEqual(["start 0.5 0.5", "end"]);
   expect(new Set(calls.slice(1, -1))).toEqual(new Set(["0.5 0.5"]));
 });

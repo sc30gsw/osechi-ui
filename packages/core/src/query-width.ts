@@ -23,9 +23,9 @@ export type QueryWidth =
   | `.${FractionDigits}${Unit}`;
 
 export function widthOf(written: string): { amount: number; unit: Unit } | undefined {
-  const [, amount, given] = widthPattern.exec(written) ?? [];
-  const unit = units.find((found) => found === given);
-  return amount === undefined || unit === undefined ? undefined : { amount: Number(amount), unit };
+  const found = widthPattern.exec(written);
+  const unit = units.find((each) => each === found?.[2]);
+  return unit === undefined ? undefined : { amount: Number(found?.[1]), unit };
 }
 
 export function isQueryWidth(written: string): boolean {
@@ -37,6 +37,6 @@ export function ownWidthOf(key: string): string | undefined {
 }
 
 export function pixelsOf(width: string): number {
-  const { amount = 0, unit = "px" } = widthOf(width) ?? {};
+  const { amount = 0, unit } = widthOf(width) ?? {};
   return amount * (unit === "px" ? 1 : pixelsPerRem);
 }

@@ -863,7 +863,10 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
 };
 
 const errorColor = 'tokens["--osechi-color-error"]';
-const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+const statusColors = [
+  errorColor,
+  '`var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`',
+];
 
 function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
   if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
@@ -1010,6 +1013,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/PillsInputField.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -1055,7 +1072,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
-    file: "packages/core/src/Slider.tsx",
+    file: "packages/core/src/slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,
@@ -1214,7 +1231,7 @@ const theDateFieldLine = `outlineColor: {
     [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
     ":user-invalid": tokens["--osechi-color-error"],
     "[data-error]": tokens["--osechi-color-error"],
-    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+    "[data-success]:not(:user-invalid)": \`var(--osechi-color-success, \${tokens["--osechi-color-teal-8"]})\`,
   }, outlineOffset: {
     default: focusRing.overTheLine,
     "@media (forced-colors: active)": focusRing.flush,

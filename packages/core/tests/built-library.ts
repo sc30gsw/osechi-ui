@@ -9,6 +9,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
+import { drawingFileOf } from "../../../tests/support/drawing-modules.ts";
 import type * as QueryWidths from "#/src/query-width.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -221,6 +222,10 @@ export function renderBuilt(name: string, props: ConsumerProps): string {
   return renderToString(() => created(name, props, undefined));
 }
 
+export function renderBuiltCarrier(around: Around, name: string, props: ConsumerProps): string {
+  return renderToString(() => created(name, props, around));
+}
+
 export function renderBuiltWithin(around: Around, name: string, props: ConsumerProps): string {
   const member = builtStableClass(name, "");
   const inCarrier = memberMarkupOf(
@@ -370,7 +375,7 @@ function styleOf(
 }
 
 export function compiledClassesOf(name: string): Record<string, string[]> {
-  const file = builtFileOf(name);
+  const file = join(dirname(builtFileOf(name)), `${drawingFileOf(name)}.jsx`);
   const where = relative(repositoryRoot, file);
   const written = compiledStylesIn(parse(file), compiledStylesVariable, where);
   const drawn = written.at(-1)?.properties.map((part) => keyOf(part, where)) ?? [];

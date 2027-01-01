@@ -35,6 +35,7 @@ import type { QueryWidth } from "#/src/query-width.ts";
 import { responsiveCoreVariables } from "#/src/core-variables.ts";
 import { breakpointsOf } from "#/src/theme-breakpoints.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
+import { fallbackColourOf } from "#/src/fallback-colours.ts";
 import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { Style } from "#/src/styles-api.ts";
@@ -213,12 +214,13 @@ function negatedTokenOf(written: string, theme: OsechiTheme): string | undefined
 }
 
 function colourOf(written: string, theme: OsechiTheme): string {
+  const isColour = parseColor(written, shadeCountsOf(theme)) !== undefined;
+  const fallback = isColour ? undefined : fallbackColourOf(written);
+  if (fallback !== undefined) return fallback;
   const token = tokenOf(colorScale, written, theme);
   if (token !== undefined) return `var(${token})`;
   if (isTextColour(written)) return textColours[written];
-  return parseColor(written, shadeCountsOf(theme)) === undefined
-    ? written
-    : getThemeColor(written, theme);
+  return isColour ? getThemeColor(written, theme) : written;
 }
 
 type BorderPlace = "style" | "width";

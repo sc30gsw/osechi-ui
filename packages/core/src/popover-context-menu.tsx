@@ -78,14 +78,13 @@ function writeStyles(element: HTMLElement, styles: Readonly<Record<string, strin
   };
 }
 
-const innermostArea = new WeakMap<Event, EventTarget>();
+const innermostArea = new WeakMap<Event, EventTarget | undefined>();
 
 function afterTheHandlersOfTheApp(event: Event, answer: () => void): void {
   const path = event.composedPath();
   const heard = new AbortController();
   const answerAtTheLast = (reached: Event) => {
     if (reached !== event || !(event.cancelBubble || event.currentTarget === path.at(-1))) return;
-    heard.abort();
     answer();
   };
   for (const node of path) {
@@ -101,19 +100,18 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
   const [area, setArea] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true });
   const isOff = () => props.disabled || popover.look.disabled;
 
-  let touch: "none" | "held" | "answered" = "none";
+  let touch: "held" | "answered" | undefined;
   const takesTheFirstPlace = (event: Event) => {
-    const element = untrack(area);
-    if (element !== undefined && !untrack(isOff)) innermostArea.set(event, element);
+    if (!untrack(isOff)) innermostArea.set(event, untrack(area));
   };
   const letGo = () => {
-    touch = "none";
+    touch = undefined;
   };
   const holds = createLongPress<HTMLElement>(
     (event) => {
       if (touch !== "held" || untrack(isOff) || !("touches" in event)) return;
       if (innermostArea.get(event) !== untrack(area)) return;
-      const finger = event.touches[0] ?? event.changedTouches[0];
+      const finger = event.changedTouches[0];
       if (finger === undefined) return;
       touch = "answered";
       popover.opensAt({ x: finger.clientX, y: finger.clientY });
@@ -138,13 +136,11 @@ export function PopoverContextMenu(rawProps: PopoverContextMenuProps): JSX.Eleme
     takesTheFirstPlace(event);
     afterTheHandlersOfTheApp(event, () => {
       if (untrack(isOff) || innermostArea.get(event) !== untrack(area)) return;
-      if (event.defaultPrevented) {
-        if (touch === "held") touch = "answered";
-        return;
-      }
-      event.preventDefault();
-      if (touch === "answered") return;
+      const isAnswered = touch === "answered";
       if (touch === "held") touch = "answered";
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      if (isAnswered) return;
       popover.opensAt({ x: event.clientX, y: event.clientY });
     });
   };

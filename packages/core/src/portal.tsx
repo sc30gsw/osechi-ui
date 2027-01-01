@@ -40,12 +40,8 @@ export function Portal(rawProps: PortalProps): JSX.Element {
     { equals: (before, now) => before?.node === now?.node },
   );
 
-  createMutationObserverTarget(
-    () => {
-      if (document.body) attemptMount();
-    },
-    { childList: true },
-    () => (mountAttempts() > 0 && !mount() ? document.documentElement : undefined),
+  createMutationObserverTarget(attemptMount, { childList: true }, () =>
+    mountAttempts() > 0 && !mount() ? document.documentElement : undefined,
   );
 
   createEffect(mount, (made) => {

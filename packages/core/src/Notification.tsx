@@ -106,6 +106,12 @@ const styles = stylex.create({
     gap: "0.125rem",
     minWidth: 0,
     overflow: "hidden",
+    "::before": {
+      content: { default: null, "[data-with-action]": { default: '""', [phone]: "none" } },
+      display: "grid",
+      gridTemplateColumns: "minmax(0, 10rem)",
+      marginBlockEnd: "-0.125rem",
+    },
   },
   title: {
     fontWeight: tokens["--osechi-font-weight-medium"],
@@ -173,7 +179,7 @@ export type NotificationProps = ElementProps<
     onClose?: () => void;
     /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
-    /** The props of the action, a `Button` after the text. Its label is `children`, and without one there is no button. A press does not call `onClose`, and the notification stays on the page until the app removes it. A theme's `defaultProps` and `withProps` take the label only as text. */
+    /** The props of the action, a `Button` after the text. Its label is `children`, and without one there is no button. Its `variant` is `default` and its `size` is `sm` unless given here. A press does not call `onClose`, and the notification stays on the page until the app removes it. A theme's `defaultProps` and `withProps` take the label only as text. */
     actionProps?: ButtonProps;
     /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;

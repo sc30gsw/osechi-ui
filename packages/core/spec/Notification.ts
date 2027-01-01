@@ -708,6 +708,30 @@ export const notificationSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Notification.action.short-text",
+      says: "a Notification as wide as its content keeps the action after a text shorter than 10rem on a wide page, and is not wider than its parent in one with less room",
+      about: "part content",
+      fixture: fixture(
+        "Notification",
+        { title: "Saved", w: "fit-content", actionProps: { children: "Undo" } },
+        "All done.",
+      ),
+      assert: async ({ root, container, at, atWidth }) => {
+        await atWidth(wide, () => {
+          container.style.width = "max-content";
+          const text = boxOf(at(body));
+          expect(text.width, "the text").toBeCloseTo(160, 0);
+          expect(boxOf(at(action)).left, "after the text").toBeGreaterThan(text.right);
+          container.style.width = "220px";
+          expect(boxOf(at(action)).top, "under the text").toBeGreaterThanOrEqual(
+            boxOf(at(body)).bottom,
+          );
+          expect(boxOf(root).width, "the Notification").toBeCloseTo(220, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
       id: "Notification.action.long-text",
       says: "a long text wraps, and the action and the close button stay inside the Notification",
       about: "part action",

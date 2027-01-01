@@ -3,6 +3,7 @@ import {
   bothSchemes,
   componentPart,
   excused,
+  filledEdgesOnThePage,
   inPalette,
   type PartContrast,
 } from "#/tests/support/contrast-parts.ts";
@@ -20,14 +21,7 @@ export const indicatorContrast: PartContrast = {
         inPalette(palette, indicator),
       ),
     ),
-    ...(
-      [
-        ["gray", bothSchemes],
-        ["green", ["light"]],
-        ["lime", ["light"]],
-        ["yellow", ["light"]],
-      ] as const
-    ).flatMap(([palette, schemes]) =>
+    ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
       excused(
         "edge",
         "--osechi-color-body",

@@ -1,4 +1,4 @@
-import { type Palette, contrastShade, paletteToken } from "#/packages/core/src/color-table.ts";
+import { contrastShade, paletteToken } from "#/packages/core/src/color-table.ts";
 import {
   border,
   bothSchemes,
@@ -6,15 +6,8 @@ import {
   inVariant,
   variantPart,
   type PartContrast,
-  type Scheme,
+  filledEdgesOnThePage,
 } from "#/tests/support/contrast-parts.ts";
-
-const filledEdgesOnThePage: readonly (readonly [Palette, readonly Scheme[]])[] = [
-  ["gray", bothSchemes],
-  ["green", ["light"]],
-  ["lime", ["light"]],
-  ["yellow", ["light"]],
-];
 
 export const palettesContrast: PartContrast = {
   exceptions: [

@@ -4,12 +4,13 @@ import { type Pull, pullOn } from "#/spec/drawer-actions.ts";
 import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   numberIn,
   keyOf,
   stringIn,
+  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 import {
@@ -19,7 +20,7 @@ import {
 
 const { Drawer } = library;
 
-const graph = await modelGraph(formalModels.drawerSwipe);
+const graph = await modelGraph("formal/drawer/DrawerSwipe.tla.ts");
 const where = "the drawer replay";
 const heights = { half: 0.5, full: 1 } as const;
 const unit = () => innerHeight / 8;
@@ -97,14 +98,13 @@ function modelledDrawer(start: Vars) {
     pull().letGo(0);
   };
   const movesTo = (point: keyof typeof heights) => setSnap(heights[point]);
-  const steps: Readonly<Record<string, (before: Vars) => void>> = {
+  const steps: Readonly<Record<string, (before: Vars, value: TlaValue) => void>> = {
     open: () => {
       setSnap(heights.half);
       setOpened(true);
     },
     appCloses: () => void setOpened(false),
-    appMovesTo_half: () => void movesTo("half"),
-    appMovesTo_full: () => void movesTo("full"),
+    appMovesTo: (_, point) => movesTo(stringIn(point, where) as keyof typeof heights),
     press: () => presses("[data-testid=text]"),
     pressHandle: () => presses("[aria-hidden][data-handle-position]"),
     pressOnAGestureOfItsOwn: () => {
@@ -112,16 +112,12 @@ function modelledDrawer(start: Vars) {
       own.to(0, 4 * unit());
       own.letGo();
     },
-    move_m4: () => moves(-4),
-    move_0: () => moves(0),
-    move_1: () => moves(1),
-    move_4: () => moves(4),
+    move: (_, travel) => moves(numberIn(travel, where)),
     moveAcross: () => pull().to(50, 0),
-    release_still: () => pull().letGo(),
-    release_closing: (before) =>
-      stringIn(before.finger, where) === "held" ? pull().letGo() : flicked("closing"),
-    release_opening: (before) =>
-      stringIn(before.finger, where) === "held" ? pull().letGo() : flicked("opening"),
+    release: (before, speed) => {
+      if (speed === "still" || before.finger === "held") pull().letGo();
+      else flicked(speed === "closing" ? "closing" : "opening");
+    },
     browserTakesThePointer: () => pull().cancel(),
     swipeIsTurnedOff: () => {
       setSwipes(false);
@@ -130,11 +126,11 @@ function modelledDrawer(start: Vars) {
     },
   };
   return {
-    take: (label: string, before: Vars) => {
-      const step = steps[label];
-      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+    take: ({ action, parameters }: GraphEdge, before: Vars) => {
+      const step = steps[action];
+      if (step === undefined) throw new Error(`the page takes no step ${action}.`);
       said = "nothing";
-      step(before);
+      step(before, parameters[0]);
       flush();
     },
     got: () => ({
@@ -185,7 +181,7 @@ for (const [on, states] of statesUnder) {
       const path = pathBetween(graph, start.id, id);
       for (const edge of graph.out.get(id) ?? []) {
         using drawer = modelledDrawer(start.vars);
-        for (const step of [...path, edge]) drawer.take(step.label, varsOf(graph, step.from));
+        for (const step of [...path, edge]) drawer.take(step, varsOf(graph, step.from));
         const steps = [...path, edge].map(({ label }) => label).join(", ");
         expect(drawer.got(), `${steps} from ${keyOf(start.vars)}`).toEqual(
           expectedOf(varsOf(graph, edge.to)),

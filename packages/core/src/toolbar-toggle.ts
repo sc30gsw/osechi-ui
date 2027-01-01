@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, useContext } from "solid-js";
+import { createSignal, createUniqueId, useContext } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   buttonAttributes,
@@ -43,8 +43,12 @@ export function createToolbarToggle(
 ) {
   const joins = useContext(ToolbarJoins);
   const key = createUniqueId();
+  const [isButton, setIsButton] = createSignal<boolean | undefined>(undefined, {
+    ownedWrite: true,
+  });
   const disabled = () =>
-    isGivenDisabled() || (isNativeButton(drawnAs) && toolbar.isInDisabledFieldset());
+    isGivenDisabled() ||
+    ((isButton() ?? isNativeButton(drawnAs)) && toolbar.isInDisabledFieldset());
   const refuses = () => ifLoaded(disabled) ?? true;
   const onClick = (event: MouseEvent) => {
     if (refuses()) {
@@ -56,6 +60,9 @@ export function createToolbarToggle(
       ifLoaded(() => props.onClick),
       event,
     );
+  };
+  const tellWhetherButton = (element: Element) => {
+    setIsButton(element.localName === "button");
   };
   const stopFocusWhileDisabled = (element: Element) => {
     element.addEventListener(
@@ -86,7 +93,11 @@ export function createToolbarToggle(
     root: {
       slot: "button",
       props: () => ({ id: key, disabled: disabled(), focusableWhenDisabled: false }),
-      own: { onClick, onAuxClick: opensNoLinkWhile(refuses), ref: stopFocusWhileDisabled },
+      own: {
+        onClick,
+        onAuxClick: opensNoLinkWhile(refuses),
+        ref: [tellWhetherButton, stopFocusWhileDisabled],
+      },
       ours: ["aria-disabled", "data-disabled", "data-orientation", "data-slot", "disabled", "type"],
     },
     attributes: (stop: JSX.HTMLAttributes<HTMLElement>["tabindex"]) => {

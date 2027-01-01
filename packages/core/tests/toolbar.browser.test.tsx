@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { createSignal, Errored, flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -300,6 +300,44 @@ test("in a disabled fieldset the buttons are marked disabled and take no press, 
   clicked("C");
   expect(told).toEqual(["C"]);
 });
+
+const asRenderRoot = (children: string) => (
+  <Toolbar.Toggle renderRoot={(root) => <button {...root} />}>{children}</Toolbar.Toggle>
+);
+const PlainButton = (props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props} />;
+const asComponent = (children: string) => (
+  <Toolbar.Toggle component={PlainButton}>{children}</Toolbar.Toggle>
+);
+
+test.each([
+  ["renderRoot", asRenderRoot],
+  ["a function component", asComponent],
+])(
+  "a button drawn by %s is marked disabled in a disabled fieldset, and the tab stop is on the link",
+  async (_, drawn) => {
+    const [disabled, setDisabled] = createSignal(true);
+    const { named, stops } = mounted(() => (
+      <fieldset disabled={disabled()}>
+        <Toolbar aria-label="Letters">
+          {drawn("A")}
+          <Toolbar.Toggle component="a" href="#toolbar">
+            Help
+          </Toolbar.Toggle>
+        </Toolbar>
+      </fieldset>
+    ));
+    const marks = (name: string) =>
+      ["aria-disabled", "data-disabled"].map((mark) => named(name).hasAttribute(mark));
+    await expect.poll(() => marks("A")).toEqual([true, true]);
+    expect(marks("Help")).toEqual([false, false]);
+    await expect.poll(stops).toEqual(["Help"]);
+
+    setDisabled(false);
+    await expect.poll(() => marks("A")).toEqual([false, false]);
+    named("Help").focus();
+    await reaches("ArrowLeft", "A");
+  },
+);
 
 test("an item outside a group throws an error that names both", () => {
   const { host } = mounted(() => (

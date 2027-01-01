@@ -25,6 +25,7 @@ Preconditions:
 - **Dropdown.** `apps/playground/tests/time-picker.e2e.ts` drives "a dropdown opens with the focus and gives the time by presses, from its lists or its presets".
 - **Form, duration and theme.** `apps/playground/tests/time-picker.e2e.ts` drives "a form sends the time, a duration passes 24 hours, and the app's theme sets the clock".
 - **Choices.** `apps/playground/tests/time-picker-choices.e2e.ts` drives "the app opens a dropdown with its own button, puts it above, and makes it as wide as the fields", "presets come from a range or in groups", "the steps, day periods, placeholders, pasted text and right section follow their props", "the lists run from the last time to the first, in the height and with the scroll bar that the app asks for" and "the app moves the focus to each field, gives it a title and hears when the picker is entered and left".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to set `Meeting time`, then a time past a limit, and then to clear it. `apps/playground/tests/dev/agent-times.e2e.ts` drives "fills a TimePicker, is told that a time past the limit did not go in, and clears it".
 
 ## Gotchas
 

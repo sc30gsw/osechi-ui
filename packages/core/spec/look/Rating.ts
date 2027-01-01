@@ -12,8 +12,8 @@ const filled = {
   dark: "oklch(0.8203 0.1388 76.34)",
 } as const;
 const empty = {
-  light: "oklch(0.871 0.006 286.29)",
-  dark: "oklch(0.37 0.013 285.81)",
+  light: "oklch(0.9 0.004 286.32)",
+  dark: "oklch(0.28 0.006 286.03)",
 } as const;
 
 export const ratingLook: LookSpec = [

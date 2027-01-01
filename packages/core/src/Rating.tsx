@@ -112,13 +112,13 @@ const styles = stylex.create({
   starSymbol: {
     display: "block",
     fill: {
-      default: tokens["--osechi-color-gray-3"],
+      default: tokens["--osechi-color-border"],
       "[data-filled]": "var(--rating-color)",
       [forcedColors]: { default: "Canvas", "[data-filled]": "CanvasText" },
     },
     height: "var(--rating-size)",
     stroke: {
-      default: tokens["--osechi-color-gray-3"],
+      default: tokens["--osechi-color-border"],
       "[data-filled]": { default: "var(--rating-color)", [forcedColors]: "CanvasText" },
       [forcedColors]: "CanvasText",
     },

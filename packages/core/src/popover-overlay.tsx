@@ -24,7 +24,7 @@ function showAgain(element: HTMLElement | undefined): void {
   const focused = document.activeElement as (Element & HTMLOrSVGElement) | null;
   element.hidePopover();
   element.showPopover();
-  focused?.focus({ preventScroll: true });
+  if (focused !== document.activeElement) focused?.focus({ preventScroll: true });
 }
 
 function showInTheTopLayer(overlay: HTMLElement, dropdown: () => HTMLElement | undefined): void {

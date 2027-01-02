@@ -196,6 +196,7 @@ export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { Scroller, type ScrollerProps } from "#/src/Scroller.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "#/src/SegmentedControl.tsx";
 export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
@@ -235,6 +236,7 @@ export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx"
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
+export { TagsInput, type TagsInputProps } from "#/src/TagsInput.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
@@ -411,6 +413,11 @@ export {
   type StepperController,
   type StepperControllerOptions,
 } from "#/src/create-stepper.ts";
+export {
+  createTagsInput,
+  type TagsInputStore,
+  type TagsInputStoreOptions,
+} from "#/src/create-tags-input.ts";
 export {
   createTheme,
   type OsechiTheme,

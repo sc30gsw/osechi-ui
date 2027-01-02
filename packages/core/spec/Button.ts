@@ -20,7 +20,7 @@ import {
   groupEntriesOf,
   leafEntriesOf,
 } from "#/spec/button-members.ts";
-import { sharedSuite, still } from "#/spec/shared.ts";
+import { settled, sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const sizeVariables = ["--button-height", "--button-padding-x", "--button-fz"] as const;
@@ -183,6 +183,12 @@ const sizeEntries: ButtonEntry[] = [
   },
 ];
 
+function opacityIn(root: HTMLElement, part: HTMLElement): number {
+  const own = Number(settled(part, "opacity"));
+  const { parentElement } = part;
+  return part === root || parentElement === null ? own : own * opacityIn(root, parentElement);
+}
+
 const rootEntries: ButtonEntry[] = [
   {
     id: "Button.root.children",
@@ -278,6 +284,20 @@ const rootEntries: ButtonEntry[] = [
       );
       update({ loading: false });
       expect(root.hasAttribute("data-loading"), "data-loading after false").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Button.loading.sections",
+    says: "loading hides the left section, the label and the right section behind the loader, and false shows them again",
+    about: "part section",
+    fixture: unbuiltButton({ loading: true, leftSection: "L", rightSection: "R" }),
+    assert: ({ root, at, all, update }) => {
+      const shown = () =>
+        [...all({ part: "section" }), at({ part: "label" })].map((part) => opacityIn(root, part));
+      expect(shown(), "while loading").toEqual([0, 0, 0]);
+      update({ loading: false });
+      expect(shown(), "after false").toEqual([1, 1, 1]);
     },
     status: "holds",
   },

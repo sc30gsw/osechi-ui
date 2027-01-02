@@ -290,6 +290,15 @@ test("a button element is found in the sources of the animated parts, and one of
   ).toEqual(["packages/animated/src/Target.tsx"]);
 });
 
+test("a part that is called on an element without children is found in the sources of each package, and one with children, a constant, another call and a component are not", async () => {
+  const rule = "no-childless-part-call";
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([4, 5, 6]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  expect(
+    await filesRefused(rule, ["packages/core/src/Target.tsx", "apps/playground/src/Target.tsx"]),
+  ).toEqual(["packages/core/src/Target.tsx"]);
+});
+
 test("each file that waits for its touch look still breaks one of the two touch rules, so a finished file leaves the list", async () => {
   const lintConfig = {
     jsPlugins: [{ name: "osechi", specifier: pluginFile }],

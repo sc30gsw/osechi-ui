@@ -85,7 +85,8 @@
     "allow": [
       ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
       ["packages/core/src/Avatar.tsx", "packages/core/src/AvatarGroup.tsx"],
-      ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
+      ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"],
+      ["packages/core/src/Stat.tsx", "packages/core/src/StatCountdown.tsx"]
     ]
   },
   "ignoreExports": [

@@ -77,6 +77,8 @@ type Packed = {
 let app: string;
 let packed: Packed[] = [];
 let clientModulesWithButtonOnly: string[] = [];
+let clientModulesWithACustomPart: string[] = [];
+let typeErrorsOfACustomPart: string;
 
 function run(command: string, args: string[], directory: string): string {
   return execFileSync(command, args, {
@@ -287,6 +289,9 @@ describe("installed into a consumer outside the workspace", () => {
     run("pnpm", ["install", "--prefer-offline", "--ignore-scripts"], app);
     buildWith("ButtonApp.tsx");
     clientModulesWithButtonOnly = clientModules();
+    buildWith("CustomPartsApp.tsx");
+    clientModulesWithACustomPart = clientModules();
+    typeErrorsOfACustomPart = typeErrors();
     buildWith("TabsApp.tsx");
   }, installAndBuildTimeout);
 
@@ -475,6 +480,11 @@ describe("installed into a consumer outside the workspace", () => {
     expect(clientModulesWithButtonOnly).not.toEqual([]);
     expect(componentsOfTheSdk(clientModulesWithButtonOnly)).toEqual(["button"]);
     expect(componentsOfTheSdk(clientModules())).toContain("tabs");
+  });
+
+  test("a consumer that makes its own dialog from the ui-sdk entry, and lists no package of the SDK, passes a strict type check and bundles the SDK's dialog and no component of it that the page does not use", () => {
+    expect(typeErrorsOfACustomPart).toBe("");
+    expect(componentsOfTheSdk(clientModulesWithACustomPart).sort()).toEqual(["button", "dialog"]);
   });
 
   describe.each(servers)(`served by %s, in ${engine}`, (_, command) => {

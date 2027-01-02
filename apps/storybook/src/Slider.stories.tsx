@@ -3,6 +3,7 @@ import { For } from "solid-js";
 import { expect, fireEvent, fn, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 type Canvas = ReturnType<typeof within>;
@@ -131,7 +132,10 @@ export const LabelTransition: Story = {
   args: { labelTransitionProps: { transition: "pop", duration: 150 } },
   play: async ({ canvas }) => {
     await userEvent.tab();
-    await expect(await canvas.findByText("40")).toBeInTheDocument();
+    await drawnUntil(
+      () => thumbIn(canvas).textContent === "40",
+      "the thumb with the focus shows no label",
+    );
   },
 };
 
@@ -281,6 +285,49 @@ export const EveryColor: Story = {
   render: (args) => (
     <Stack>
       <For each={colors}>{(color) => <Slider {...args} thumbLabel={color} color={color} />}</For>
+    </Stack>
+  ),
+};
+
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbIn(canvas).getBoundingClientRect();
+    await expect(width).toBeGreaterThan(height);
+  },
+};
+
+export const Thin: Story = {
+  args: {
+    look: "thin",
+    marks: [
+      { value: 20, label: "20%" },
+      { value: 50, label: "50%" },
+      { value: 80, label: "80%" },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbIn(canvas).getBoundingClientRect();
+    await expect(width).toBe(height);
+  },
+};
+
+export const ThinInEverySize: Story = {
+  render: (args) => (
+    <Stack>
+      <For each={sizes}>
+        {(size) => <Slider {...args} look="thin" thumbLabel={size} size={size} />}
+      </For>
+    </Stack>
+  ),
+};
+
+export const ThinInEveryVariant: Story = {
+  render: (args) => (
+    <Stack>
+      <For each={["default", "filled", "white"] as const}>
+        {(variant) => <Slider {...args} look="thin" thumbLabel={variant} variant={variant} />}
+      </For>
     </Stack>
   ),
 };

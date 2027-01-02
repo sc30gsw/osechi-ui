@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { drawnUntil, unbuilt } from "#/spec/fixtures.ts";
+import { soon, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Children,
   Fixture,
@@ -9,6 +9,8 @@ import type {
   Reference,
   Rendered,
 } from "#/spec/format.ts";
+
+export { soon } from "#/spec/fixtures.ts";
 
 export const popoverReference = {
   props: [
@@ -55,7 +57,13 @@ export const popoverReference = {
   ],
   parts: ["dropdown", "arrow", "overlay"],
   variables: ["--popover-radius", "--popover-shadow"],
-  exports: ["PopoverTarget", "PopoverContextMenu", "PopoverDropdown"],
+  exports: [
+    "PopoverTarget",
+    "PopoverContextMenu",
+    "PopoverDropdown",
+    "PopoverGroup",
+    "PopoverScrollArea",
+  ],
   polymorphic: false,
   stateFromTheSdk: true,
 } as const satisfies Reference;
@@ -121,18 +129,6 @@ export const isShown = ({ all }: Pick<Rendered, "all">): boolean =>
   all({ of: "PopoverDropdown", part: "root" }).some(
     (dropdown) => dropdown.matches(":popover-open") && dropdown.checkVisibility(),
   );
-
-const passes = (check: () => void): boolean => {
-  try {
-    check();
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-export const soon = (check: () => void): Promise<void> =>
-  drawnUntil(() => passes(check), "the check fails").catch(check);
 
 export const shows = (rendered: Pick<Rendered, "all">, is = true) =>
   soon(() => expect(isShown(rendered), "the dropdown is shown").toBe(is));

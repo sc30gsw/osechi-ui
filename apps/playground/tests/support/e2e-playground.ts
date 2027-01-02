@@ -145,8 +145,10 @@ export const test = base.extend<{
   today: async ({ platform: _platform }, use) => {
     await use(undefined);
   },
-  hydrationLimit: async ({ platform: _platform }, use) => {
-    await use(hydrationTimeout);
+  hydrationLimit: async ({ services }, use) => {
+    await use(
+      "developmentDiagnostics" in services ? developmentHydrationTimeout : hydrationTimeout,
+    );
   },
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(undefined);
@@ -182,16 +184,6 @@ export const test = base.extend<{
     );
   },
 });
-
-type HydrationLimit = {
-  hydrationLimit: (app: { app: App }, use: (limit: number) => Promise<void>) => Promise<void>;
-};
-
-export const servedInDevelopment: HydrationLimit = {
-  hydrationLimit: async ({ app: _app }, use) => {
-    await use(developmentHydrationTimeout);
-  },
-};
 
 type Today = {
   today: (app: { app: App }, use: (today: string) => Promise<void>) => Promise<void>;

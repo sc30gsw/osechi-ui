@@ -6,12 +6,19 @@ const icon = (props: Partial<PropsOf<"StatusIcon">> = {}) =>
   fixture("StatusIcon", { status: "waiting", label: "Upload", ...props });
 
 const ring = { at: { part: "ring" } } as const;
+const disc = { at: { part: "disc" } } as const;
 const arc = { at: { part: "arc" } } as const;
 
 export const statusIconLook: LookSpec = [
-  ...schemes.map((scheme) =>
-    looks(icon(), "stroke", visualReference[scheme].accent, undefined, { ...ring, scheme }),
-  ),
+  ...schemes.flatMap((scheme) => {
+    const { accent, danger, muted } = visualReference[scheme];
+    return [
+      looks(icon(), "stroke", muted, undefined, { ...ring, scheme }),
+      looks(icon({ status: "running" }), "stroke", accent, undefined, { ...arc, scheme }),
+      looks(icon({ status: "failed" }), "fill", danger, undefined, { ...disc, scheme }),
+      looks(icon({ status: "cancelled" }), "stroke", muted, undefined, { ...ring, scheme }),
+    ];
+  }),
   looks(icon(), "width", "1.5rem"),
   looks(icon(), "height", "1.5rem"),
   looks(icon({ size: "xs" }), "width", "0.75rem"),

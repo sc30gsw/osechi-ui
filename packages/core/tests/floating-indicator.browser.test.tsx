@@ -6,7 +6,8 @@ import type * as Library from "#/src/index.ts";
 import { atRest, ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Button, FloatingIndicator } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, FloatingIndicator, OsechiProvider } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -520,6 +521,16 @@ const layouts: readonly (readonly [says: string, markup: string, style: string])
     `<div id="scroller" style="overflow: scroll; height: 100px"><div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px">x</button></div>`,
     "",
   ],
+  [
+    "an absolute box with a transform in a scrolled parent",
+    `<div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px; transform: scale(1)">x</button>`,
+    "overflow: scroll; height: 100px",
+  ],
+  [
+    "an absolute box with a transform in a scroller that does not contain it",
+    `<div id="scroller" style="overflow: scroll; height: 100px"><div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px; transform: scale(1)">x</button></div>`,
+    "",
+  ],
   ["a parent with zoom", target, "padding: 20px; zoom: 1.5"],
   ["an element with zoom around it", `<div style="padding: 20px; zoom: 1.5">${target}</div>`, ""],
   [
@@ -536,7 +547,9 @@ const layouts: readonly (readonly [says: string, markup: string, style: string])
 
 test.each(layouts)("it lies on %s", async (_says, markup, style) => {
   const page = placedIn(markup, style);
-  page.parent.querySelector("#scroller")?.scrollTo(0, 50);
+  for (const scroller of [page.parent, page.parent.querySelector("#scroller")]) {
+    scroller?.scrollTo(0, 50);
+  }
   await framesDrawn(8);
   expect(page.offBy()).toBeLessThan(0.1);
 });
@@ -760,6 +773,60 @@ test("in a browser without ResizeObserver it still slides to its target and lies
   page.choose("three");
   await atRest();
   expect(page.offBy()).toBeLessThan(0.1);
+});
+
+test("it jumps in a test environment", () => {
+  const [target, setTarget] = createSignal<HTMLElement>();
+  const [parent, setParent] = createSignal<HTMLElement>();
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <OsechiProvider env="test">
+        <div ref={setParent} style={{ position: "relative" }}>
+          <button ref={setTarget}>Target</button>
+          <FloatingIndicator
+            data-testid="indicator"
+            target={target()}
+            parent={parent()}
+            transitionDuration={400}
+          />
+        </div>
+      </OsechiProvider>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const drawn = host.querySelector("[data-testid=indicator]");
+  expect(drawn && getComputedStyle(drawn).transitionDuration).toMatch(/^0s/);
+});
+
+test("none of its own props is an attribute of its element", () => {
+  const page = mounted({ displayAfterTransitionEnd: true }, "one");
+  const written = page.drawn().getAttributeNames();
+  for (const prop of [
+    "target",
+    "parent",
+    "transitionDuration",
+    "displayAfterTransitionEnd",
+    "onTransitionStart",
+    "onTransitionEnd",
+  ] satisfies (keyof Library.FloatingIndicatorProps)[]) {
+    expect(written).not.toContain(prop.toLowerCase());
+  }
+});
+
+test("it lies on a target that is outside its parent", async () => {
+  const outside = document.createElement("button");
+  outside.style.cssText = "position: absolute; top: 400px; left: 300px; width: 80px; height: 30px";
+  document.body.append(outside);
+  onTestFinished(() => outside.remove());
+  const page = mounted({ target: outside });
+  await framesDrawn(8);
+  expect(liesOver(page.drawn(), outside)).toBe(true);
 });
 
 test("it slides with a target whose place changes among the children of an element in its parent", async () => {

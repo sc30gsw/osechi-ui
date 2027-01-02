@@ -122,7 +122,38 @@ test.each([
       </Drawer>
     ));
     await atRest();
+    expect(one("[role=dialog] [data-scroll-area]").getAttribute("data-scroll-area")).toBe("");
     one("[role=dialog] [class*=ScrollArea-viewport]").scrollTop = 10_000;
     expect(box("[data-testid=end]").bottom).toBeLessThanOrEqual(box("[role=dialog]").bottom);
   },
 );
+
+test("a Drawer on the page inside a full-screen one has its own size and edge", async () => {
+  const drawer = { opened: true, onClose: () => undefined };
+  shown(() => (
+    <Drawer.Root {...drawer} fullScreen>
+      <Drawer.Content aria-label="Outer">
+        <Drawer.Root {...drawer} position="right" size={200} withinPortal={false}>
+          <Drawer.Content aria-label="Inner">Inner</Drawer.Content>
+        </Drawer.Root>
+      </Drawer.Content>
+    </Drawer.Root>
+  ));
+  await atRest();
+  expect(box("[aria-label=Inner]").width).toBe(200);
+  expect(box("[aria-label=Inner]").left).toBe(innerWidth - 200);
+  expect(box("[aria-label=Outer]").width).toBe(innerWidth);
+});
+
+test("a Drawer that opens focuses the element it marks data-autofocus itself, not one a closed Drawer inside it marks", async () => {
+  const drawer = { onClose: () => undefined, withinPortal: false };
+  shown(() => (
+    <Drawer {...drawer} opened label="Outer">
+      <Drawer {...drawer} opened={false} label="Inner" keepMounted>
+        <input aria-label="Inner field" data-autofocus="" />
+      </Drawer>
+      <input aria-label="Outer field" data-autofocus="" />
+    </Drawer>
+  ));
+  await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Outer field");
+});

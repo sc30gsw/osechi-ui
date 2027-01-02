@@ -23,6 +23,7 @@ export const monthPickerInputFixtures = {
       nextIcon: "x",
       previousIcon: undefined,
       label: "Label",
+      placeholder: "Pick",
       withAsterisk: true,
       description: "Hint",
       error: "Err",

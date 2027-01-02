@@ -3,6 +3,7 @@ import { For } from "solid-js";
 import { expect, fireEvent, fn, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 type Canvas = ReturnType<typeof within>;
@@ -144,7 +145,7 @@ export const LabelOnFocusOnly: Story = {
     await userEvent.hover(lower as HTMLElement);
     await expect(lower).toHaveTextContent("");
     await userEvent.tab();
-    await expect(await canvas.findByText("20")).toBeInTheDocument();
+    await drawnUntil(() => lower?.textContent === "20", "the thumb with the focus shows no label");
     await expect(upper).toHaveTextContent("");
   },
 };
@@ -270,6 +271,44 @@ export const WhiteThumbs: Story = {
   play: async ({ canvas }) => {
     await expect(rootIn(canvas)).toHaveAttribute("data-variant", "white");
   },
+};
+
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbsIn(canvas)[0].getBoundingClientRect();
+    await expect(width).toBeGreaterThan(height);
+  },
+};
+
+export const Thin: Story = {
+  args: { look: "thin", marks: quarters },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbsIn(canvas)[0].getBoundingClientRect();
+    await expect(width).toBe(height);
+  },
+};
+
+export const ThinInEverySize: Story = {
+  args: { thumbFromLabel: undefined, thumbToLabel: undefined },
+  render: (args) => (
+    <Stack>
+      <For each={sizes}>
+        {(size) => <RangeSlider {...args} look="thin" thumbLabel={size} size={size} />}
+      </For>
+    </Stack>
+  ),
+};
+
+export const ThinInEveryVariant: Story = {
+  args: { thumbFromLabel: undefined, thumbToLabel: undefined },
+  render: (args) => (
+    <Stack>
+      <For each={["default", "filled", "white"] as const}>
+        {(variant) => <RangeSlider {...args} look="thin" thumbLabel={variant} variant={variant} />}
+      </For>
+    </Stack>
+  ),
 };
 
 export const LightContrast: Story = {

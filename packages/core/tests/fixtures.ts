@@ -51,6 +51,7 @@ type OutOfAnAgentsReach =
   | "a slider"
   | "a choice"
   | "a file"
+  | "a password"
   | "a button of the data grid";
 
 type Fixture<Component> = {

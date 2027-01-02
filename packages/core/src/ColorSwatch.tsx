@@ -15,6 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { isLinkOrButton } from "#/src/is-link-or-button.ts";
+import { pressedByAgent } from "#/src/pressed-by-agent.ts";
 import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -165,8 +166,9 @@ export function ColorSwatch<T extends ValidComponent = "div">(rawProps: ColorSwa
       },
     };
   });
+  const pressed = pressedByAgent(root, () => isLinkOrButton(props));
   return (
-    <Root {...root}>
+    <Root {...root} {...pressed}>
       <span {...alphaOverlay} />
       <span {...colorOverlay} />
       <Show when={props.withShadow}>

@@ -11,6 +11,8 @@ const {
   AngleSlider,
   Burger,
   Button,
+  ColorPicker,
+  ColorSwatch,
   CompareSlider,
   HueSlider,
   ImageCropper,
@@ -566,4 +568,65 @@ test("an agent cannot move an AngleSlider or a CompareSlider that a person canno
     expect((await probe.act(name, "setValue", 50)).ok, name).toBe(false);
     expect(probe.seen(name)?.value, name).toBe("20");
   }
+});
+
+test("an agent sets a ColorPicker to a colour, moves its sliders and presses its swatches", async () => {
+  const heard: string[] = [];
+  const probe = await mount(() => (
+    <ColorPicker
+      format="rgba"
+      defaultValue="rgba(255, 0, 0, 1)"
+      saturationLabel="Colour"
+      hueLabel="Hue"
+      alphaLabel="Opacity"
+      swatches={["#0000ff"]}
+      onChange={(color) => heard.push(`change ${color}`)}
+      onChangeEnd={(color) => heard.push(`end ${color}`)}
+    />
+  ));
+  expect(probe.seen("Colour")).toMatchObject({ value: "rgba(255, 0, 0, 1)" });
+  expect((await probe.act("Colour", "setValue", "#00ff00")).ok).toBe(true);
+  expect(probe.seen("Colour")?.value).toBe("rgba(0, 255, 0, 1)");
+  expect(probe.seen("Hue")?.value).toBe("120");
+  expect((await probe.act("Colour", "setValue", "#00ff00")).ok).toBe(true);
+  expect((await probe.act("Colour", "setValue", "sky")).ok).toBe(false);
+  expect((await probe.act("Opacity", "setValue", 0.5)).ok).toBe(true);
+  expect((await probe.act("Hue", "setValue", 0)).ok).toBe(true);
+  expect((await probe.act("#0000ff", "press")).ok).toBe(true);
+  expect(heard).toEqual([
+    "change rgba(0, 255, 0, 1)",
+    "end rgba(0, 255, 0, 1)",
+    "change rgba(0, 255, 0, 0.5)",
+    "end rgba(0, 255, 0, 0.5)",
+    "change rgba(255, 0, 0, 0.5)",
+    "end rgba(255, 0, 0, 0.5)",
+    "change #0000ff",
+    "end rgba(0, 0, 255, 1)",
+  ]);
+});
+
+test("an agent is told that a ColorPicker keeps the colour that its app holds", async () => {
+  const probe = await mount(() => (
+    <ColorPicker value="#ff0000" saturationLabel="Colour" hueLabel="Hue" />
+  ));
+  expect((await probe.act("Colour", "setValue", "#00ff00")).ok).toBe(false);
+  expect(probe.seen("Colour")?.value).toBe("#ff0000");
+});
+
+test("an agent presses a ColorSwatch that is a button, and sees none that is not", async () => {
+  const heard: string[] = [];
+  const probe = await mount(() => (
+    <>
+      <ColorSwatch
+        component="button"
+        color="red"
+        aria-label="Red"
+        onClick={() => heard.push("red")}
+      />
+      <ColorSwatch color="blue" aria-label="Blue" />
+    </>
+  ));
+  expect((await probe.act("Red", "press")).ok).toBe(true);
+  expect(heard).toEqual(["red"]);
+  expect(probe.seen("Blue")).toBeUndefined();
 });

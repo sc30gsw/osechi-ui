@@ -12,20 +12,23 @@ export type SliderMark = {
   hidden?: boolean;
 };
 
-type MarkPart = "markWrapper" | "mark" | "markLabel";
+export type SliderMarkPart = "markWrapper" | "mark" | "markLabel";
 
 type SliderMarksProps = {
   readonly marks: readonly SliderMark[] | undefined;
   readonly percentOf: (value: number) => number;
   readonly isFilled: (value: number) => boolean;
-  readonly part: (name: MarkPart, given?: () => { readonly style: JSX.CSSProperties }) => object;
+  readonly part: (
+    name: SliderMarkPart,
+    given?: () => { readonly style: JSX.CSSProperties },
+  ) => object;
   readonly flags: object;
 };
 
 export function SliderMarks(props: SliderMarksProps): JSX.Element {
   const filled = (mark: SliderMark) => (props.isFilled(mark.value) ? "" : undefined);
   return (
-    <For each={(props.marks ?? []).filter(({ hidden }) => !hidden)} keyed={false}>
+    <For each={props.marks?.filter(({ hidden }) => !hidden)} keyed={false}>
       {(mark) => {
         const label = children(() => mark().label);
         const wrapper = props.part("markWrapper", () => ({

@@ -1,10 +1,12 @@
 export const sliderSectionId = "brewing";
 
 export const sliderNames = {
+  thin: "thin",
   water: "Water temperature",
   told: "What the app was told",
   taste: "Taste",
   strength: "Strength",
+  pot: "Water in the pot",
   tin: "Tin size",
   order: "Order the tin",
   ordered: "What was ordered",

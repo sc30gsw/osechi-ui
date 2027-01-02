@@ -31,9 +31,9 @@ function Parts(props: { parts: Part[] }) {
 
 ## Components
 
-The package exports each component below with its props type, such as `DataGridProps`.
+The package exports each component below with its props type, such as `DataGridProps`. Each member a component carries, such as `DataGrid.Toolbar`, is exported under its own name too, such as `DataGridToolbar`.
 
-- `DataGrid`, with `DataGridProps`
+- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.Footer`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
 
 ## A store of your own
 
@@ -76,6 +76,35 @@ const store = createDataGrid({
 
 The icon of a column that is not sorted shows only while the pointer or keyboard focus is on its header. `sortIndicator="always"` shows it all the time, and `sortIndicatorPosition="inline"` puts it beside the label. A header that can sort is a button, so do not put a control in its `header`.
 
+## Filters
+
+Give a column a `filterFn`, or `enableColumnFilter: true`, and the columns of the grid can be filtered. The grid draws no control for it: call `setColumnFilter` of the store from one of your own. `globalFilter` searches every column of texts or numbers for one text, and any other column with `enableGlobalFilter: true`.
+
+```tsx
+const columns = [
+  column.accessor("name", { header: "Name", filterFn: textFilterFn }),
+  column.accessor("stock", { header: "In stock", filterFn: numberFilterFn }),
+];
+const [search, setSearch] = createSignal("");
+const store = createDataGrid({
+  data: parts,
+  columns,
+  get globalFilter() {
+    return search();
+  },
+  onGlobalFilterChange: setSearch,
+});
+
+store.setColumnFilter("stock", { operator: "lt", value: 10 });
+```
+
+- `textFilterFn` and `numberFilterFn` take an operator and a value. `stringOperators` and `numberOperators` list the operators, and `createOperatorFilterFn` makes a `filterFn` of operators of your own.
+- `selectFilterFn` takes a list of values, and passes a row that has one of them.
+- `fuzzyFilter` also passes a text with letters left out. `fuzzySort` puts the closest first.
+- `filterFn` also takes the name of a filter function of the table, such as `includesString` or `inNumberRange`.
+
+With `withFaceting: true`, `getFacetedUniqueValues` and `getFacetedMinMaxValues` of the store tell the values of a column, for a select or a slider.
+
 ## Rows in an order of the user
 
 With `onRowOrderChange` each row has a handle. A drag of it moves the row, with a mouse or a finger. The function receives every record in the new order.
@@ -106,11 +135,51 @@ const store = createDataGrid({
 </button>
 ```
 
-- `rows` is `all`, `selected` or `page`, and `columns` is `visible`, `all` or a list of ids.
+- `rows` is `all`, `filtered`, `selected` or `page`, and `columns` is `visible`, `all` or a list of ids.
 - `valueFormatter` writes a value as text. A value goes out as the column reads it, not as its cell shows it.
 - `meta: { disableExport: true }` keeps a column out.
 - `formatCsv` gives the text without a file.
 - A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
+## A toolbar and a bar for the selected rows
+
+Put `DataGrid.Toolbar` in the grid for a row of controls over the header. `DataGrid.GlobalFilter` is a field that searches every column, in a grid with `withGlobalFilter`, and `DataGrid.RowCount` counts the rows. A toolbar with no children holds the search alone.
+
+`DataGrid.SelectionBar` shows how many rows are selected, your own buttons for them and one that clears the selection. It takes the place of the toolbar while rows are selected.
+
+```tsx
+<DataGrid store={store}>
+  <DataGrid.Toolbar>
+    <DataGrid.GlobalFilter placeholder="Find a part" />
+    <DataGrid.RowCount />
+  </DataGrid.Toolbar>
+  <DataGrid.SelectionBar>
+    <Button size="compact-xs" onClick={removeSelected}>
+      Remove
+    </Button>
+  </DataGrid.SelectionBar>
+</DataGrid>
+```
+
+With `floating` the bar is a card under the grid and the toolbar stays. `floatingPosition="viewport"` keeps it at the bottom of the window. `DataGrid.ClearSelection` is the button alone, for a place of your own in the grid. Any other child stands under the rows. Put the toolbar and the bar right in the grid, in a `Show` or `For`, or in a component of your own that returns them. `labels` holds every text.
+
+## A footer for the pages
+
+`DataGrid.Footer` stands under the rows. It tells which rows are on show, lets the user choose how many a page holds, and goes to the other pages.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, pageSize: 10 });
+
+<DataGrid store={store}>
+  <DataGrid.Footer pageSizeOptions={[10, 25, 50]} />
+</DataGrid>;
+```
+
+- `pagination="arrows"` shows the number of the page between arrows, and `"none"` leaves the pages out.
+- `statusFormat="long"` also tells how many rows are selected.
+- While all rows fit on one page it shows their number, and the page size when a smaller one would split them. `hideWithOnePage={false}` keeps the pages.
+- A server that gives neither `rowCount` nor `pageCount` gets arrows. There is a next page while the one on show is full.
+- `selectProps` and `paginationProps` reach the Select and the Pagination. Children take the place of all of it.
 
 ## Rows by keyboard
 

@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { framesDrawn } from "#/tests/moments.ts";
 import { files, flatPage, treePage } from "#/tests/tree-pages.tsx";
 import { library } from "#/tests/popover-pages.tsx";
 import type * as Library from "#/src/index.ts";
@@ -163,6 +165,18 @@ test("scrollTo opens the nodes above a node and scrolls to its row", async () =>
   expect(Math.abs(row.bottom - root.bottom)).toBeLessThan(1);
 });
 
+test("scrollTo with autoExpand off scrolls to a node whose parents are open already", async () => {
+  using page = treePage({
+    store: { initialExpandedState: { src: true, "src/components": true } },
+    tree: { style: { height: "80px", overflow: "auto" } },
+  });
+  await page.settled();
+  page.store.scrollTo("src/components/Button.tsx", { block: "end", autoExpand: false });
+  const row = page.labelOf("src/components/Button.tsx").getBoundingClientRect();
+  expect(page.root().scrollTop).toBeGreaterThan(0);
+  expect(Math.abs(row.bottom - page.root().getBoundingClientRect().bottom)).toBeLessThan(1);
+});
+
 test("a node is dragged and dropped on another, with the place marked, and a refused place is not", async () => {
   const dropped: unknown[] = [];
   using page = treePage({
@@ -312,6 +326,32 @@ test("a node dropped by the keyboard keeps the focus when the app moves it later
   expect(page.focused()).toBe("package.json");
 });
 
+const [src, packageJson, readme] = files as [
+  Library.TreeNodeData,
+  Library.TreeNodeData,
+  Library.TreeNodeData,
+];
+const { children = [] } = src;
+const index = { value: "src/index.ts", label: "index.ts" };
+
+test.each<[string, string, Library.TreeNodeData[]]>([
+  ["among its siblings", "readme.md", [readme, src, packageJson]],
+  ["past its siblings", "package.json", [readme, packageJson, src]],
+  ["into an open node", "package.json", [{ ...src, children: [...children, packageJson] }, readme]],
+  [
+    "out of its parent",
+    "src/index.ts",
+    [{ ...src, children: children.slice(0, 1) }, index, packageJson, readme],
+  ],
+])("a node that the app moves %s keeps the focus and the tab stop", async (_, value, data) => {
+  using page = treePage();
+  await page.click("src");
+  page.get(value).focus();
+  await page.setProps({ data });
+  expect(page.focused()).toBe(value);
+  expect(page.tabStops()).toEqual([value]);
+});
+
 test("a node whose drop the app ignores takes no focus when the data changes later", async () => {
   using page = treePage({ tree: { onDragDrop: () => {} } });
   page.get("package.json").focus();
@@ -388,4 +428,249 @@ test("a move by the keyboard names a node without what is hidden, and an undefin
   const told = page.host.querySelector('[aria-live="assertive"]')?.textContent;
   expect(told).toContain("Picked up readme.md.");
   expect(told).toContain("readme.md before package.json");
+});
+
+test("with checkStrictly a node is checked by itself, and uncheckAllNodes leaves none", () => {
+  using page = treePage({
+    store: { checkStrictly: true, initialCheckedState: ["src", "readme.md", "gone", "lazy"] },
+    tree: { data: [...files, { value: "lazy", label: "lazy", hasChildren: true }] },
+  });
+  const checked = (value: string, hasChildren: boolean) => ({
+    checked: true,
+    indeterminate: false,
+    value,
+    hasChildren,
+  });
+  expect(page.store.getCheckedNodes()).toEqual([
+    checked("src", true),
+    checked("readme.md", false),
+    checked("gone", false),
+    checked("lazy", true),
+  ]);
+  expect(page.store.isNodeChecked("src")).toBe(true);
+  expect(page.store.isNodeChecked("src/index.ts")).toBe(false);
+  page.store.uncheckAllNodes();
+  expect(page.store.getCheckedState()).toEqual([]);
+});
+
+test.each([
+  { given: ["src/components"], told: [["src/components/Button.tsx"]] },
+  { given: ["readme.md"], told: [] },
+])("a tree that starts with $given checked tells the app $told", ({ given, told }) => {
+  const heard: string[][] = [];
+  using page = treePage({
+    store: { initialCheckedState: given, onCheckedStateChange: (values) => heard.push(values) },
+  });
+  expect(heard).toEqual(told);
+  expect(page.store.getCheckedState()).toEqual(told[0] ?? given);
+});
+
+test("a move by the keyboard is cancelled when a node inside the moved one takes the keys", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  await page.click("src");
+  page.get("src").focus();
+  await page.press("ArrowDown", { ctrlKey: true });
+  expect(page.labelOf("src").hasAttribute("data-dragging")).toBe(true);
+  page.get("src/components").focus();
+  await page.press("ArrowDown");
+  expect(page.labelOf("src").hasAttribute("data-dragging")).toBe(false);
+  expect(page.focused()).toBe("src/index.ts");
+});
+
+function draggingIn(page: ReturnType<typeof treePage>, dataTransfer?: DataTransfer) {
+  const heard: string[] = [];
+  const types = ["dragstart", "dragover", "dragleave", "drop", "dragend"];
+  for (const type of types) page.host.addEventListener(type, () => heard.push(type));
+  return {
+    heard,
+    isLifted: (value: string) => page.labelOf(value).hasAttribute("data-dragging"),
+    markOn: (value: string) => page.labelOf(value).getAttribute("data-drag-over"),
+    send: async (type: string, value: string, relatedTarget: Element | null = null) => {
+      const label = page.labelOf(value);
+      const { top, height } = label.getBoundingClientRect();
+      const event = new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientY: top + height / 2,
+        relatedTarget,
+        ...(dataTransfer === undefined ? {} : { dataTransfer }),
+      });
+      label.dispatchEvent(event);
+      await page.settled();
+      return event.defaultPrevented;
+    },
+  };
+}
+
+test("a dragged node carries its value, and its row is lifted from the next frame to the end of the drag", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  const dataTransfer = new DataTransfer();
+  const { send, isLifted } = draggingIn(page, dataTransfer);
+  await send("dragstart", "readme.md");
+  expect(dataTransfer.getData("text/plain")).toBe("readme.md");
+  await expect.poll(() => isLifted("readme.md")).toBe(true);
+  await send("dragover", "src");
+  expect(isLifted("readme.md"), "over another node").toBe(true);
+  await send("dragend", "readme.md");
+  expect(isLifted("readme.md"), "at the end").toBe(false);
+});
+
+test("the browser is told that the drag of a node moves it", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  const allowed = new Set<string>();
+  const read = ({ dataTransfer }: DragEvent) => allowed.add(dataTransfer?.effectAllowed ?? "");
+  document.addEventListener("dragover", read, { capture: true });
+  onTestFinished(() => document.removeEventListener("dragover", read, { capture: true }));
+  await userEvent.dragAndDrop(page.labelOf("readme.md"), page.labelOf("src"));
+  expect([...allowed]).toEqual(["move"]);
+});
+
+test("a drag that ends before the next frame lifts no row", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  const { send, isLifted } = draggingIn(page);
+  await Promise.all([send("dragstart", "readme.md"), send("dragend", "readme.md")]);
+  await framesDrawn();
+  expect(isLifted("readme.md")).toBe(false);
+});
+
+test("the drag of a node stays in its tree, and a drag from elsewhere passes through it", async () => {
+  const dropped: unknown[] = [];
+  using page = treePage({ tree: { onDragDrop: (payload) => dropped.push(payload) } });
+  const { heard, send, markOn } = draggingIn(page);
+  expect(await send("dragover", "src"), "from elsewhere").toBe(false);
+  expect(await send("drop", "src"), "from elsewhere").toBe(false);
+  expect(heard.splice(0)).toEqual(["dragover", "drop"]);
+  await send("dragstart", "readme.md");
+  expect(await send("dragover", "src")).toBe(true);
+  expect(markOn("src")).toBe("inside");
+  expect(await send("drop", "src")).toBe(true);
+  expect(heard).toEqual([]);
+  expect(dropped).toEqual([{ draggedNode: "readme.md", targetNode: "src", position: "inside" }]);
+});
+
+test("the mark on a row stays while the pointer moves inside the row, and goes once it leaves it", async () => {
+  const renderNode: Library.RenderTreeNode = (row) => (
+    <div {...row.elementProps}>
+      <span>{row.node.label}</span>
+    </div>
+  );
+  using page = treePage({ tree: { onDragDrop: () => {}, renderNode } });
+  const { send, markOn } = draggingIn(page);
+  await send("dragstart", "readme.md");
+  await send("dragover", "src");
+  await send("dragleave", "src", page.labelOf("src").querySelector("span"));
+  expect(markOn("src"), "inside").toBe("inside");
+  await send("dragleave", "src", page.labelOf("package.json"));
+  expect(markOn("src"), "on another row").toBeNull();
+});
+
+test.each([
+  { says: "no onDragDrop", tree: {} },
+  { says: "a handle that is not held", tree: { onDragDrop: () => {}, withDragHandle: true } },
+])("with $says a drag of something in a row is not one of its node", async ({ tree }) => {
+  using page = treePage({ tree });
+  const dataTransfer = new DataTransfer();
+  await draggingIn(page, dataTransfer).send("dragstart", "readme.md");
+  expect(dataTransfer.types).toEqual([]);
+  expect(page.get("readme.md").hasAttribute("data-dragging")).toBe(false);
+});
+
+const toldIn = (page: ReturnType<typeof treePage>) =>
+  page.host.querySelector('[aria-live="assertive"]')?.textContent;
+
+test("a move by the keyboard names a node by its aria-label, or by its row without the nodes in it", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  await page.click("src");
+  page.get("readme.md").setAttribute("aria-label", "Read me");
+  page.get("src").focus();
+  await page.press("ArrowDown", { ctrlKey: true });
+  expect(toldIn(page)).toContain("Picked up src.");
+  expect(toldIn(page)).toContain("src before Read me");
+});
+
+test("each step of a move by the keyboard is told and scrolled to, and a key that leads nowhere leaves the last one told", async () => {
+  const data = Array.from({ length: 30 }, (_, index) => ({
+    value: `n${index}`,
+    label: ` node ${index} `,
+  }));
+  using page = treePage({
+    tree: { data, onDragDrop: () => {}, style: { "max-height": "90px", overflow: "auto" } },
+  });
+  expect(toldIn(page)).toBe("");
+  page.get("n0").focus();
+  await page.press("ArrowLeft", { ctrlKey: true });
+  expect(toldIn(page), "picked up, with no place to the left").toBe(
+    "Picked up node 0. Use arrow keys to move, Enter to drop, Escape to cancel.",
+  );
+  await page.press("End");
+  expect(toldIn(page)).toBe("node 0 after node 29");
+  const [row, root] = [page.labelOf("n29"), page.root()].map((each) =>
+    each.getBoundingClientRect(),
+  );
+  expect(row.bottom).toBeLessThanOrEqual(root.bottom + 1);
+  await page.press("Home");
+  const first = page.labelOf("n1").getBoundingClientRect();
+  expect(Math.abs(first.top - page.root().getBoundingClientRect().top)).toBeLessThan(1);
+  const last = toldIn(page);
+  await page.press("Home");
+  expect(toldIn(page)).toBe(last);
+  const { scrollTop } = page.root();
+  await page.press("ArrowDown");
+  expect(page.root().scrollTop, "a place in view").toBe(scrollTop);
+  await page.press("End");
+  await page.press("Enter");
+  expect(toldIn(page)).toBe("Dropped node 0 after node 29");
+  await page.press("ArrowDown", { ctrlKey: true });
+  expect(toldIn(page)).toContain("Escape to cancel. node 0 before node 2");
+});
+
+test("only Control or Command with an arrow key picks a node up, and a move takes every key but Tab", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  const isMoved = (value: string) => page.labelOf(value).hasAttribute("data-dragging");
+  page.get("src").focus();
+  await page.press("ArrowDown");
+  expect(page.focused(), "with no other key").toBe("package.json");
+  for (const other of [{ altKey: true }, { shiftKey: true }]) {
+    await page.press("ArrowDown", { ctrlKey: true, ...other });
+    expect(isMoved("package.json")).toBe(false);
+  }
+  page.get("package.json").focus();
+  const picked = await page.press("ArrowUp", { metaKey: true });
+  expect(picked.defaultPrevented).toBe(true);
+  expect(isMoved("package.json")).toBe(true);
+  expect((await page.press("ArrowDown")).defaultPrevented).toBe(true);
+  expect((await page.press("Tab")).defaultPrevented).toBe(false);
+});
+
+test("keys pressed in a field of a row move no node", async () => {
+  const renderNode: Library.RenderTreeNode = (row) => (
+    <div {...row.elementProps}>
+      <input aria-label={row.node.value} />
+    </div>
+  );
+  using page = treePage({ tree: { onDragDrop: () => {}, renderNode } });
+  page.labelOf("readme.md").querySelector("input")?.focus();
+  const event = await page.press("ArrowUp", { ctrlKey: true });
+  expect(event.defaultPrevented).toBe(false);
+  expect(page.get("readme.md").hasAttribute("data-dragging")).toBe(false);
+});
+
+test("a move by the keyboard goes on when the focus comes back from a node inside the moved one", async () => {
+  using page = treePage({ tree: { onDragDrop: () => {} } });
+  await page.click("src");
+  page.get("src").focus();
+  await page.press("ArrowDown", { ctrlKey: true });
+  page.get("src/components").focus();
+  page.get("src").focus();
+  await page.settled();
+  expect(page.labelOf("src").hasAttribute("data-dragging")).toBe(true);
+});
+
+test("scrollTo a node that the data does not hold yet opens the nodes above it once it comes", async () => {
+  using page = treePage();
+  page.store.scrollTo("guide");
+  await page.settled();
+  const guide = { value: "guide", label: "guide.md" };
+  await page.setProps({ data: [...files, { value: "docs", label: "docs", children: [guide] }] });
+  expect(page.store.expandedState()["docs"]).toBe(true);
 });

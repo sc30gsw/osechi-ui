@@ -1,6 +1,7 @@
 import { Accordion } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
+import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -35,6 +36,6 @@ export const OpenedByItsControl: Story = {
       "aria-expanded",
       "true",
     );
-    await waitFor(() => expect(canvas.getByText("Returns panel")).toBeVisible());
+    await drawnIn(await canvas.findByText("Returns panel"));
   },
 };

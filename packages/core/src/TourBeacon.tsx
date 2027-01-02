@@ -2,6 +2,7 @@ import { createIntersection } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { sizeOf } from "#/src/create-floating.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -157,6 +158,7 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
     },
   );
   const persistentLayer = createPersistentLayer();
+  const pressedByAgent = agentRef("button", {});
   const { root, part } = createParts("TourBeacon", styles, props, {
     keep: ["target", "ref"],
     fallback: { "aria-label": () => tour.labels().beacon },
@@ -175,7 +177,7 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
       <button
         {...root}
         {...buttonAttributes({ component: "button" }, undefined)}
-        ref={[props.ref, persistentLayer, setButton]}
+        ref={[props.ref, persistentLayer, setButton, pressedByAgent]}
       >
         <span {...pulsing} />
       </button>

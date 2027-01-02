@@ -17,6 +17,7 @@ const {
   StepperStep,
   Timer,
   TimerControl,
+  Tour,
   UnstyledButton,
 } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -62,6 +63,17 @@ test.for([
       <Button component="a" href="#agent" onClick={press}>
         Go
       </Button>
+    ),
+  ],
+  [
+    "a Tour.Beacon",
+    (press: () => void) => (
+      <>
+        <p id="place">Here</p>
+        <Tour.Root active stepsCount={1} withOverlay={false} withinPortal={false}>
+          <Tour.Beacon aria-label="Go" target="#place" onClick={press} />
+        </Tour.Root>
+      </>
     ),
   ],
 ] as const)("an agent presses %s once", async ([, view]) => {

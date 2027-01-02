@@ -2,11 +2,11 @@ import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
 import { tourValues } from "#/src/sections/tour-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, servedInDevelopment, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 
-const base = test.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
+const base = test.extend<{}, {}, typeof config>({});
 const configuredTest = base.extend(showsOnly("../../src/sections/TourSection.tsx"));
 
 configuredTest(

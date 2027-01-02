@@ -552,6 +552,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
+    file: "packages/core/src/marquee-copies.ts",
+    reason:
+      "it reads the length of the content and the room around it when either changes its size, to know how many copies fill it",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
@@ -590,6 +595,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/scroll-area-extents.ts",
     reason:
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
+  },
+  {
+    file: "packages/core/src/content-height.ts",
+    reason:
+      "it reads the height of its content once, as the content is added, so that the control is there in the first frame, and hears of each later height from the observer",
   },
   {
     file: "packages/core/src/scroll-aim.ts",

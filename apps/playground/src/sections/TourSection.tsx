@@ -52,8 +52,8 @@ export function TourSection() {
           <Button id="tour-save" onClick={() => setSaves((count) => count + 1)}>
             Save the page
           </Button>
+          <Text data-testid="tour-saves">Saved {saves()} times</Text>
         </Group>
-        <Text data-testid="tour-saves">Saved {saves()} times</Text>
         <Text data-testid="tour-log">
           Last: {last()}
           {hasSeenAll() ? ", seen to the end" : ""}
@@ -105,7 +105,7 @@ export function TourSection() {
           target="#tour-report"
           title="Read the report"
           withBeacon={false}
-          onStepOpen={() => setTimeout(() => setHasReport(true), 400)}
+          onStepOpen={() => setTimeout(() => setHasReport(true), 1500)}
         >
           It comes a moment later.
         </Tour.Step>

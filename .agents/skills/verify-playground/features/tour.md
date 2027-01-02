@@ -4,7 +4,7 @@ A `Tour` shows a visitor a page in steps. Each step has a tooltip beside its tar
 
 ## Sub-features
 
-- `tour`: a tour of three steps over a small board. The first is about a button. The second is about a report that comes 400 milliseconds after its step opens. The third is about the last row of a list that scrolls. `Beacons` turns `mode="beacon"` on, `Use the target` turns `withOverlayInteraction` on, `No overlay` turns `withOverlay` off, `End by a press beside it` turns `closeOnOverlayClick` on, and `Own look` gives a `color`, a `spotlightRadius` and a `maxWidth`. A second tour explains a button inside a `Modal`.
+- `tour`: a tour of three steps over a small board. The first is about a button. The second is about a report that comes 1.5 seconds after its step opens. The third is about the last row of a list that scrolls. `Beacons` turns `mode="beacon"` on, `Use the target` turns `withOverlayInteraction` on, `No overlay` turns `withOverlay` off, `End by a press beside it` turns `closeOnOverlayClick` on, and `Own look` gives a `color`, a `spotlightRadius` and a `maxWidth`. A second tour explains a button inside a `Modal`.
 - `tour-parts`: a `Tour.Root` with each part placed by the app, and buttons that move the tour through `createTour`.
 
 ## How to get to it (user POV)

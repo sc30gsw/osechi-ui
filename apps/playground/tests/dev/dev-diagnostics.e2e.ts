@@ -22,7 +22,6 @@ import {
   diagnosticsInConsole,
   openHydrated,
   openedHydrated,
-  servedInDevelopment,
   test as baseTest,
   unexpectedConsoleProblems,
   unexpectedInConsole,
@@ -36,7 +35,7 @@ import {
 } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
-const configuredTest = baseTest.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
+const configuredTest = baseTest.extend<{}, {}, typeof config>({});
 const lateWarningWait = 2_500;
 const test = configuredTest.extend({
   ...opens(pathOfSections(["ModalSection"])),

@@ -19,6 +19,7 @@ type ColorDrag<Value> = {
   readonly active: () => boolean;
   readonly ref: JSX.HTMLAttributes<HTMLDivElement>["ref"];
   readonly moveByKey: (event: KeyboardEvent, to: Value) => void;
+  readonly moveTo: (to: Value) => void;
 };
 
 export const isShortcut = (event: KeyboardEvent) => event.altKey || event.ctrlKey || event.metaKey;
@@ -47,12 +48,14 @@ export function createColorDrag<Value extends Asked>(
       },
     },
   );
+  const moveTo = (to: Value) => take({ name: "key", to });
   return {
     active,
     ref,
     moveByKey: (event, to) => {
       event.preventDefault();
-      take({ name: "key", to });
+      moveTo(to);
     },
+    moveTo,
   };
 }

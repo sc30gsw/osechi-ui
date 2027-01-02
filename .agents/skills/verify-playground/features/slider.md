@@ -27,6 +27,7 @@ Preconditions:
 - **Settings.** The same file drives "the settings hold it to its marks, fill the other side, and switch it off".
 - **Thin.** The same file drives "the thin look keeps the value, and a drag and a key move its thumb".
 - **Scale.** The same file drives "a scaled value is what the label, assistive technology and the form get".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent for a water temperature of 95, then of 72, which is between two steps. `apps/playground/tests/dev/agent-moves-sliders.e2e.ts` drives "moves a Slider, and is told that a value between two steps did not go in".
 
 ## Gotchas
 

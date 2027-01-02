@@ -30,6 +30,7 @@ type SliderAnswers<Value> = {
 };
 
 export type SliderControl = {
+  readonly isOff: () => boolean;
   readonly ruler: Accessor<SliderRuler>;
   readonly active: Accessor<boolean>;
   readonly hovered: Accessor<boolean>;
@@ -49,7 +50,7 @@ export const flag = (given: boolean | undefined) => (given ? "" : undefined);
 export function createSliderControl<Value extends number | SliderPair>(
   props: SliderRootProps,
   answers: SliderAnswers<Value>,
-): SliderControl {
+): SliderControl & { readonly moveTo: (to: Value) => void } {
   const { dir } = createDirection();
   const ruler = createMemo(() => rulerOf(props));
   const [hovered, setHovered] = createSignal(false);
@@ -108,6 +109,8 @@ export function createSliderControl<Value extends number | SliderPair>(
     if (to !== undefined) take({ name: "key", to });
   };
   return {
+    isOff,
+    moveTo: (to) => take({ name: "key", to }),
     ruler,
     active,
     hovered,

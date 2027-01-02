@@ -5,6 +5,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { CheckIcon } from "#/src/check-icon.tsx";
 import { createColorArea } from "#/src/color-area.ts";
+import { colorForAgent } from "#/src/color-for-agent.ts";
 import { luminance } from "#/src/color-functions.ts";
 import {
   alphaChannel,
@@ -234,6 +235,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
     onChange: picked.change,
     onChangeEnd: (place) => props.onChangeEnd?.(picked.textOf(place)),
   });
+  const tellAgent = colorForAgent(picked, (text) => props.onChangeEnd?.(text));
   const channel = (name: "h" | "a") => ({
     get value() {
       return picked.color()[name];
@@ -275,7 +277,12 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
         <input type="hidden" name={props.name} value={picked.value()} {...props.hiddenInputProps} />
       </Show>
       <Show when={props.withPicker}>
-        <div {...part("saturation")} {...area.attributes} ref={area.ref} onKeyDown={area.onKeyDown}>
+        <div
+          {...part("saturation")}
+          {...area.attributes}
+          ref={[area.ref, tellAgent ?? []]}
+          onKeyDown={area.onKeyDown}
+        >
           <div {...saturationOverlay} />
           <div {...areaThumb} data-dragging={area.active() ? "" : undefined} />
         </div>

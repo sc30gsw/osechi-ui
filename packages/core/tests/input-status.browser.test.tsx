@@ -164,6 +164,8 @@ const fields = {
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   NumberInput: () => createComponent(library.NumberInput, { ...named, error: "Wrong" }),
   PasswordInput: () => createComponent(library.PasswordInput, { ...named, error: "Wrong" }),
+  PhoneInput: () =>
+    createComponent(library.PhoneInput, { ...named, error: "Wrong", leftSection: "+" }),
   PillsInput: () =>
     createComponent(library.PillsInput, {
       error: "Wrong",
@@ -184,6 +186,7 @@ const fields = {
     createComponent(library.QuarterPickerInput, { ...named, error: "Wrong" }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   Select: () => createComponent(library.Select, { ...named, data: ["a"], error: "Wrong" }),
+  TagsInput: () => createComponent(library.TagsInput, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),

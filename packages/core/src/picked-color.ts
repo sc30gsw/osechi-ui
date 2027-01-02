@@ -28,7 +28,7 @@ type PickedColorOptions = {
   readonly onChange: (value: string) => void;
 };
 
-type PickedColor = {
+export type PickedColor = {
   readonly value: Accessor<string>;
   readonly color: Accessor<HsvaColor>;
   readonly setValue: (value: string) => void;

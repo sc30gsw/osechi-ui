@@ -13,6 +13,7 @@ import {
   copyToClipboard,
   createDataGrid,
   createDataGridColumnHelper,
+  createDataGridState,
   DataGrid,
   type DataGridColumnDef,
   type DataGridColumnSizing,
@@ -28,8 +29,9 @@ import {
   formatCsv,
   selectFilterFn,
 } from "@osechi/data-grid";
+import { removeLocalStorageValue } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
-import { createSignal, createStore, For, merge } from "solid-js";
+import { createSignal, createStore, For, merge, Show } from "solid-js";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -1193,6 +1195,49 @@ export const ExportsRows: Story = {
     await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
     await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
     await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
+  },
+};
+
+const rememberedPeople = "storybook-people";
+
+function Remembered(props: Partial<DataGridProps>) {
+  const store = createDataGrid<Person>({
+    data: people,
+    columns: sortableColumns,
+    withRowSelection: true,
+  });
+  createDataGridState({
+    store,
+    stateStorageKey: rememberedPeople,
+    persistedState: ["sorting", "rowSelection"],
+  });
+  return <DataGrid<Person> {...(props as DataGridProps<Person>)} store={store} />;
+}
+
+export const RemembersItsState: Story = {
+  loaders: [() => removeLocalStorageValue({ key: rememberedPeople })],
+  render: (args) => {
+    const [isOpen, setIsOpen] = createSignal(true);
+    return (
+      <Stack gap="sm" align="flex-start">
+        <Button size="xs" onClick={() => setIsOpen((open) => !open)}>
+          {isOpen() ? "Take the grid away" : "Bring the grid back"}
+        </Button>
+        <Show when={isOpen()}>
+          <Remembered {...args} />
+        </Show>
+      </Stack>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Name" }));
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
+    await userEvent.click(canvas.getByRole("button", { name: "Take the grid away" }));
+    await expect(namesIn(canvasElement)).toEqual([]);
+    await userEvent.click(canvas.getByRole("button", { name: "Bring the grid back" }));
+    await waitFor(() => expect(namesIn(canvasElement)[0]).toBe("Elif Kaya"));
+    await expect(canvas.getAllByRole("checkbox", { name: "Select row" })[0]).toBeChecked();
   },
 };
 

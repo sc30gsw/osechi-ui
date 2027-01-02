@@ -181,6 +181,25 @@ const store = createDataGrid({ data: parts, columns, pageSize: 10 });
 - A server that gives neither `rowCount` nor `pageCount` gets arrows. There is a next page while the one on show is full.
 - `selectProps` and `paginationProps` reach the Select and the Pagination. Children take the place of all of it.
 
+## A grid that remembers
+
+`createDataGridState` keeps parts of the state in `localStorage`, and gives them back when the page is opened again.
+
+```tsx
+const store = createDataGrid({ data: people, columns });
+createDataGridState({
+  store,
+  stateStorageKey: "people",
+  persistedState: ["sorting", "columnFilters", "columnSizing", "pagination"],
+});
+```
+
+- Give each grid its own `stateStorageKey`. With another key, for another user, a change that waits is stored under the old one, and what the new one holds comes in. A part that the new one does not hold stays as it is, so make the grid again for a user who must start afresh.
+- A change is stored once none has come for 300 milliseconds, and at once when the grid or the page goes away.
+- State that your app holds comes back through its callback, such as `onSortingChange`.
+- What is stored is JSON, so a `Date` in a filter comes back as a text, and a page size of `Infinity` does not come back. A `BigInt` in a filter cannot be stored at all, and throws.
+- The rows of a page that was kept must be there when the grid is made. When they come later, the grid shows the first page, unless `autoResetPageIndex` is `false`.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.

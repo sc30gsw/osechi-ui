@@ -16,6 +16,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - `data-grid-row-order` moves a row by a drag of its handle and by the keys, and puts it back with Escape.
 - `data-grid-toolbar` searches from a toolbar, and shows a bar for the chosen rows in its place, under the grid or at the bottom of the window.
 - `data-grid-footer` goes to another page and chooses the page size, in a wide grid and in one as wide as a phone.
+- `data-grid-saved-state` keeps the order, the page and the ticked rows over a load of the page.
 - `data-grid-row-keys` moves focus over the rows with the arrow keys, Home and End, presses one with Enter, and keeps one row the tab stop when the one with focus goes.
 
 ## How to get to it (user POV)
@@ -33,6 +34,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - Under `Data grid row order`, drag the handle of a song down, press Escape during another drag, then press Space on a handle, Down and Space.
 - Under `Data grid with a toolbar`, type `person 1` under `Find a person`, empty it, press two boxes and press `Pay the chosen people`. Then choose `Under the grid` and `At the bottom of the window` with a box pressed.
 - Under `Data grid with a footer`, press `2`, choose `25 / page`, then choose `As wide as a phone` and press the arrow to the next page.
+- Under `Data grid saved state`, press `Made`, press the arrow to the next page, tick a row and load the page again. Then press `Forget what was kept` and load it again.
 - Press Tab until a row has focus, press Down, End, Enter and Delete, then Escape.
 
 ## Driving it with the playground's tests
@@ -53,6 +55,7 @@ Preconditions:
 - **Row order.** `apps/playground/tests/data-grid-row-order.e2e.ts` drives "a drag of a handle moves a song, and Escape puts it back" and "the keys move a song, which keeps the focus".
 - **Toolbar.** `apps/playground/tests/data-grid-toolbar.e2e.ts` drives "a search leaves fewer people, and the bar takes the toolbar's place while rows are chosen" and "a floating bar leaves the search on show, and its cross clears the choice".
 - **Footer.** `apps/playground/tests/data-grid-footer.e2e.ts` drives "a page number shows its rows, and another size shows more of them" and "a grid as wide as a phone names the page in place of the numbers".
+- **Saved state.** `apps/playground/tests/data-grid-saved-state.e2e.ts` drives "the order, the page and the ticked row are there after the page is loaded again" and "a grid whose state was forgotten starts as the app made it".
 - **Row keys.** `apps/playground/tests/data-grid-component.e2e.ts` drives "the keys move over the rows, and one row stays the tab stop when the one with focus goes".
 
 ## Gotchas

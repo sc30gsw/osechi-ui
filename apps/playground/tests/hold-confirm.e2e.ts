@@ -227,7 +227,7 @@ describe("HoldConfirm in a freshly hydrated page", () => {
       await expect.poll(read).toEqual(before);
     }
 
-    const loader = main.locator('[data-message="pending"] [data-builtin]');
+    const loader = main.locator(".osechi-HoldConfirm-loader [data-builtin]");
     await hold(page, main);
     await expect.poll(() => statusOf(main)).toBe("pending");
     expect(await loader.getAttribute("data-builtin")).toBe("oval");

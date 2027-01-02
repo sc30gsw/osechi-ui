@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import { createComponent, dynamic, renderToString } from "@solidjs/web";
+import type * as UiSdk from "@osechi/core/ui-sdk";
 import type { Browser } from "playwright";
 import postcss from "postcss";
 import { merge } from "solid-js";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
-import { builtStylesheet, library } from "../../../packages/core/tests/built-library";
+import { builtStylesheet, dist, library } from "../../../packages/core/tests/built-library";
 import {
   expectHalfARow,
   halfColumnMarkup,
@@ -78,7 +79,7 @@ function statementsBeforeBlocks(css: string): string[] {
   return statements;
 }
 
-const { createBehaviour, toggle } = await import("../../../packages/core/dist/ui-sdk.js");
+const { createBehaviour, toggle } = (await import(join(dist, "ui-sdk.js"))) as typeof UiSdk;
 
 function PressedPart(props: { component: "button" | typeof library.Button; name: string }) {
   const behaviour = createBehaviour(toggle, () => ({ defaultPressed: true }));

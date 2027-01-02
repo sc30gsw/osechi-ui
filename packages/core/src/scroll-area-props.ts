@@ -50,6 +50,11 @@ export type ScrollAreaOwnProps = {
   verticalScrollbarPosition?: "left" | "right";
 };
 
+export type ScrollAreaAutosizeOwnProps = ScrollAreaOwnProps & {
+  /** Called with `true` once the content is taller than the area may grow, and with `false` once it fits again. */
+  onOverflowChange?: (overflowing: boolean) => void;
+};
+
 export const scrollAreaKeys = [
   "type",
   "scrollHideDelay",

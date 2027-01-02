@@ -125,7 +125,7 @@ test(
   async () => {
     const fakeVp = `#!/bin/sh
 for arg do printf '%s\\n' "$arg"; done > "$OSECHI_FAKE_VP_ARGS"
-printf '[]' > "$OSECHI_OBSERVED_TESTS"
+: > "$OSECHI_OBSERVED_TESTS"
 `;
     await inTemporaryTree(
       {

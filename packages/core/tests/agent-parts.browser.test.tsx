@@ -11,6 +11,7 @@ const {
   AngleSlider,
   Burger,
   Button,
+  ColorWheel,
   CompareSlider,
   HueSlider,
   ImageCropper,
@@ -565,5 +566,30 @@ test("an agent cannot move an AngleSlider or a CompareSlider that a person canno
   for (const name of ["Off", "Read-only", "In a fieldset", "Kept", "Divider off", "Divider kept"]) {
     expect((await probe.act(name, "setValue", 50)).ok, name).toBe(false);
     expect(probe.seen(name)?.value, name).toBe("20");
+  }
+});
+
+test("an agent turns a ColorWheel in its steps, and not one that a person cannot turn", async () => {
+  const heard: number[] = [];
+  const probe = await mount(() => (
+    <>
+      <ColorWheel
+        aria-label="Paint"
+        step={15}
+        defaultValue={30}
+        onChangeEnd={(to) => heard.push(to)}
+      />
+      <ColorWheel aria-label="Off" defaultValue={30} disabled />
+      <ColorWheel aria-label="Kept" value={30} />
+    </>
+  ));
+  expect(probe.seen("Paint")).toMatchObject({ value: "30", min: 0, max: 345 });
+  expect((await probe.act("Paint", "setValue", 210)).ok).toBe(true);
+  expect(heard).toEqual([210]);
+  const off = await probe.act("Paint", "setValue", 200);
+  expect(JSON.stringify(off)).toContain("The nearest value is 195.");
+  for (const name of ["Off", "Kept"]) {
+    expect((await probe.act(name, "setValue", 45)).ok, name).toBe(false);
+    expect(probe.seen(name)?.value, name).toBe("30");
   }
 });

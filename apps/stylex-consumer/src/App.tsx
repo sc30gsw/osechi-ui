@@ -11,7 +11,6 @@ const styles = stylex.create({
     backgroundColor: "oklch(0.45 0.15 300)",
   },
   star: {
-    color: "black",
     backgroundColor: {
       default: "oklch(0.95 0.02 90)",
       ":is([aria-pressed='true'])": "oklch(0.85 0.17 90)",

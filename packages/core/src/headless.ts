@@ -349,7 +349,7 @@ type SlotGiven<P extends Primitive, Slot extends SlotName<P>, OnElement extends 
 
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
-  /** The attributes, handlers and ref of one part. Handlers in `own` run before the SDK's, and `preventDefault` in one stops the SDK's. A ref in `own` is called once for each element, so make it outside `own`. */
+  /** The attributes, handlers and ref of one part. Handlers in `own` run before the SDK's, and `preventDefault` in one stops the SDK's. */
   slot: <Slot extends SlotName<P>, OnElement extends Element = HTMLElement>(
     slot: Slot,
     ...given: object extends PropsOf<P, Slot>
@@ -450,11 +450,9 @@ export function createBehaviour<P extends Primitive>(
   };
   const elementsTold = new Map<SlotName<P>, WeakSet<Element>>();
   const toldIn = (slot: SlotName<P>) => {
-    const known = elementsTold.get(slot);
-    if (known !== undefined) return known;
-    const told = new WeakSet<Element>();
-    elementsTold.set(slot, told);
-    return told;
+    const heardBy = elementsTold.get(slot) ?? new WeakSet<Element>();
+    elementsTold.set(slot, heardBy);
+    return heardBy;
   };
   const slotOf = (slot: SlotName<P>, { own, ...given }: { own?: () => AnyProps } = {}) =>
     bindTo(own === undefined ? {} : withRefsHeardOnce(merge(own), toldIn(slot)), {

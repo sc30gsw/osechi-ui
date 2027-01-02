@@ -156,44 +156,44 @@ test.for(Object.entries(layers))(
   },
 );
 
-test.for([
-  ["Modal", Modal],
-  ["Drawer", Drawer],
-] as const)(
-  "%s removed by its own onExitTransitionEnd still tells transitionProps.onExited",
-  async ([name, Layer]) => {
-    const ends: string[] = [];
-    const at = (opened: boolean): Item => ({
-      disabled: false,
-      opened,
-      onEnd: () => void ends.push("onExited"),
-    });
-    const [item, setItem] = createSignal<Item | undefined>(at(false));
-    using page = shown(() => (
-      <Show when={item()}>
-        {(held) => (
-          <Layer
-            label={name}
-            opened={held().opened}
-            transitionProps={{ duration: 50, onExited: held().onEnd }}
-            onClose={() => {}}
-            onExitTransitionEnd={() => {
-              ends.push("onExitTransitionEnd");
-              setItem(undefined);
-              flush();
-            }}
-          >
-            <p data-testid="content">Content</p>
-          </Layer>
-        )}
-      </Show>
-    ));
-    setItem(at(true));
-    flush();
-    await expect.poll(() => page.find("content")?.checkVisibility()).toBe(true);
-    setItem(at(false));
-    flush();
-    await expect.poll(() => ends).toEqual(["onExitTransitionEnd", "onExited"]);
-    expect(page.find("content")).toBeNull();
-  },
-);
+async function tellsBothEndsWhenTheFirstRemoves(Layer: typeof Modal | typeof Drawer) {
+  const ends: string[] = [];
+  const at = (opened: boolean): Item => ({
+    disabled: false,
+    opened,
+    onEnd: () => void ends.push("onExited"),
+  });
+  const [item, setItem] = createSignal<Item | undefined>(at(false));
+  using page = shown(() => (
+    <Show when={item()}>
+      {(held) => (
+        <Layer
+          label="Layer"
+          opened={held().opened}
+          transitionProps={{ duration: 50, onExited: held().onEnd }}
+          onClose={() => {}}
+          onExitTransitionEnd={() => {
+            ends.push("onExitTransitionEnd");
+            setItem(undefined);
+            flush();
+          }}
+        >
+          <p data-testid="content">Content</p>
+        </Layer>
+      )}
+    </Show>
+  ));
+  setItem(at(true));
+  flush();
+  await expect.poll(() => page.find("content")?.checkVisibility()).toBe(true);
+  setItem(at(false));
+  flush();
+  await expect.poll(() => ends).toEqual(["onExitTransitionEnd", "onExited"]);
+  expect(page.find("content")).toBeNull();
+}
+
+test("a Modal removed by its own onExitTransitionEnd still tells transitionProps.onExited", () =>
+  tellsBothEndsWhenTheFirstRemoves(Modal));
+
+test("a Drawer removed by its own onExitTransitionEnd still tells transitionProps.onExited", () =>
+  tellsBothEndsWhenTheFirstRemoves(Drawer));

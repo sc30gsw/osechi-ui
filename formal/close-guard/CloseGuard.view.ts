@@ -29,11 +29,10 @@ const steps: Readonly<Record<string, string>> = {
   appOpens: "the app opens it",
 };
 
-export function state({ opened, turn, forgotten, left }: Vars): string {
+export function state({ opened, turn, left }: Vars): string {
   const shown = opened === true ? "Open" : "Closed";
-  const late = stringIn(forgotten, where) === "none" ? "" : ", and an old answer is still to come";
   const gone = left === true ? " and has left the page" : "";
-  return `${shown}. ${waits[stringIn(turn, where)] ?? ""}${gone}${late}`;
+  return `${shown}. ${waits[stringIn(turn, where)] ?? ""}${gone}`;
 }
 
 export function step(action: string, _: Vars, to: Vars): string {

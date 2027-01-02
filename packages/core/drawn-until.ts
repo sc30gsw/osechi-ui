@@ -13,3 +13,15 @@ export async function drawnUntil(holds: () => boolean, what: string): Promise<vo
     await nextFrame();
   }
 }
+
+const passes = (check: () => void): boolean => {
+  try {
+    check();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const soon = (check: () => void): Promise<void> =>
+  drawnUntil(() => passes(check), "the check fails").catch(check);

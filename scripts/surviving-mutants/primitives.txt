@@ -368,3 +368,5 @@ packages/primitives/src/internal-value.ts: staged: () => cell.value, | () => cel
 packages/primitives/src/internal-value.ts: staged: () => untrack(box).value, | () => untrack(box).value => () => undefined
 packages/primitives/src/normalize-radial-value.ts: return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded; | rounded >= 360 => false
 packages/primitives/src/normalize-radial-value.ts: return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded; | rounded >= 360 => rounded > 360
+packages/primitives/src/range.ts: const step = start > end ? -1 : 1; | start > end => start >= end
+packages/primitives/src/range.ts: return Array.from({ length: Math.abs(end - start) + 1 }, (_, index) => start + index * step); | index * step => index / step

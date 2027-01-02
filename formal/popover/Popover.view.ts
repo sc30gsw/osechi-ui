@@ -24,6 +24,7 @@ const steps: Readonly<Record<string, string>> = {
   back: "you use the return gesture of a phone",
   agentOpens: "an agent opens it",
   agentCloses: "an agent closes it",
+  groupMovesOn: "another Popover of its Popover.Group opens",
   appGrants: "the app does what it was asked",
   appChanges: "the app changes opened",
   appDisables: "the app switches disabled",

@@ -5,4 +5,4 @@ import { twoSelectedIn } from "#/spec/data-grid-members.ts";
 
 const library = await builtLibraries<LibraryExports>();
 
-export const twoSelected = createRoot(() => twoSelectedIn(library));
+export const twoSelected = () => createRoot(() => twoSelectedIn(library));

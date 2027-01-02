@@ -313,6 +313,7 @@ const middleOf = (element: Element) => {
 
 export const LongTextWithAction: Story = {
   args: {
+    actionPosition: "auto",
     title: "The payment for your order of green tea from Uji went through",
     children: "You get a letter with the number of the parcel as soon as it leaves our shop.",
   },
@@ -341,6 +342,32 @@ export const ActionOnAPhone: Story = {
     const text = canvas.getByText("We sent nothing.").getBoundingClientRect();
     await expect(action.top).toBeGreaterThanOrEqual(text.bottom);
     await expect(action.left).toBeCloseTo(text.left, 0);
+  },
+};
+
+export const ActionUnderTheText: Story = {
+  args: {
+    w: 420,
+    actionPosition: "bottom",
+    title: "Order cancelled",
+    children: "We sent nothing.",
+  },
+  render: withUndo,
+  play: async ({ canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" }).getBoundingClientRect();
+    const text = canvas.getByText("We sent nothing.").getBoundingClientRect();
+    await expect(action.top).toBeGreaterThanOrEqual(text.bottom);
+  },
+};
+
+export const ActionBesideTheTextOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  args: { actionPosition: "right", title: "Order cancelled", children: "We sent nothing." },
+  render: withUndo,
+  play: async ({ canvas }) => {
+    const action = canvas.getByRole("button", { name: "Undo" }).getBoundingClientRect();
+    const text = canvas.getByText("We sent nothing.").getBoundingClientRect();
+    await expect(action.left).toBeGreaterThanOrEqual(text.right);
   },
 };
 

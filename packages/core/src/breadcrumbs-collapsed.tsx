@@ -15,7 +15,6 @@ import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
-import { defaultsOf, withDefaults } from "#/src/parts.ts";
 import { resolveVariables } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -28,7 +27,7 @@ export type CollapseProps = {
   readonly menuProps?: Omit<MenuProps, "children">;
 };
 
-const buttonDefaults = defaultsOf<IconButtonProps>()({
+const CollapseButton = IconButton.withProps({
   "aria-label": "Show collapsed breadcrumbs",
   size: 24,
   variant: "subtle",
@@ -134,22 +133,18 @@ export function CollapsedPath(props: {
   };
   const pressAnchor = () => (shown() === 0 ? "start" : props.settings.collapseFrom);
   const button = (): IconButtonProps => {
-    const own: IconButtonProps = props.settings.overflowButtonProps ?? {};
-    const given = withDefaults(buttonDefaults, own);
+    const given: IconButtonProps = props.settings.overflowButtonProps ?? {};
     const unstyled = given.unstyled ?? props.settings.unstyled;
-    const isPlain = given.variant === "subtle";
-    const isPill = !unstyled && own.size === undefined;
+    const isPlain = given.variant === undefined || given.variant === "subtle";
+    const isPill = !unstyled && given.size === undefined;
     const border =
       isPlain && !unstyled ? `1px solid ${tokens["--osechi-color-border"]}` : undefined;
     return {
-      "aria-label": given["aria-label"],
       bd: given.bd ?? border,
       ...(isPlain && given.color === undefined && { color: "currentColor" }),
       h: given.h ?? (isPill ? 16 : undefined),
       mih: given.mih ?? (isPill ? 0 : undefined),
-      size: given.size,
       unstyled,
-      variant: given.variant,
     };
   };
   const rest = () => (
@@ -170,9 +165,9 @@ export function CollapsedPath(props: {
             style={{ display: "flex", flex: "none" }}
           >
             <Menu.Target>
-              <IconButton {...props.settings.overflowButtonProps} {...button()}>
+              <CollapseButton {...props.settings.overflowButtonProps} {...button()}>
                 {props.settings.overflowButtonProps?.children ?? <BreadcrumbsDots />}
-              </IconButton>
+              </CollapseButton>
             </Menu.Target>
           </div>
           <Menu.Dropdown>

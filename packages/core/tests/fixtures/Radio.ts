@@ -10,6 +10,7 @@ export const radioFixtures = {
     elementProps: { description: true, error: "flag", label: true },
     props: { label: "Label", description: "Hint", error: "Err" },
     controlPart: "radio",
+    takesAPressBeforeItHydrates: true,
     keptOff: { icon: () => "Dot", labelPosition: "left", withErrorStyles: true, wrapperProps: {} },
   },
   RadioCard: {

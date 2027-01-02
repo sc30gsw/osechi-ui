@@ -28,6 +28,18 @@ test("the sweep finds a button in a Pagination that nothing tells the agent of",
   expect(controlsOutOfReach(agent, elementOf, host)).toEqual(['<button type="button"></button>']);
 });
 
+test.for(components)("an agent sees the button that opens %s once", async ([name]) => {
+  vi.stubGlobal("__UI_SDK_STRICT__", false);
+  const agent = await createAgent();
+  inThePage(() => <AgentFields>{fixtureView(name as ComponentName, {})}</AgentFields>);
+  await atRest();
+  const toldAsButtons = agent
+    .snapshot()
+    .filter(({ component }) => component === "button")
+    .map(({ ref }) => elementOf(ref).getAttribute("data-slot"));
+  expect(toldAsButtons).not.toContain("collapsible-trigger");
+});
+
 test.for(components)(
   "an agent sees every control of %s, or its fixture says why not",
   async ([name, { outOfAnAgentsReach }]) => {

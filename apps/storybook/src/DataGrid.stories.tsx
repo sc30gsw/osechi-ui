@@ -1334,3 +1334,99 @@ export const PinsRows: Story = {
     await expect(pinned.map((row) => row.dataset["rowId"])).toEqual(["3", "5", "9"]);
   },
 };
+
+type Division = Person & { divisions?: readonly Division[] };
+
+const divisions: readonly Division[] = [
+  {
+    id: "asia",
+    name: "Asia",
+    role: "Region",
+    city: "Osaka",
+    balance: 1240,
+    divisions: [
+      { id: "kansai", name: "Kansai", role: "Team", city: "Osaka", balance: 640 },
+      { id: "kanto", name: "Kanto", role: "Team", city: "Tokyo", balance: 600 },
+    ],
+  },
+  { id: "europe", name: "Europe", role: "Region", city: "Leeds", balance: 87 },
+];
+
+function openableGrid(args: Partial<DataGridProps>, options: Partial<DataGridOptions<Person>>) {
+  const Grid = () => {
+    const own = { data: people.slice(0, 3), columns, getRowId: ({ id }: Person) => id };
+    const store = createDataGrid<Person>(merge(own, options));
+    return (
+      <DataGrid<Person>
+        renderExpandedRow={(open) => <p>More about {open.row.original.name}</p>}
+        {...(args as DataGridProps<Person>)}
+        store={store}
+      />
+    );
+  };
+  return <Grid />;
+}
+
+export const RowsThatOpen: Story = {
+  args: { expandOnRowClick: true },
+  render: (args) => openableGrid(args, { withRowExpansion: true }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Aiko Sato" }));
+    await expect(canvas.getByText("More about Aiko Sato")).toBeVisible();
+  },
+};
+
+export const RowsThatOpenByTheirButton: Story = {
+  args: { expandOnRowClick: false },
+  render: (args) => openableGrid(args, { withRowExpansion: true }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Ben Carter" }));
+    await expect(canvas.queryByText("More about Ben Carter")).toBeNull();
+    const [first] = canvas.getAllByRole("button", { name: "Expand row" });
+    if (first) await userEvent.click(first);
+    await expect(canvas.getByText("More about Aiko Sato")).toBeVisible();
+  },
+};
+
+const fillOfTheOpenRow = (canvasElement: HTMLElement) =>
+  styleOf(canvasElement, "tr[data-expanded]").backgroundColor;
+
+export const TintedOpenRows: Story = {
+  args: { withTintedExpandedRows: true },
+  render: (args) => openableGrid(args, { expanded: { "2": true } }),
+  play: async ({ canvasElement }) => {
+    await expect(fillOfTheOpenRow(canvasElement)).not.toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
+export const PlainOpenRows: Story = {
+  args: { withTintedExpandedRows: false },
+  render: (args) => openableGrid(args, { expanded: { "2": true } }),
+  play: async ({ canvasElement }) => {
+    await expect(fillOfTheOpenRow(canvasElement)).toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
+const divisionTree = {
+  data: divisions,
+  getSubRows: (division: Person) => (division as Division).divisions,
+};
+
+export const Tree: Story = {
+  args: { withTreeLines: true },
+  render: (args) => openableGrid(args, divisionTree),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Expand row" }));
+    await expect(canvas.getByText("Kansai")).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-line]")).toHaveLength(2);
+  },
+};
+
+export const TreeWithoutLines: Story = {
+  args: { withTreeLines: false },
+  render: (args) => openableGrid(args, { ...divisionTree, expanded: true }),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText("Kansai")).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-line]")).toHaveLength(0);
+  },
+};

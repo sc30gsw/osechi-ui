@@ -1,5 +1,5 @@
 import { createSignal, For, flush, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { commands, page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenubarController, MenubarProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
@@ -48,6 +48,15 @@ function Names(props: { readonly off?: string; readonly names?: readonly string[
 
 const target = (name: string) =>
   screen.getByRole("menuitem", { name, exact: true }).element() as HTMLElement;
+
+async function typeWithinOneName(keys: string) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await userEvent.keyboard(keys);
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 const openLists = () =>
   [...document.querySelectorAll<HTMLElement>('[role="menu"]:popover-open')].map((list) =>
@@ -197,7 +206,7 @@ test("letters typed one after the other go to the name that starts with all of t
     </Menubar>
   ));
   target("File").focus();
-  await userEvent.keyboard("vie");
+  await typeWithinOneName("vie");
   await focuses("View");
 });
 
@@ -300,7 +309,7 @@ test("Shift in the middle of a name keeps the letters typed before it", async ()
     </Menubar>
   ));
   target("McAdams").focus();
-  await userEvent.keyboard("mc{Shift>}B{/Shift}");
+  await typeWithinOneName("mc{Shift>}B{/Shift}");
   await focuses("McBride");
 });
 

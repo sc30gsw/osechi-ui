@@ -148,3 +148,15 @@ test("on the server, a tab that is a link carries its address and no type", () =
     [],
   ]);
 });
+
+test("the id false of Tabs names no tab, so that two such Tabs share no id", () => {
+  const markup = renderToString(() => (
+    <library.Tabs id={false}>
+      <library.Tabs.List>
+        <library.Tabs.Tab value="one">One</library.Tabs.Tab>
+      </library.Tabs.List>
+    </library.Tabs>
+  ));
+  const ids = elementsOf(markup).flatMap((element) => valuesOf(element, "id"));
+  expect(ids.filter((id) => String(id).startsWith("false"))).toEqual([]);
+});

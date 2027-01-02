@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
-import { formalScratchRoot } from "#/scripts/formal/paths.ts";
+import { formalScratchRoot, treeAsWritten } from "#/scripts/formal/paths.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import type { Vars } from "#/scripts/formal/tla-value.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
@@ -277,7 +277,7 @@ async function graphFrom(spec: string, root: string, starts: readonly Vars[]): P
 export function checkedGraph(
   spec: string,
   {
-    root = repositoryRoot,
+    root = treeAsWritten(repositoryRoot),
     from,
     timeoutMs,
   }: { root?: string; from?: readonly Vars[]; timeoutMs?: number } = {},

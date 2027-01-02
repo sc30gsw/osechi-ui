@@ -86,6 +86,7 @@ type Fixture<Component> = {
   controlOwner?: ComponentName;
   wraps?: string;
   paintsAColor?: true;
+  handlersHeardOffItsRef?: readonly (`on${string}` & keyof PropsOf<Component>)[];
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];

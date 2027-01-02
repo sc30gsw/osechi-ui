@@ -544,7 +544,7 @@ test(
       if (fixture?.standalone) continue;
       const named = dotted(fixture?.carrier ?? carrier);
       expect(() => renderBuilt(name, {}), name).toThrow(
-        new RegExp(`must be rendered inside ${named.replace(".", "\\.")}\\.$`),
+        new RegExp(`^\\S+ must be rendered inside ${named.replace(".", "\\.")}\\.$`),
       );
     }
   },

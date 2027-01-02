@@ -691,7 +691,7 @@ function wrapsALibraryComponent(call: ts.CallExpression): boolean {
 }
 
 function isLibraryComponent(tag: string): boolean {
-  return builtComponents.includes(tag);
+  return builtComponents.includes(tag.replace(".", ""));
 }
 
 function drawsAPart(tag: JsxTag, spread: ts.Node): boolean {

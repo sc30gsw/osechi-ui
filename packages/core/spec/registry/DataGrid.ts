@@ -6,6 +6,7 @@ export const dataGridRows = {
   DataGrid: { function: { written: dataGridSpec }, look: { written: dataGridLook } },
   DataGridToolbar: { coveredBy: "DataGrid" },
   DataGridGlobalFilter: { coveredBy: "DataGrid" },
+  DataGridFooter: { coveredBy: "DataGrid" },
   DataGridRowCount: { coveredBy: "DataGrid" },
   DataGridSelectionBar: { coveredBy: "DataGrid" },
   DataGridClearSelection: { coveredBy: "DataGrid" },

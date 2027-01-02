@@ -49,6 +49,15 @@ test("the server writes the props a function child of Combobox.Target is given",
   });
 });
 
+test("Combobox.HiddenInput keeps valuesDivider off the element", () => {
+  const html = rendered(() => (
+    <Combobox.HiddenInput name="fruit" value={["Lemon", "Yuzu"]} valuesDivider=";" />
+  ));
+  const input = all(html).find(({ tag }) => tag === "input");
+  expect(input).toMatchObject({ type: "hidden", name: "fruit" });
+  expect(input).not.toHaveProperty("valuesDivider");
+});
+
 test("the server writes them on the field of an input component in Combobox.Target", () => {
   const html = rendered(() => (
     <Opened
@@ -116,3 +125,25 @@ test("the server writes an open list in place, with its roles, its group's name 
   });
   expect(written.find((element) => element.class === "mine")).not.toHaveProperty("aria-controls");
 });
+
+const targets = {
+  "Combobox.Target": Combobox.Target,
+  "Combobox.EventsTarget": Combobox.EventsTarget,
+  "Combobox.DropdownTarget": Combobox.DropdownTarget,
+};
+
+test.each(Object.entries(targets))(
+  "%s names itself when it is outside a Combobox and when it is given text",
+  (name, Target) => {
+    expect(() =>
+      renderToString(() => <Target>{() => <button type="button">A</button>}</Target>),
+    ).toThrow(name);
+    expect(() =>
+      renderToString(() => (
+        <Combobox>
+          <Target>{"text" as never}</Target>
+        </Combobox>
+      )),
+    ).toThrow(`${name} takes one element`);
+  },
+);

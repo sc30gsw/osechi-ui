@@ -631,6 +631,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
   },
   {
+    file: "packages/core/src/scroller-clear-area.ts",
+    reason:
+      "it reads at each focus from the keyboard how much of the focused element a control covers, and at each change of the direction which way the scroller reads",
+  },
+  {
     file: "packages/core/src/scroll-area-extents.ts",
     reason:
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
@@ -1060,6 +1065,14 @@ type OtherOutline = {
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
+  {
+    file: "packages/core/src/AngleSlider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
   {
     file: "packages/animated/src/DeviceFrame.tsx",
     property: "outlineStyle",

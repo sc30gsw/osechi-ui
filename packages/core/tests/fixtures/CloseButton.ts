@@ -9,6 +9,7 @@ export const closeButtonFixtures = {
     polymorphic: true,
     elementProps: { children: true, icon: true },
     props: { children: "Close", icon: "X" },
+    keptOff: { iconSize: 12 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

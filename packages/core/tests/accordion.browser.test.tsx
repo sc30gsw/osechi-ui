@@ -1055,3 +1055,54 @@ test("a controlled accordion of one item asks for none when the item it still sh
     expanded: [],
   });
 });
+
+test("a change of a field in a panel is not told to onChange", () => {
+  const heard: unknown[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion defaultValue="shipping" onChange={(value) => heard.push(value)}>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Accordion.Panel>
+            <input type="checkbox" />
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  host.querySelector("input")?.click();
+  flush();
+  expect(heard).toEqual([]);
+  dispose();
+  host.remove();
+});
+
+test("with keepMounted={false} a closing panel keeps its content until it has closed", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion defaultValue="shipping" keepMounted={false} transitionDuration={endsByHand}>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Accordion.Panel>
+            <p style={{ height: "80px" }}>Shipping panel</p>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+  host.querySelector<HTMLButtonElement>("button")?.click();
+  flush();
+  await heldPartway(panel);
+  expect(panel.querySelector("p")?.checkVisibility(), "while it closes").toBe(true);
+  await ended(panel);
+  await expect.poll(() => panel.querySelector("p"), { message: "once closed" }).toBe(null);
+  dispose();
+  host.remove();
+});

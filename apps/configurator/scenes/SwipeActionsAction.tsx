@@ -9,7 +9,7 @@ export function Demo(props: SwipeActionsActionProps) {
       <SwipeActions.Row value="ann">
         <SwipeActions.Content p="md">A message from Ann</SwipeActions.Content>
         <SwipeActions.Actions side="end">
-          <SwipeActions.Action {...props} />
+          <SwipeActions.Action {...props}>Delete</SwipeActions.Action>
         </SwipeActions.Actions>
       </SwipeActions.Row>
     </SwipeActions>

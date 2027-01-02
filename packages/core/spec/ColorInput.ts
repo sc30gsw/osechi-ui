@@ -724,6 +724,19 @@ const eyeDropperEntries: readonly Entry[] = [
     assert: (find) => expect(widthOf(find("eyeDropperButton"))).toBe("33px"),
   }),
   droppered({
+    id: "ColorInput.eye-dropper.button-size",
+    says: "a size in eyeDropperButtonProps below the field's own sets both sides of the button",
+    about: "prop eyeDropperButtonProps",
+    props: { size: "xl", eyeDropperButtonProps: { size: 28 } },
+    assert: (find) => {
+      const button = find("eyeDropperButton");
+      expect(button && [computed(button, "width"), computed(button, "height")]).toEqual([
+        "28px",
+        "28px",
+      ]);
+    },
+  }),
+  droppered({
     id: "ColorInput.variable.eye-dropper-icon-size",
     says: "--ci-eye-dropper-icon-size sets the size of the icon of the eye dropper",
     about: "variable --ci-eye-dropper-icon-size",

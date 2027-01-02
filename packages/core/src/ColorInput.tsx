@@ -57,7 +57,7 @@ const styles = stylex.create({
   },
   dropdown: { paddingBlock: "0.5rem", paddingInline: "0.5rem" },
   colorPreview: { aspectRatio: "1", flex: "0 0 var(--ci-preview-size)" },
-  eyeDropperButton: { flex: "0 0 var(--ci-button-size)" },
+  eyeDropperButton: { flex: "0 0 var(--ai-size, var(--ci-button-size))" },
   eyeDropperIcon: {
     height: "var(--ci-eye-dropper-icon-size)",
     width: "var(--ci-eye-dropper-icon-size)",

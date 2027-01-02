@@ -7,7 +7,7 @@ import {
 } from "@osechi/configurator";
 import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-events";
 import { addons } from "storybook/preview-api";
-import { expect, within } from "storybook/test";
+import { expect, type within } from "storybook/test";
 import { exportNameOf, packageNameOf, sceneOf, specOf } from "virtual:story-controls";
 import type { JSX } from "@solidjs/web";
 import { type BlankArgsParameters, takesBlankArgs } from "#/required-args.ts";
@@ -35,7 +35,6 @@ type ConfiguratorStory<Args> = {
   readonly parameters: BlankArgsParameters & {
     readonly docs: { readonly canvas: object; readonly story: object };
   };
-  readonly play: (context: { readonly canvasElement: HTMLElement }) => Promise<void>;
 };
 
 const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
@@ -52,9 +51,6 @@ export function configuratorOf<const Args extends object = Record<never, never>>
       ...takesBlankArgs,
       docs: { canvas: canvasWithoutItsSource, story: drawnInThePage },
     },
-    play: async ({ canvasElement }) => {
-      await expect(within(canvasElement).getByText("0 changed")).toBeInTheDocument();
-    },
     render: (args, context) => (
       <Configurator
         input={input}
@@ -69,4 +65,11 @@ export function configuratorOf<const Args extends object = Record<never, never>>
       />
     ),
   };
+}
+
+type Drawn = { readonly canvas: ReturnType<typeof within> };
+
+export async function opensUnchanged({ canvas }: Drawn): Promise<void> {
+  await expect(canvas.getByText("0 changed")).toBeInTheDocument();
+  await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
 }

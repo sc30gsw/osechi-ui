@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
-import { configuratorOf } from "#/configurator-story.tsx";
+import { configuratorOf, opensUnchanged } from "#/configurator-story.tsx";
 
 const html = () => document.documentElement;
 const inside = "Inside the provider";
@@ -44,7 +44,10 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = configuratorOf(meta, { children: inside });
+export const Configurator: Story = {
+  ...configuratorOf(meta, { children: inside }),
+  play: opensUnchanged,
+};
 
 export const StartsFromItsInitialDirection: Story = {
   args: { initialDirection: "rtl", detectDirection: false },

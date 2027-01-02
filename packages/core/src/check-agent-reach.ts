@@ -45,42 +45,43 @@ const isShown = (control: Element) =>
 
 const opensOnly = new Set(["setOpen", "press"]);
 
+const textOf = ({ textContent }: Element) => textContent.replace(/\s+/g, " ").trim();
+
+function nameOf(control: Element): string {
+  const labels = (control as Partial<HTMLInputElement>).labels ?? [];
+  const texts = [control.getAttribute("aria-label") ?? "", ...[...labels, control].map(textOf)];
+  return texts.find((each) => each !== "") ?? "";
+}
+
 function canUse(seen: Seen, control: Element): boolean {
-  const { ref, component, actions, disabled, buttons = [] } = seen;
-  const element = elementOf(ref);
+  const { component, label, actions } = seen;
+  const element = elementOf(seen.ref);
+  const slot = control.getAttribute("data-slot") ?? "";
   const isPressable = control.matches(pressable);
-  if (
-    element === control ||
-    control.getAttribute("data-slot")?.startsWith(`${component}-`) === true
-  ) {
-    return (
-      isPressable ||
-      control.matches(links) ||
-      disabled === true ||
-      actions.some((action) => !opensOnly.has(action))
-    );
+  const takesAValue = seen.disabled === true || actions.some((action) => !opensOnly.has(action));
+  if (element === control || slot === component || slot.startsWith(`${component}-`)) {
+    return control.matches(links)
+      ? element === control || slot !== `${component}-link`
+      : isPressable || takesAValue;
   }
-  const isInside = element.contains(control);
+  if (isPressable && actions.includes("press")) {
+    return element.contains(control) || control.closest(`[data-slot^="${component}-"]`) !== null;
+  }
   const own = ownControls.get(component);
   return (
-    (isInside && own !== undefined && control.matches(own)) ||
-    (isPressable &&
-      buttons.length > 0 &&
-      (isInside || control.closest(`[data-slot^="${component}-"]`) !== null))
+    element.contains(control) &&
+    ((own !== undefined && control.matches(own)) || (takesAValue && label === nameOf(control)))
   );
 }
 
-const described = (control: Element): string => {
-  const attributes = ["type", "role", "name", "href", "aria-label"].flatMap((name) => {
+function described(control: Element): string {
+  const attributes = ["type", "role", "name", "href"].flatMap((name) => {
     const value = control.getAttribute(name);
     return value === null ? [] : [` ${name}="${value.slice(0, 60)}"`];
   });
-  const labels = (control as Partial<HTMLInputElement>).labels ?? [];
-  const text = [...labels, control]
-    .map(({ textContent }) => textContent.replace(/\s+/g, " ").trim())
-    .find((each) => each !== "");
-  return `<${control.localName}${attributes.join("")}>${text === undefined ? "" : ` "${text.slice(0, 60)}"`}`;
-};
+  const name = nameOf(control);
+  return `<${control.localName}${attributes.join("")}>${name === "" ? "" : ` "${name.slice(0, 60)}"`}`;
+}
 
 /**
  * Throws one error that lists every link, button and field on the page that

@@ -290,6 +290,7 @@ checkAgentReach(agent);
 - Give an element as the second argument to check only what is inside it.
 - Some components of this library are not in reach of an agent yet, and the check lists them too. "How it is built" below names the ones that are, under `AgentFields`.
 - Put `data-agent-hidden` on what no agent should use. The agent does not see it, and the check leaves it out.
+- An agent finds a button by its text. Give two buttons of one dialog different texts: the check does not tell two that are the same.
 - An agent lists 100 components at once. On a longer page the check asks for a smaller part.
 
 ## Load the CSS of the components you use

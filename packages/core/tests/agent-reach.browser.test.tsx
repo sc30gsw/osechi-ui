@@ -7,7 +7,8 @@ import { type ComponentName, components } from "#/tests/fixtures.ts";
 import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
-const { createAgent, createBehaviour, dialog } = await import("#/dist/headless.js");
+const { createAgent, createBehaviour, collapsible, dialog, numberInput, radioGroup, toolbar } =
+  await import("#/dist/ui-sdk.js");
 const { checkAgentReach } = await import("#/dist/testing.js");
 const {
   Accordion,
@@ -28,7 +29,7 @@ afterEach(() => {
 });
 
 test("checkAgentReach lists each control that an agent cannot use, with its label or its text", async () => {
-  const agent = await createAgent();
+  const agent = createAgent();
   const host = inThePage(() => (
     <>
       <AgentFields>
@@ -54,7 +55,7 @@ test("checkAgentReach lists each control that an agent cannot use, with its labe
 });
 
 test("checkAgentReach reads the whole page, or only what is inside the element it is given", async () => {
-  const agent = await createAgent();
+  const agent = createAgent();
   const host = inThePage(() => (
     <>
       <section>Nothing to press</section>
@@ -67,7 +68,7 @@ test("checkAgentReach reads the whole page, or only what is inside the element i
 });
 
 test("checkAgentReach says that a page is too long to judge, and blames no control of it", async () => {
-  const agent = await createAgent();
+  const agent = createAgent();
   const host = inThePage(() => (
     <AgentFields>
       {Array.from({ length: 130 }, (_, index) => (
@@ -101,6 +102,55 @@ function DialogOfAnApp(props: { children: JSX.Element }) {
   );
 }
 
+function CollapsibleOfAnApp() {
+  const behaviour = createBehaviour(collapsible, () => ({}));
+  return (
+    <div {...behaviour.slot("root")}>
+      <button type="button" {...behaviour.slot("trigger")}>
+        More
+      </button>
+      {plainButton()}
+    </div>
+  );
+}
+
+function RadiosOfAnApp() {
+  const behaviour = createBehaviour(radioGroup, () => ({}));
+  return (
+    <div {...behaviour.slot("group")} aria-label="Who">
+      <button type="button" {...behaviour.slot("root", { props: () => ({ value: "ann" }) })}>
+        Ann
+      </button>
+      <button type="button" {...behaviour.slot("root", { props: () => ({ value: "ben" }) })}>
+        Ben
+      </button>
+    </div>
+  );
+}
+
+function ToolbarOfAnApp() {
+  const bar = createBehaviour(toolbar, () => ({}));
+  const size = createBehaviour(numberInput, () => ({ defaultValue: 2 }));
+  return (
+    <div {...bar.slot("root")} aria-label="Format">
+      <span {...size.slot("root")}>
+        <input aria-label="Size" {...bar.slot("input", { own: () => size.slot("control") })} />
+      </span>
+    </div>
+  );
+}
+
+function LinkInAToolbar() {
+  const bar = createBehaviour(toolbar, () => ({}));
+  return (
+    <div {...bar.slot("root")} aria-label="Format">
+      <a href="#plain" {...bar.slot("link")}>
+        Plain
+      </a>
+    </div>
+  );
+}
+
 const press = (ref: string, ...args: string[]) => ({ ref, action: "press", args });
 const fill = { ref: "Plain", action: "setValue", args: ["typed"] };
 const plainButton = () => <button type="button">Plain</button>;
@@ -109,7 +159,7 @@ const plainLink = () => <a href="#plain">Plain</a>;
 type Page = {
   where: string;
   page: () => JSX.Element;
-  step: { ref: string; action: string; args: string[] };
+  step: { ref: string; action: string; args: (string | number)[] };
   canUse: boolean;
 };
 
@@ -195,9 +245,37 @@ test.for<Page>([
           <Accordion.Control>A</Accordion.Control>
           <Accordion.Panel>{plainButton()}</Accordion.Panel>
         </Accordion.Item>
+        <Accordion.Item value="b">
+          <Accordion.Control>B</Accordion.Control>
+          <Accordion.Panel>Other</Accordion.Panel>
+        </Accordion.Item>
       </Accordion>
     ),
     step: press("accordion", "Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain button beside the trigger of a closed collapsible",
+    page: () => <CollapsibleOfAnApp />,
+    step: press("Plain"),
+    canUse: true,
+  },
+  {
+    where: "the radios of a group that the app makes",
+    page: () => <RadiosOfAnApp />,
+    step: { ref: "Who", action: "setValue", args: ["Ann"] },
+    canUse: true,
+  },
+  {
+    where: "a number field that is a part of a toolbar too",
+    page: () => <ToolbarOfAnApp />,
+    step: { ref: "Size", action: "setValue", args: [5] },
+    canUse: true,
+  },
+  {
+    where: "a link of a toolbar",
+    page: () => <LinkInAToolbar />,
+    step: press("Plain"),
     canUse: false,
   },
   {
@@ -242,7 +320,7 @@ test.for<Page>([
 ])(
   "checkAgentReach says of $where what the agent finds when it tries",
   async ({ page, step, canUse }) => {
-    const agent = await createAgent();
+    const agent = createAgent();
     inThePage(() => <AgentFields>{page()}</AgentFields>);
     await atRest();
     const check = expect(() => checkAgentReach(agent));
@@ -253,7 +331,7 @@ test.for<Page>([
 );
 
 test("checkAgentReach finds a button in a Pagination that nothing tells the agent of", async () => {
-  const agent = await createAgent();
+  const agent = createAgent();
   const host = inThePage(() => (
     <AgentFields>
       <Pagination.Root aria-label="Pages" total={9}>
@@ -272,7 +350,7 @@ test.for(components)(
   "an agent sees every control of %s, or its fixture says why not",
   async ([name, { outOfAnAgentsReach }]) => {
     vi.stubGlobal("__UI_SDK_STRICT__", false);
-    const agent = await createAgent();
+    const agent = createAgent();
     inThePage(() => <AgentFields>{fixtureView(name as ComponentName, {})}</AgentFields>);
     await atRest();
     const reach = expect(

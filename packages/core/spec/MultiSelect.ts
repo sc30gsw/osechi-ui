@@ -12,6 +12,7 @@ import {
 } from "#/spec/combobox-reference.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 import { computed } from "#/spec/fixtures.ts";
+import { hiddenOf, pillEntries, removeButtonsOf } from "#/spec/combobox-pills.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import {
   cities,
@@ -107,24 +108,10 @@ const holds = (entry: Omit<Entry, "status">): Entry => ({ ...entry, status: "hol
 
 const { field: multiSelect, opened } = optionField("MultiSelect");
 
-const hiddenOf = ({ container }: Pick<Rendered, "container">) => {
-  const input = container.querySelector<HTMLInputElement>('input[type="hidden"]');
-  if (input === null) throw new Error("The MultiSelect holds no hidden input.");
-  return input;
-};
-
 const ticksOf = (rendered: Pick<Rendered, "all">) =>
   optionsOf(rendered).map((option) => option.querySelector("svg") !== null);
 
 const chevronOf = ({ all }: Pick<Rendered, "all">) => all({ of: "ComboboxChevron", part: "root" });
-
-const removeButtonsOf = ({ all }: Pick<Rendered, "all">) => all({ of: "Pill", part: "remove" });
-
-function pillAt({ all }: Pick<Rendered, "all">, place: number): HTMLElement {
-  const pill = all({ part: "pill" })[place];
-  if (pill === undefined) throw new Error(`There is no pill ${place}.`);
-  return pill;
-}
 
 const valueEntries: readonly Entry[] = [
   holds({
@@ -236,36 +223,6 @@ const valueEntries: readonly Entry[] = [
       await shows(rendered);
       optionAt(rendered, 0).click();
       expect([heard, pillsOf(rendered)]).toEqual([[["most"]], ["Osaka"]]);
-    },
-  }),
-  holds({
-    id: "MultiSelect.value.required",
-    says: "required holds for the field only while no value is chosen",
-    about: "prop required",
-    fixture: multiSelect({ required: true }),
-    assert: async (rendered) => {
-      expect(fieldOf(rendered).required, "with none").toBe(true);
-      rendered.update({ value: ["Tokyo"] });
-      await soon(() => expect(fieldOf(rendered).required, "with one").toBe(false));
-    },
-  }),
-  holds({
-    id: "MultiSelect.value.hidden-input",
-    says: "hiddenInputProps reach the hidden input, whose disabled follows the field's",
-    about: "prop hiddenInputProps",
-    fixture: multiSelect({ hiddenInputProps: { "data-given": "given" }, disabled: true }),
-    assert: (rendered) => {
-      expect(hiddenOf(rendered).dataset["given"], "a prop").toBe("given");
-      expect(hiddenOf(rendered).disabled, "disabled").toBe(true);
-    },
-  }),
-  holds({
-    id: "MultiSelect.value.divider",
-    says: "hiddenInputValuesDivider is the text between the values that a form sends",
-    about: "prop hiddenInputValuesDivider",
-    fixture: multiSelect({ defaultValue: ["Tokyo", "Osaka"], hiddenInputValuesDivider: "|" }),
-    assert: (rendered) => {
-      expect(hiddenOf(rendered).value).toBe("Tokyo|Osaka");
     },
   }),
 ];
@@ -489,7 +446,7 @@ const optionEntries: readonly Entry[] = [
   }),
 ];
 
-const pillEntries: readonly Entry[] = [
+const ownPillEntries: readonly Entry[] = [
   holds({
     id: "MultiSelect.pill.remove",
     says: "each pill has a button named after its label, and none does in a read-only field or for a disabled option",
@@ -504,100 +461,6 @@ const pillEntries: readonly Entry[] = [
       expect(names(), "editable").toEqual(["Remove Tokyo"]);
       rendered.update({ readOnly: true });
       expect(names(), "readOnly").toEqual([]);
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.displayed",
-    says: "at most maxDisplayedValues pills are shown, and one more stands for the rest",
-    about: "prop maxDisplayedValues",
-    fixture: multiSelect({ defaultValue: cities, maxDisplayedValues: 1 }),
-    assert: (rendered) => {
-      expect(pillsOf(rendered), "one").toEqual(["Tokyo", "+2 more"]);
-      rendered.update({ maxDisplayedValues: 3 });
-      expect(pillsOf(rendered), "all").toEqual(cities);
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.rest",
-    says: "maxDisplayedValuesContent is what the pill of the rest shows, or a function given their number",
-    about: "prop maxDisplayedValuesContent",
-    fixture: multiSelect({
-      defaultValue: cities,
-      maxDisplayedValues: 1,
-      maxDisplayedValuesContent: "and others",
-    }),
-    assert: (rendered) => {
-      expect(pillsOf(rendered), "a text").toEqual(["Tokyo", "and others"]);
-      rendered.update({ maxDisplayedValuesContent: (hidden: number) => `${hidden} others` });
-      expect(pillsOf(rendered), "a function").toEqual(["Tokyo", "2 others"]);
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.wrap",
-    says: "the pills go on to the next line, and stay on one with wrapPills={false}",
-    about: "prop wrapPills",
-    fixture: multiSelect({ defaultValue: cities, w: 160 }),
-    assert: (rendered) => {
-      const height = () => rendered.at({ part: "input" }).offsetHeight;
-      const wrapped = height();
-      rendered.update({ wrapPills: false });
-      expect(height()).toBeLessThan(wrapped);
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.rendered",
-    says: "renderPill is given the option, the value, whether the field is disabled and onRemove, and takes the place of the Pill",
-    about: "prop renderPill",
-    fixture: multiSelect({
-      defaultValue: ["Tokyo", "Osaka"],
-      renderPill: (given: {
-        option: { label: string };
-        value: string;
-        disabled: boolean;
-        onRemove: () => void;
-      }) => {
-        const pill = document.createElement("button");
-        pill.type = "button";
-        pill.dataset["given"] = "";
-        pill.textContent = `${given.option.label} ${given.value} ${given.disabled}`;
-        pill.addEventListener("click", given.onRemove);
-        return pill;
-      },
-    }),
-    assert: async (rendered) => {
-      const given = () => [...rendered.root.querySelectorAll<HTMLElement>("[data-given]")];
-      expect(
-        given().map((pill) => pill.textContent),
-        "what it is given",
-      ).toEqual(["Tokyo Tokyo false", "Osaka Osaka false"]);
-      expect(pillsOf(rendered), "no Pill").toEqual([]);
-      given()[0]?.click();
-      await soon(() => expect(given(), "onRemove").toHaveLength(1));
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.reorder",
-    says: "withPillsReorder makes the pills draggable, and Alt with an arrow key moves one",
-    about: "prop withPillsReorder",
-    fixture: multiSelect({ defaultValue: cities }),
-    assert: async (rendered) => {
-      expect(pillAt(rendered, 0).draggable, "without").toBe(false);
-      rendered.update({ withPillsReorder: true });
-      expect(pillAt(rendered, 0).draggable, "with").toBe(true);
-      key(pillAt(rendered, 0), "ArrowRight", { altKey: true });
-      await soon(() => expect(pillsOf(rendered)).toEqual(["Osaka", "Tokyo", "Kyoto"]));
-    },
-  }),
-  holds({
-    id: "MultiSelect.pill.list",
-    says: "the pills and the field are in the list of pills, in the box",
-    about: "part pillsList",
-    fixture: multiSelect({ defaultValue: ["Tokyo"] }),
-    assert: (rendered) => {
-      const list = rendered.at({ part: "pillsList" });
-      expect(rendered.at({ part: "input" }).contains(list), "in the box").toBe(true);
-      expect(list.contains(pillAt(rendered, 0)), "the pill").toBe(true);
-      expect(list.contains(rendered.at({ part: "inputField" })), "the field").toBe(true);
     },
   }),
 ];
@@ -679,23 +542,6 @@ const sectionEntries: readonly Entry[] = [
 
 const partEntries: readonly Entry[] = [
   holds({
-    id: "MultiSelect.parts.pills",
-    says: "classes, styles and attributes reach the list of pills, each pill and the field in it",
-    about: "part inputField",
-    fixture: multiSelect({
-      searchable: true,
-      defaultValue: ["Tokyo"],
-      classes: { pill: "given" },
-      styles: { pillsList: { "row-gap": "9px" } },
-      attributes: { inputField: { "data-given": "given" } },
-    }),
-    assert: (rendered) => {
-      expect(pillAt(rendered, 0).classList.contains("given"), "classes").toBe(true);
-      expect(rendered.at({ part: "pillsList" }).style.rowGap, "styles").toBe("9px");
-      expect(fieldOf(rendered).dataset["given"], "attributes").toBe("given");
-    },
-  }),
-  holds({
     id: "MultiSelect.store.given",
     says: "a store of createMultiSelect keeps the values and the dropdown in place of value and dropdownOpened",
     about: "export createMultiSelect",
@@ -737,7 +583,8 @@ export const multiSelectSpec: FunctionSpec<typeof reference> = {
     ...textEntries,
     ...dropdownEntries,
     ...optionEntries,
-    ...pillEntries,
+    ...ownPillEntries,
+    ...pillEntries("MultiSelect", (area) => `MultiSelect.${area}`),
     ...sectionEntries,
     ...partEntries,
     ...optionFieldEntries("MultiSelect", (area) => `MultiSelect.${area}`),

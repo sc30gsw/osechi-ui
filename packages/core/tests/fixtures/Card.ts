@@ -9,6 +9,7 @@ export const cardFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { orientation: "horizontal" },
     wraps: "Paper",
   },
   CardSection: {
@@ -18,6 +19,7 @@ export const cardFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { inheritPadding: true, withBorder: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

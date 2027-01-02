@@ -345,8 +345,18 @@ test("state that the app holds comes back through its callback", async () => {
   expect(store().table.getRowModel().rows[0]?.original.crew).toBe(4);
 });
 
-test("a tree that was open in every row comes back open", async () => {
+test("an `expanded` of `true`, for every row, comes back", async () => {
   localStorage.setItem(key, JSON.stringify({ expanded: true }));
   const { store } = await opened({ persistedState: ["expanded"] }, { withRowExpansion: true });
   expect(store().expanded).toBe(true);
+});
+
+test("pins stored beside other columns of the grid's own come back behind the ones it has now", async () => {
+  const columnPinning = { start: ["__expand__", "crew"], end: [] };
+  localStorage.setItem(key, JSON.stringify({ columnPinning }));
+  const { store } = await opened(
+    { persistedState: ["columnPinning"] },
+    { withColumnPinning: true },
+  );
+  expect(store().columnPinning.start).toEqual(["__select__", "crew"]);
 });

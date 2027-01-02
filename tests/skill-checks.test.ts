@@ -708,7 +708,7 @@ test(
 {
   for arg do printf '%s\\n' "$arg"; done
 } > "$OSECHI_FAKE_VP_ARGS"
-printf '[]' > "$OSECHI_OBSERVED_TESTS"
+: > "$OSECHI_OBSERVED_TESTS"
 `;
     await inTemporaryTree(
       {
@@ -767,12 +767,14 @@ test(
     const addsFails = observed("a adds", "failed", [
       "AssertionError: expected 1 to be 2\n    at a.test.ts:3:5",
     ]);
-    const report = JSON.stringify([
+    const report = [
       addsFails,
       addsFails,
       observed("a subtracts", "passed", []),
       observed("a divides", "failed", []),
-    ]);
+    ]
+      .map((each) => JSON.stringify(each))
+      .join("\n");
     const standIn = `#!/bin/sh
 if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
 if [ "$1" = test ]; then

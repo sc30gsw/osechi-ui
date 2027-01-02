@@ -387,10 +387,9 @@ export async function defaultExecute(
       { ...env, ...environmentJudging(run), [observedTestsVariable]: reportFile },
       timeoutMs,
     );
-    const tests =
-      end.kind !== "timedOut" && existsSync(reportFile)
-        ? parseObservedTests(readFileSync(reportFile, "utf8"))
-        : [];
+    const tests = existsSync(reportFile)
+      ? parseObservedTests(readFileSync(reportFile, "utf8"))
+      : [];
     return { end, output, tests };
   } finally {
     rmSync(reportDirectory, { recursive: true, force: true });

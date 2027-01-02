@@ -21,7 +21,7 @@ import {
 } from "#/scripts/fails-first.ts";
 import { specSuites } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
-import type { Observed } from "#/scripts/skill-checks.ts";
+import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -111,7 +111,7 @@ const tests = readdirSync(".", { recursive: true })
       });
     });
   });
-writeFileSync(process.env.OSECHI_OBSERVED_TESTS, JSON.stringify(tests));
+writeFileSync(process.env.OSECHI_OBSERVED_TESTS, tests.map((test) => JSON.stringify(test)).join("\\n"));
 const failed = tests.some((test) => test.state === "failed");
 process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
@@ -1256,7 +1256,7 @@ test(
 );
 
 test(
-  "a run that timed out at the commit or on the parent, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
+  "a run that timed out at the commit, or on the parent before a test failed, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -1286,6 +1286,45 @@ test(
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("unjudged");
+    expect(parentFindingOf("a", plan, passed, { ...timedOut, tests: passed.tests }).kind).toBe(
+      "unjudged",
+    );
+  },
+);
+
+test(
+  "a test that failed on the parent before a later test froze the run holds the fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const seen = (name: string, state: ObservedTest["state"]): ObservedTest => ({
+      file: "tests/a.test.ts",
+      name,
+      state,
+      messages: [],
+      ms: 1,
+    });
+    const atCommit: Observed = {
+      end: { kind: "exited", code: 0 },
+      output: "",
+      tests: [seen("fits", "passed"), seen("comes to rest", "passed")],
+    };
+    const frozen = (tests: readonly ObservedTest[]): Observed => ({
+      end: { kind: "timedOut" },
+      output: "",
+      tests,
+    });
+
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("fits", "failed")]))).toEqual({
+      kind: "held",
+      line: "a: tests/a.test.ts > fits passes at the commit and fails on its parent.",
+    });
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("fits", "passed")])).kind).toBe(
+      "unjudged",
+    );
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("older", "failed")])).kind).toBe(
+      "unjudged",
+    );
   },
 );
 

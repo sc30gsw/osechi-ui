@@ -248,6 +248,36 @@ describe("one run of every story (all)", () => {
   },
 );
 
+const freezesAfterAFailure = `import { expect, test } from "vite-plus/test";
+test("is judged", () => expect(1).toBe(2));
+test("freezes", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  for (;;);
+});
+test("never runs", () => undefined);
+`;
+
+test(
+  "a run that a test froze until its time was over still reports the tests that ended before",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": freezesAfterAFailure };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"], timeoutMs: 12_000 },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(observed.end).toEqual({ kind: "timedOut" });
+      expect(observed.tests.map(({ name, state }) => ({ name, state }))).toEqual([
+        { name: "is judged", state: "failed" },
+      ]);
+    });
+  },
+);
+
 test(
   "a Vitest file that fails before its tests run is reported as its collection, which never holds",
   { tags: ["rule:skill-checks-data-runner"] },
@@ -407,11 +437,12 @@ test(
       messages: ["expected 1 to be 2"],
       ms: 3,
     };
-    expect(parseObservedTests("[{truncated")).toEqual([]);
-    expect(parseObservedTests(JSON.stringify({ tests: [entry] }))).toEqual([]);
+    const lines = (...values: readonly unknown[]) =>
+      values.map((value) => JSON.stringify(value)).join("\n");
+    expect(parseObservedTests(lines({ tests: [entry] }, [entry]))).toEqual([]);
     expect(
       parseObservedTests(
-        JSON.stringify([entry, { ...entry, state: "pending" }, { ...entry, messages: [1] }]),
+        `${lines({ ...entry, state: "pending" }, entry, { ...entry, messages: [1] })}\n{"file":"cut`,
       ),
     ).toEqual([entry]);
   },

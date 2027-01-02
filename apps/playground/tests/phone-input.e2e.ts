@@ -1,7 +1,9 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { Locator } from "playwright";
 import {
   noCountryName,
+  officePortal,
   phoneInputSectionId,
   phoneNames,
   phonePortal,
@@ -57,6 +59,43 @@ describe("the phone inputs of the playground", () => {
     await expect.poll(text).toBe("+44 2025 551234");
     await expect.poll(() => phone.evaluate((node) => node === document.activeElement)).toBe(true);
     await caption(browser, component, "英国を選んだ後：番号は残り、国番号が変わった。", picked);
+  });
+
+  test("show the round flag of each country in the list and of the chosen one in the button", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, phoneInputSectionId, component);
+    const page = playwrightPage(hydrated);
+    const country = inSection(page, phoneInputSectionId).getByRole("combobox").nth(1);
+    const options = inSection(page, officePortal).getByRole("option");
+    const flagOf = (part: Locator) =>
+      part
+        .locator("img")
+        .evaluateAll((images) =>
+          images.map((image) =>
+            image instanceof HTMLImageElement && image.naturalWidth > 0 ? image.src : "no flag",
+          ),
+        );
+
+    const unitedStates = await flagOf(country);
+    await country.click();
+    await expect.poll(() => options.count()).toBe(4);
+    const offered = await flagOf(options);
+    expect(offered).not.toContain("no flag");
+    expect(new Set(offered).size).toBe(4);
+    const chosen = { image: "choose-by-flag", parts: [country, options.first()] };
+    await caption(browser, component, "選ぶ前：国の一覧にも丸い国旗が並ぶ。", chosen);
+
+    await options.filter({ hasText: "Canada" }).click();
+    await expect.poll(() => country.getAttribute("aria-label")).toBe("Canada");
+    const canada = await flagOf(country);
+    expect(canada).not.toEqual(unitedStates);
+    expect(offered).toEqual(expect.arrayContaining([...canada, ...unitedStates]));
+    await caption(browser, component, "カナダを選んだ後：ボタンの国旗が変わった。", {
+      image: "choose-by-flag",
+      parts: [country],
+    });
   });
 
   test("take an extension, keep what the app refuses out, and give the app a national number", async ({

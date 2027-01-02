@@ -4,22 +4,26 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
   noCountryName,
+  officePortal,
   phoneInputSectionId,
   phoneNames,
   phonePortal,
   searchName,
 } from "#/src/sections/phone-input-setups.ts";
 
-const inThePortal = (id: string) => ({ portalProps: { id, reuseTargetNode: false } });
+const inThePortal = (id: string) => ({
+  portalProps: { id, class: phonePortal, reuseTargetNode: false },
+});
 
-const flagOf = (country: PhoneInputCountryData | null) =>
-  country === null ? undefined : (
-    <span aria-hidden="true">
-      {String.fromCodePoint(
-        ...[0, 1].map((place) => 0x1f1e6 + country.iso2.charCodeAt(place) - 97),
-      )}
-    </span>
-  );
+const flags = import.meta.glob<string>("../flags/*.svg", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
+
+const flagOf = (country: PhoneInputCountryData | null) => (
+  <img src={flags[`../flags/${country?.iso2 ?? "xx"}.svg`]} alt="" width="20" height="20" />
+);
 
 const localNames: Readonly<Record<string, string>> = { ca: "Kanada", de: "Deutschland", us: "USA" };
 
@@ -58,6 +62,7 @@ export function PhoneInputSection() {
           description={office() === "" ? "An x starts an extension" : `Call ${office()}`}
           defaultCountry="us"
           onlyCountries={["us", "ca", "gb", "de"]}
+          comboboxProps={inThePortal(officePortal)}
           renderFlag={flagOf}
           searchable={false}
           dropdownOpened={officeOpened()}

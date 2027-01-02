@@ -128,6 +128,8 @@ const own = stylex.create({
 
 const styles = withSharedLook(nestedSliderLook, own);
 
+type ColorPickerSize = "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+
 export type ColorPickerProps = ElementProps<
   "div",
   typeof styles,
@@ -152,7 +154,7 @@ export type ColorPickerProps = ElementProps<
     /** Called with the colour in `format` when the user presses a swatch, or with its text when `parseColor` cannot read it. */
     onColorSwatchClick?: (color: string) => void;
     /** The width, and the sizes of the area, the thumbs and the preview, `md` unless given. Any other text only sets `data-size`. */
-    size?: "xs" | "sm" | "md" | "lg" | "xl" | (string & {});
+    size?: ColorPickerSize;
     /** Takes the width of the parent. */
     fullWidth?: boolean;
     /** The radius of the area, the tracks, the preview and the swatches: a key of the `radius` scale, a number of pixels or any CSS length. */

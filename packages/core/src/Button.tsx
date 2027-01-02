@@ -117,24 +117,24 @@ const own = stylex.create({
     gap: tokens["--osechi-spacing-xs"],
     height: "100%",
     justifyContent: "var(--button-justify, center)",
-    overflow: "visible",
-    width: "100%",
-  },
-  label: {
-    alignItems: "center",
-    display: "inline-flex",
-    height: "100%",
     opacity: {
       default: 1,
       "[data-loading]": 0,
     },
-    overflow: "hidden",
+    overflow: "visible",
     transitionDuration: "150ms",
     transitionProperty: {
       default: "opacity",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
+    width: "100%",
+  },
+  label: {
+    alignItems: "center",
+    display: "inline-flex",
+    height: "100%",
+    overflow: "hidden",
     whiteSpace: "nowrap",
   },
   loader: {},
@@ -235,7 +235,7 @@ export function Button(rawProps: ButtonProps) {
           </span>
         )}
       </ButtonLoading>
-      <span {...part("inner")}>
+      <span {...part("inner")} data-loading={focusAttrs().dataLoading ? "" : undefined}>
         <Show when={hasLeftSection()}>
           <span {...part("section")} data-position="left">
             {left()}

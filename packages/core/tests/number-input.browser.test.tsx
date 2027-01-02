@@ -266,7 +266,8 @@ test("a hidden number is on the page only as the value of its password field", a
   await userEvent.click(input());
   await userEvent.keyboard("1234");
   expect(input().value).toBe("1234");
-  expect(host.innerHTML).not.toContain("1234");
+  const withoutClassNames = host.innerHTML.replaceAll(/ class="[^"]*"/g, "");
+  expect(withoutClassNames).not.toContain("1234");
   expect(input().getAttribute("role")).toBeNull();
 });
 

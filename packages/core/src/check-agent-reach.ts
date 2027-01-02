@@ -59,18 +59,21 @@ function canUse(seen: Seen, control: Element): boolean {
   const slot = control.getAttribute("data-slot") ?? "";
   const isPressable = control.matches(pressable);
   const takesAValue = seen.disabled === true || actions.some((action) => !opensOnly.has(action));
-  if (element === control || slot === component || slot.startsWith(`${component}-`)) {
+  const isInside = element.contains(control);
+  const isPart = (slot === component && isInside) || slot.startsWith(`${component}-`);
+  if (element === control || isPart) {
     return control.matches(links)
       ? element === control || slot !== `${component}-link`
       : isPressable || takesAValue;
   }
   if (isPressable && actions.includes("press")) {
-    return element.contains(control) || control.closest(`[data-slot^="${component}-"]`) !== null;
+    return isInside || control.closest(`[data-slot^="${component}-"]`) !== null;
   }
   const own = ownControls.get(component);
   return (
-    element.contains(control) &&
-    ((own !== undefined && control.matches(own)) || (takesAValue && label === nameOf(control)))
+    isInside &&
+    ((own !== undefined && control.matches(own)) ||
+      (slot !== "" && takesAValue && label === nameOf(control)))
   );
 }
 

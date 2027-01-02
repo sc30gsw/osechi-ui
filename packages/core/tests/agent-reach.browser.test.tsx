@@ -7,8 +7,16 @@ import { type ComponentName, components } from "#/tests/fixtures.ts";
 import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
-const { createAgent, createBehaviour, collapsible, dialog, numberInput, radioGroup, toolbar } =
-  await import("#/dist/ui-sdk.js");
+const {
+  button,
+  createAgent,
+  createBehaviour,
+  collapsible,
+  dialog,
+  numberInput,
+  radioGroup,
+  toolbar,
+} = await import("#/dist/ui-sdk.js");
 const { checkAgentReach } = await import("#/dist/testing.js");
 const {
   Accordion,
@@ -151,6 +159,20 @@ function LinkInAToolbar() {
   );
 }
 
+function OneButtonOfAnApp() {
+  const known = createBehaviour(button, () => ({}));
+  return (
+    <div>
+      <button type="button" {...known.slot("root")}>
+        Known
+      </button>
+      <button data-slot="button" type="button">
+        Plain
+      </button>
+    </div>
+  );
+}
+
 const press = (ref: string, ...args: string[]) => ({ ref, action: "press", args });
 const fill = { ref: "Plain", action: "setValue", args: ["typed"] };
 const plainButton = () => <button type="button">Plain</button>;
@@ -252,6 +274,27 @@ test.for<Page>([
       </Accordion>
     ),
     step: press("accordion", "Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain field with the text of the only item of its Accordion",
+    page: () => (
+      <Accordion defaultValue="a">
+        <Accordion.Item value="a">
+          <Accordion.Control>Plain</Accordion.Control>
+          <Accordion.Panel>
+            <textarea aria-label="Plain" />
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    step: fill,
+    canUse: false,
+  },
+  {
+    where: "a plain button that the app names as the SDK names its own",
+    page: () => <OneButtonOfAnApp />,
+    step: press("Plain"),
     canUse: false,
   },
   {

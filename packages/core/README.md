@@ -122,6 +122,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Timer`, with `TimerProps`, carries `Timer.Segment`, `Timer.Separator`, `Timer.Control`, `Timer.parse`
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`
+- `Toolbar`, with `ToolbarProps`, carries `Toolbar.Divider`, `Toolbar.Group`, `Toolbar.Toggle`, `Toolbar.ToggleGroup`, `Toolbar.ToggleItem`
 - `Tooltip`, with `TooltipProps`, carries `Tooltip.Group`, `Tooltip.Floating`
 - `Tree`, with `TreeProps`
 - `Typography`, with `TypographyProps`

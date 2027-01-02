@@ -256,3 +256,29 @@ test("on a touch screen, a control whose text takes three lines keeps its height
   expect(whole).toBeGreaterThan(60);
   expect(await heightIn(40)).toBe(whole);
 });
+
+const { Toolbar } = library;
+
+test.for(
+  (["horizontal", "vertical"] as const).flatMap((orientation) =>
+    (["xs", "sm", "md", "lg", "xl"] as const).map((size) => [orientation, size] as const),
+  ),
+)(
+  "on a touch screen, each toggle of a %s Toolbar of size %s is at least 40 pixels high and wide",
+  async ([orientation, size]) => {
+    const host = mounted(() => (
+      <Toolbar aria-label="Text" orientation={orientation} size={size}>
+        <Toolbar.Toggle>B</Toolbar.Toggle>
+        <Toolbar.ToggleGroup type="single">
+          <Toolbar.ToggleItem value="left">L</Toolbar.ToggleItem>
+          <Toolbar.ToggleItem value="right">R</Toolbar.ToggleItem>
+        </Toolbar.ToggleGroup>
+      </Toolbar>
+    ));
+    const targets = await commands.targetsOnATouchScreen(pageOf(host.innerHTML), "button");
+
+    expect(targets.map(({ isReached }) => isReached)).toEqual([true, true, true]);
+    expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(40);
+    expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(40);
+  },
+);

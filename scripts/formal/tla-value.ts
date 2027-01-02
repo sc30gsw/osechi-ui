@@ -159,6 +159,12 @@ export function numbersIn(value: TlaValue, where: string): number[] {
     : wrong(value, "a set of numbers", where);
 }
 
+export function stringsIn(value: TlaValue, where: string): string[] {
+  return Array.isArray(value)
+    ? value.map((each) => stringIn(each, where))
+    : wrong(value, "a list of strings", where);
+}
+
 export function varsMatch(vars: Vars, expected: Readonly<Record<string, TlaValue>>): boolean {
   return Object.entries(expected).every(([name, value]) => tlaText(vars[name]) === tlaText(value));
 }

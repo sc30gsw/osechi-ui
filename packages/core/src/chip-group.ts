@@ -1,35 +1,28 @@
 import { createUniqueId } from "solid-js";
 import type { ChipValue } from "#/src/chip-types.ts";
 import { createGroupValues } from "#/src/group-values.ts";
+import { type Held, isList, listOf } from "#/src/held-list.ts";
 import { createShownValue } from "#/src/shown-value.ts";
 
 type ChipGroupState = {
   readonly multiple?: boolean;
   readonly name?: string;
-  readonly value?: readonly ChipValue[] | ChipValue | null;
-  readonly defaultValue?: readonly ChipValue[] | ChipValue | null;
+  readonly value?: Held<ChipValue>;
+  readonly defaultValue?: Held<ChipValue>;
   readonly onChange?: (value: ChipValue[] | ChipValue) => void;
 };
 
-type Held = ChipGroupState["value"];
-
-const isSeveral = (held: Held): held is readonly ChipValue[] => Array.isArray(held);
-const oneOf = (held: Held) => (isSeveral(held) ? null : held);
-
-function severalOf(held: Held) {
-  if (held === undefined || isSeveral(held)) return held;
-  return held === null ? [] : [held];
-}
+const oneOf = (held: Held<ChipValue>) => (isList(held) ? null : held);
 
 export function createChipGroup(props: ChipGroupState) {
   const generatedName = createUniqueId();
   const multiple = () => props.multiple === true;
   const several = createGroupValues<ChipValue>({
     get value() {
-      return severalOf(props.value);
+      return listOf(props.value);
     },
     get defaultValue() {
-      return severalOf(props.defaultValue);
+      return listOf(props.defaultValue);
     },
     onChange: (next) => props.onChange?.(next),
   });

@@ -25,6 +25,7 @@ const {
   Slider,
   Switch,
   Tabs,
+  Toolbar,
   Tree,
 } = library;
 const { ExpandingStatus } = await builtLibraries<LibraryExports>();
@@ -52,6 +53,14 @@ const tabs = (orientation: "horizontal" | "vertical") => () => (
     </Tabs.List>
     <For each={names}>{(name) => <Tabs.Panel value={name}>{name}</Tabs.Panel>}</For>
   </Tabs>
+);
+
+const toolbar = (orientation: "horizontal" | "vertical") => () => (
+  <Toolbar aria-label="Pages" orientation={orientation}>
+    <For each={names}>
+      {(name) => <Toolbar.Toggle disabled={name === "two"}>{name}</Toolbar.Toggle>}
+    </For>
+  </Toolbar>
 );
 
 const accordion = (multiple: boolean) => () => (
@@ -316,7 +325,16 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     Tabs: { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("horizontal") },
     "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
-  toolbar: noComponentYet,
+  toolbar: {
+    Toolbar: {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("horizontal"),
+    },
+    "vertical Toolbar": {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("vertical"),
+    },
+  },
   tree: {
     "Tree of files": {
       builtBy: ["packages/core/src/Tree.tsx", "packages/core/src/tree-item.ts"],

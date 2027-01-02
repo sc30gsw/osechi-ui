@@ -1,8 +1,6 @@
 import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { holdsAModifier } from "#/src/modifier-keys.ts";
 
-const outline = "outline-style";
-
 function takesFocus(element: HTMLElement): boolean {
   const before = document.activeElement;
   element.focus({ preventScroll: true });
@@ -12,6 +10,7 @@ function takesFocus(element: HTMLElement): boolean {
 
 function takesFocusForNow(element: HTMLElement): boolean {
   const tabindex = element.getAttribute("tabindex");
+  const outline = element.style.getPropertyValue("outline") === "" ? "outline-style" : "outline";
   const style = element.style.getPropertyValue(outline);
   const priority = element.style.getPropertyPriority(outline);
   const giveBack = () => {
@@ -34,7 +33,7 @@ export function skipTo(id: string, event: MouseEvent): void {
   if (holdsAModifier(event)) return;
   const element = document.getElementById(id);
   if (element === null || !(takesFocus(element) || takesFocusForNow(element))) {
-    const found = element === null ? "no element" : "only a hidden or inert element";
+    const found = element === null ? "no element" : "only an element that cannot take the focus";
     warnInTheBrowserDuringDevelopment(
       () =>
         `SkipLink found ${found} with the id ${shown(id)}, so it leaves the press to the browser. Give target the id of an element that the page shows.`,

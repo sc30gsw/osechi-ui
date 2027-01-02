@@ -156,7 +156,7 @@ export const skipLinkSpec: FunctionSpec<typeof reference> = {
       id: "SkipLink.press.borrowed-tabindex",
       says: "a target that cannot take the focus gets a tabindex of -1 and no outline until the focus leaves it, and then is as it was",
       about: "prop target",
-      fixture: onAPage({ style: { outline: "1px solid red" } }),
+      fixture: onAPage({ style: { "--spec-line": "1px solid red", outline: "var(--spec-line)" } }),
       assert: (rendered) => {
         const { link, content, inside } = partsOf(rendered);
         const before = content.getAttribute("style");

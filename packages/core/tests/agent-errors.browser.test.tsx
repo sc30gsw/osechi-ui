@@ -57,6 +57,17 @@ type ShowsAnError = {
 
 const refused = { label: "Field", error: "Not accepted" } as const;
 
+const secretParts = {
+  PasswordInput: () => (
+    <library.PasswordInput
+      label="Secret"
+      autocomplete="off"
+      defaultVisible
+      error="hunter2 is known"
+    />
+  ),
+};
+
 const refusedFields = {
   Autocomplete: () => <library.Autocomplete {...refused} data={["a"]} />,
   Cascader: () => <library.Cascader {...refused} data={[{ value: "a" }]} />,
@@ -102,7 +113,9 @@ const refusedFields = {
   ),
 } satisfies {
   readonly [
-    Name in keyof LibraryExports as Name extends ShowsAnError ? Name : never
+    Name in keyof LibraryExports as Name extends Exclude<ShowsAnError, keyof typeof secretParts>
+      ? Name
+      : never
   ]: () => JSX.Element;
 };
 
@@ -161,6 +174,7 @@ test("an agent finds a refused field by its label as it finds any other", async 
 });
 
 const secretFields: readonly (readonly [string, () => JSX.Element])[] = [
+  ...Object.entries(secretParts),
   ["a password", () => <TextInput label="Secret" type="password" error="hunter2 is known" />],
   [
     "a password with its own description",
@@ -203,6 +217,16 @@ for (const [name, view] of secretFields) {
     expect(said).not.toContain("hunter2");
   });
 }
+
+test("a mark of a secret that the app gives stays outside AgentFields", () => {
+  const host = draw(() => (
+    <>
+      <library.PasswordInput data-agent-secret="" />
+      <PinInput data-agent-secret="" />
+    </>
+  ));
+  expect(host.querySelectorAll("[data-agent-secret]")).toHaveLength(2);
+});
 
 test("an error that stays while its field becomes a password is no longer read", async () => {
   const [type, setType] = createSignal("text");

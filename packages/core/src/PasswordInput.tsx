@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
+import { secretMark } from "#/src/agent-fields.ts";
 import { GivenSection } from "#/src/given-section.tsx";
 import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { createFlip } from "#/src/flip.ts";
@@ -112,6 +113,7 @@ export function PasswordInput(rawProps: PasswordInputProps) {
     finalValue: false,
     onChange: (next) => props.onVisibilityChange?.(next),
   });
+  const secret = secretMark();
   const flip = createFlip(visible, setVisible);
   const toggle = () => (props.visibilityToggleButtonProps ?? {}) as Partial<ToggleProps>;
   const givenLength = () => (isNamedSize(props.size) ? undefined : props.size);
@@ -134,7 +136,7 @@ export function PasswordInput(rawProps: PasswordInputProps) {
       {...root}
       renderRoot={(control) => {
         const inner = part("innerInput", () => ({ class: control.class, style: control.style }));
-        return <input {...control} {...inner} type={visible() ? "text" : "password"} />;
+        return <input {...control} {...inner} type={visible() ? "text" : "password"} {...secret} />;
       }}
       size={props.size}
       variant={props.variant}

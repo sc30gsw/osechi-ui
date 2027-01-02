@@ -52,6 +52,7 @@ type Fixture<Component> = {
     true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
+  partsShowingEachProp?: number;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   keptOff?: Partial<PropsOf<Component>>;

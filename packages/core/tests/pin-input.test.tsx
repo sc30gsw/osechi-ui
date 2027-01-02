@@ -1,6 +1,6 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { Input, PinInput, type PinInputProps } from "#/dist/index.js";
+import { createPinInput, Input, PinInput, type PinInputProps } from "#/dist/index.js";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 const inputsOf = (view: () => JSX.Element) =>
@@ -75,4 +75,13 @@ test("the types of the hidden input take its attributes and refuse a type and a 
 
   expectTypeOf<{ title: string; "data-given": string }>().toExtend<HiddenInputProps>();
   expectTypeOf<Extract<keyof HiddenInputProps, "type" | `prop:${string}`>>().toBeNever();
+});
+
+test("a copy of a controller is refused with what to give instead", () => {
+  expect(() =>
+    renderToString(() => {
+      const controller = { ...createPinInput() };
+      return <PinInput controller={controller} />;
+    }),
+  ).toThrow("Give PinInput the controller that createPinInput returned, not a copy of it.");
 });

@@ -42,6 +42,16 @@ test("the server ticks a box by checked, defaultChecked or its group's value, an
   ).toEqual([[], ["checked"], ["checked"], [], ["data-indeterminate"], ["checked"], ["disabled"]]);
 });
 
+test.each([false, true])(
+  "the icon of a box with indeterminate={%s} takes no attribute for it",
+  (indeterminate) => {
+    const html = renderToString(() => <Checkbox indeterminate={indeterminate} />);
+    const icons = html.match(/<(svg|path)[^>]*>/g) ?? [];
+    expect(icons).not.toEqual([]);
+    expect(icons.filter((icon) => icon.includes("indeterminate"))).toEqual([]);
+  },
+);
+
 test("Checkbox carries Group, Card and Indicator", () => {
   expect([Checkbox.Group, Checkbox.Card, Checkbox.Indicator]).toEqual([
     CheckboxGroup,

@@ -242,6 +242,11 @@ test("every part has the class that is named for it", () => {
     selectionBarCount: 0,
     selectionBarClose: 0,
     clearSelection: 0,
+    footer: 0,
+    footerStatus: 0,
+    footerPageSize: 0,
+    footerPagination: 0,
+    footerPages: 0,
   });
   setData([]);
   flush();

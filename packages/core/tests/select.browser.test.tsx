@@ -1,4 +1,4 @@
-import type { JSX } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import {
   action,
   createMemo,
@@ -9,7 +9,7 @@ import {
   onSettled,
   Show,
 } from "solid-js";
-import { beforeAll, expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type { SelectStore } from "#/src/index.ts";
@@ -891,4 +891,20 @@ test("with floatingHeight viewport a long list ends inside the view and scrolls"
   const viewport = found(list.closest("[class*=ScrollArea-viewport]"));
   expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
   expect(viewport.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight);
+});
+
+test("typing in a Select inside a shadow root keeps the options that have the text", async () => {
+  const outside = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => outside.remove());
+  const host = outside.attachShadow({ mode: "open" });
+  const dispose = render(() => <Select searchable aria-label="Fruit" data={fruit} />, host);
+  onTestFinished(dispose);
+  flush();
+  const field = found(host.querySelector<HTMLInputElement>('[role="combobox"]'));
+  field.focus();
+  await userEvent.keyboard("an");
+  await atRest();
+  expect(field.value).toBe("an");
+  const options = document.querySelectorAll('[role="listbox"] [role="option"]');
+  expect([...options].map((option) => option.textContent)).toEqual(["Banana"]);
 });

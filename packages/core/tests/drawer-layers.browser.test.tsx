@@ -122,6 +122,7 @@ test.each([
       </Drawer>
     ));
     await atRest();
+    expect(one("[role=dialog] [data-scroll-area]").getAttribute("data-scroll-area")).toBe("");
     one("[role=dialog] [class*=ScrollArea-viewport]").scrollTop = 10_000;
     expect(box("[data-testid=end]").bottom).toBeLessThanOrEqual(box("[role=dialog]").bottom);
   },

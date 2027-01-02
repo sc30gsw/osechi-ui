@@ -128,6 +128,10 @@ async function checkModels(root: string, check: Check): Promise<Seen> {
   return { check, exit: tests.some(({ state }) => state === "failed") ? 1 : 0, tests };
 }
 
+function exitOf(codes: readonly (number | undefined)[]): number | undefined {
+  return codes.includes(undefined) ? undefined : (codes.findLast((code) => code !== 0) ?? 0);
+}
+
 export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
@@ -141,7 +145,7 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
       ...runsOf(check, storyRecords).map((run) => () => defaultExecute(run, root, env)),
     ];
     const seen: Seen["tests"][number][] = [];
-    let exit: number | undefined = 0;
+    const codes: (number | undefined)[] = [];
     for (const [at, step] of steps.entries()) {
       const started = Date.now();
       const { end, output, tests } = await step();
@@ -151,10 +155,8 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         if (state === "failed")
           process.stdout.write(`failed ${file} > ${test}\n${messages.join("\n").slice(0, 1500)}\n`);
       const code = end.kind === "exited" ? end.code : undefined;
-      if (code !== 0) {
-        process.stderr.write(output);
-        if (exit !== undefined) exit = code;
-      }
+      if (code !== 0) process.stderr.write(output);
+      codes.push(code);
       seen.push(
         ...tests.map(({ file, name, messages, state, besideAnError }) => ({
           file,
@@ -164,7 +166,7 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         })),
       );
     }
-    return { check, exit, tests: seen };
+    return { check, exit: exitOf(codes), tests: seen };
   };
 }
 

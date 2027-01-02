@@ -22,7 +22,11 @@ const packageDirectory = "apps/configurator";
 const written: string[] = [];
 let count = 0;
 
+const nameWhatASelectorForEverythingFinds = () =>
+  document.documentElement.setAttribute("aria-label", "The page");
+
 beforeAll(linkLibraryStylesheets);
+beforeAll(nameWhatASelectorForEverythingFinds);
 
 beforeAll(function nameThePageThatAGeneratedSelectorCanMatch() {
   document.documentElement.setAttribute("aria-label", "Round trip");

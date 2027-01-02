@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, givesBackItsEntry, staticOf, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec } from "#/spec/format.ts";
+import { menuChecks } from "#/spec/menu-checks.ts";
 import { menuBehaviour } from "#/spec/menu-behaviour.ts";
 import { menuMembers } from "#/spec/menu-members.ts";
 import {
@@ -20,7 +21,17 @@ import { soon } from "#/spec/popover-reference.ts";
 const { salmon, olive } = testColours;
 const navy = "rgb(0, 0, 128)";
 const { parts } = reference;
-const members = ["Target", "Dropdown", "Item", "Label", "Divider"] as const;
+const members = [
+  "Target",
+  "Dropdown",
+  "Item",
+  "CheckboxItem",
+  "CheckboxGroup",
+  "RadioItem",
+  "RadioGroup",
+  "Label",
+  "Divider",
+] as const;
 
 const holds = (entry: Omit<MenuEntry, "status">): MenuEntry => ({ ...entry, status: "holds" });
 
@@ -373,6 +384,7 @@ export const menuSpec: FunctionSpec<typeof reference> = {
     ...inTheTarget,
     ...inTheDropdown,
     ...inAnItem,
+    ...menuChecks,
     ...menuBehaviour,
     ...menuMembers,
   ],

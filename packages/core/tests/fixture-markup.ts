@@ -44,11 +44,13 @@ export function aroundOf(name: string): Around | undefined {
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??
     carriedComponents[name]?.carrier;
   if (carrier === undefined) return undefined;
-  const { within, carrierProps } = isComponentName(name) ? fixtures[name] : {};
+  const { within, withinProps, carrierProps } = isComponentName(name) ? fixtures[name] : {};
   return {
     carrier,
     props: carrierProps ?? fixturePropsOf(carrier),
-    ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
+    ...(within === undefined
+      ? {}
+      : { within: { name: within, props: withinProps ?? fixturePropsOf(within) } }),
   };
 }
 

@@ -1,13 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, createMemo, latest, Show, untrack } from "solid-js";
-import { buttonAttributes, buttonType, disabledMark } from "#/src/button-behaviour.ts";
-import { callHandler } from "#/src/call-handler.ts";
-import type { ColorOption, OsechiColor } from "#/src/colors.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { isGiven } from "#/src/is-given.ts";
-import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
+import { children, Show } from "solid-js";
+import type { OsechiColor } from "#/src/colors.ts";
 import { useMenu } from "#/src/menu-context.ts";
+import { menuItemLook } from "#/src/menu-item-look.ts";
+import { createMenuItem } from "#/src/menu-item-press.ts";
 import {
   createParts,
   defaultsOf,
@@ -17,99 +14,25 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const enabled = ":not([data-disabled])";
-const mouse = "@media (hover: hover)";
-const finger = "@media (pointer: coarse)";
-const stillness = "@media (prefers-reduced-motion: reduce)";
-const filled = '[data-variant="filled"]';
-const tinted = '[data-variant="subtle"][data-with-color]';
-
-const styles = stylex.create({
-  root: {
-    "--menu-item-color": {
-      default: tokens["--osechi-color-text"],
-      [tinted]: variantColors.color,
-      [`${filled}[data-with-color]`]: "var(--osechic-shade-9)",
-    },
-    "--menu-item-description-color": {
-      default: tokens["--osechi-color-muted"],
-      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
-      [`${enabled}:focus`]: "var(--menu-item-hover-color)",
-      [`${enabled}:active`]: "var(--menu-item-hover-color)",
-    },
-    "--menu-item-hover": {
-      default: tokens["--osechi-color-default"],
-      [tinted]: variantColors.hover,
-      [filled]: variantColors.background,
-    },
-    "--menu-item-hover-color": {
-      default: tokens["--osechi-color-text"],
-      [tinted]: variantColors.color,
-      [filled]: variantColors.color,
-    },
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
-    appearance: "none",
-    backgroundColor: {
-      default: "transparent",
-      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover)" },
-      [`${enabled}:focus`]: "var(--menu-item-hover)",
-      [`${enabled}:active`]: "var(--menu-item-hover)",
-    },
-    borderRadius: tokens["--osechi-radius-2xl"],
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: {
-      default: "var(--menu-item-color)",
-      [`${enabled}:hover`]: { default: null, [mouse]: "var(--menu-item-hover-color)" },
-      [`${enabled}:focus`]: "var(--menu-item-hover-color)",
-      [`${enabled}:active`]: "var(--menu-item-hover-color)",
-    },
-    cursor: { default: tokens["--osechi-cursor-type"], "[data-disabled]": "not-allowed" },
-    display: "flex",
-    font: "inherit",
-    fontSize: tokens["--osechi-font-size-sm"],
-    gap: "0.75rem",
-    lineHeight: 1.43,
-    marginTop: { default: 0, ":not(:first-child)": "0.125rem" },
-    minHeight: { default: "2.25rem", [finger]: "2.5rem" },
-    opacity: { default: null, "[data-disabled]": statuses.disabledOpacity },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    overflowWrap: "break-word",
-    paddingBlock: "0.375rem",
-    paddingInline: "0.625rem",
-    textAlign: "start",
-    textDecoration: "none",
-    touchAction: "manipulation",
-    transform: { default: null, [`${enabled}:active`]: shrinks.to98 },
-    "--osechic-press-x": "50%",
-    "--osechic-press-y": "50%",
-    transitionDuration: "250ms",
-    transitionProperty: { default: "transform", [stillness]: "none" },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
-    userSelect: "none",
-    width: "100%",
-  },
+const own = stylex.create({
+  root: {},
+  indicator: {},
+  label: {},
+  section: {},
   body: { flexGrow: 1, minWidth: 0 },
-  label: { flexGrow: 1, minWidth: 0 },
   description: {
     backgroundColor: "transparent",
     color: "var(--menu-item-description-color)",
     fontSize: tokens["--osechi-font-size-xs"],
     lineHeight: 1.4,
   },
-  section: { alignItems: "center", display: "flex", flexShrink: 0, justifyContent: "center" },
 });
+
+const styles = withSharedLook(menuItemLook, own);
 
 export type MenuItemProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
@@ -141,14 +64,9 @@ export function MenuItem(rawProps: MenuItemProps) {
   const right = children(() => props.rightSection);
   const description = children(() => props.description);
   const label = children(() => props.children);
-  const color = {
-    variants: [],
-    get default() {
-      return menu.variant() === "filled" ? ("filled" as const) : ("subtle" as const);
-    },
-  } satisfies ColorOption;
-  const isOff = () =>
-    disabledMark(props) !== undefined || String(props["aria-disabled"]) === "true";
+  const { firstLoad, onRoot, partsOptions } = createMenuItem(props, menu, {
+    closes: () => menu.closeOnItemClick(),
+  });
   const { root, part } = createParts("MenuItem", styles, props, {
     keep: [
       "children",
@@ -159,30 +77,18 @@ export function MenuItem(rawProps: MenuItemProps) {
       "leftSection",
       "rightSection",
     ],
-    color,
-    mod: () => ({ disabled: disabledMark(props), "with-color": isGiven(props.color) }),
-    fallback: {
-      "aria-disabled": () => (disabledMark(props) === undefined ? undefined : "true"),
-    },
+    ...partsOptions,
     carried: menu.carried({
       root: "item",
       body: "itemBody",
       description: "itemDescription",
+      indicator: "itemIndicator",
       label: "itemLabel",
       section: "itemSection",
     }),
   });
-  const press = createMemo(() => ({ closes: props.closeMenuOnClick ?? menu.closeOnItemClick() }));
-  const pressed = (event: MouseEvent) => {
-    if (untrack(isOff)) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    callHandler(props.onClick, event);
-    if (untrack(() => latest(press).closes)) menu.ask("item-press");
-  };
   const Root = dynamic(() => props.renderRoot ?? props.component);
+  const placeholder = part("indicator");
   const Label = () => (
     <Show when={rendersSomething(label())}>
       <div {...part("label")} data-menu-item-label="">
@@ -191,16 +97,11 @@ export function MenuItem(rawProps: MenuItemProps) {
     </Show>
   );
   return (
-    <Show when={press()}>
-      <Root
-        {...root}
-        {...buttonAttributes(props, buttonType(props), { disabled: props.disabled })}
-        data-menu-item=""
-        role="menuitem"
-        tabindex={menu.itemTabIndex()}
-        onClick={pressed}
-        onMouseDown={keepsTheFocus(() => props.onMouseDown)}
-      >
+    <Show when={firstLoad()}>
+      <Root {...root} {...onRoot()} role="menuitem">
+        <Show when={menu.alignItemsLabels() === "all"}>
+          <div {...placeholder} data-placeholder="" />
+        </Show>
         <Show when={rendersSomething(left())}>
           <div {...part("section")} data-position="left">
             {left()}
@@ -226,6 +127,7 @@ MenuItem.classes = {
   root: stableClass("MenuItem", "root"),
   body: stableClass("MenuItem", "body"),
   description: stableClass("MenuItem", "description"),
+  indicator: stableClass("MenuItem", "indicator"),
   label: stableClass("MenuItem", "label"),
   section: stableClass("MenuItem", "section"),
 };

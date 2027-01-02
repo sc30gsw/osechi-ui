@@ -41,6 +41,32 @@ const writtenBySdk: ReadonlySet<PropertyKey> = new Set([
   "aria-controls",
 ]);
 
+export const targetSlot = (popover: ReturnType<typeof usePopover>) =>
+  ({
+    slot: "trigger",
+    own: { ref: popover.floating.setTarget },
+    hears: isNoTab,
+    bindsInThePage: { leaving: ["type", "id", "role", "tabindex"] },
+  }) as const;
+
+export const targetNaming = (
+  popover: ReturnType<typeof usePopover>,
+  popupType: () => PopoverTargetProps["popupType"],
+) => ({
+  get id() {
+    return popover.targetId();
+  },
+  get "aria-haspopup"() {
+    return popupType();
+  },
+  get "aria-expanded"(): "true" | "false" {
+    return popover.opened() ? "true" : "false";
+  },
+  get "aria-controls"() {
+    return popover.opened() ? popover.dropdownId() : undefined;
+  },
+});
+
 function bindTarget(
   popover: ReturnType<typeof usePopover>,
   given: Omit<PopoverTargetProps, "children" | "popupType">,
@@ -51,36 +77,13 @@ function bindTarget(
       root: given,
       part: () => ({}),
     },
-    {
-      root: {
-        slot: "trigger",
-        own: { ref: popover.floating.setTarget },
-        hears: isNoTab,
-        bindsInThePage: { leaving: ["type", "id", "role", "tabindex"] },
-      },
-    },
+    { root: targetSlot(popover) },
   );
-  const roles = () =>
-    popover.look.withRoles
-      ? {
-          get id() {
-            return popover.targetId();
-          },
-          get "aria-haspopup"() {
-            return popupType();
-          },
-          get "aria-expanded"() {
-            return popover.opened() ? "true" : "false";
-          },
-          get "aria-controls"() {
-            return popover.opened() ? popover.dropdownId() : undefined;
-          },
-        }
-      : {};
+  const naming = targetNaming(popover, popupType);
   return merge(
     given,
     omit(root, (name) => writtenBySdk.has(name)),
-    roles,
+    () => (popover.look.withRoles ? naming : {}),
   ) as unknown as PopoverTargetChildProps;
 }
 

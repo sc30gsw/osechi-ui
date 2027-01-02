@@ -16,6 +16,7 @@ export const hookSections = [
   "createEditable",
   "createHovered",
   "createMatches",
+  "createMenubar",
   "createPinInput",
   "createTimer",
   "createVirtualRows",

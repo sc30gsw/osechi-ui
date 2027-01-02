@@ -71,9 +71,17 @@ const required = (name: string) => ({
 
 const accordionItem = library.AccordionItem as unknown as Untyped;
 
-const itemOf = new Map<unknown, Untyped>([
-  [library.AccordionControl, accordionItem],
-  [library.AccordionPanel, accordionItem],
+const inAnAccordion = [accordionItem, { value: "first" }] as const;
+const inAMenubar = [
+  library.MenubarMenu as unknown as Untyped,
+  { keepMounted: true, withinPortal: false },
+] as const;
+
+const itemOf = new Map<unknown, readonly [item: Untyped, props: Record<string, unknown>]>([
+  [library.AccordionControl, inAnAccordion],
+  [library.AccordionPanel, inAnAccordion],
+  [library.MenubarDropdown, inAMenubar],
+  [library.MenubarTarget, inAMenubar],
 ]);
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
@@ -120,8 +128,8 @@ function mount(
   const created = () =>
     item === undefined
       ? member()
-      : createComponent(item, {
-          value: "first",
+      : createComponent(item[0], {
+          ...item[1],
           get children() {
             return member();
           },
@@ -219,13 +227,16 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followedInItsOwnTest = "TooltipGroup";
+const followedInTheirOwnTest = ["MenubarMenu", "TooltipGroup"] as const;
 const takesOnlyChildren = "PopoverGroup";
-const notFollowedHere: readonly string[] = [followedInItsOwnTest, takesOnlyChildren];
+const notFollowedHere: readonly string[] = [...followedInTheirOwnTest, takesOnlyChildren];
 
 const followed: {
   readonly [
-    Name in Exclude<WithoutParts, typeof followedInItsOwnTest | typeof takesOnlyChildren>
+    Name in Exclude<
+      WithoutParts,
+      (typeof followedInTheirOwnTest)[number] | typeof takesOnlyChildren
+    >
   ]: Followed;
 } = {
   Combobox: {

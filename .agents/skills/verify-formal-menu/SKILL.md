@@ -1,6 +1,6 @@
 ---
 name: verify-formal-menu
-description: Model-checks with tla-ts, on a model in TypeScript that calls the kernels in packages/core/src/menu-states.ts and packages/core/src/delayed-hover-states.ts, whether one Menu is open as its target is pressed, the pointer comes to and leaves its target and its dropdown, an item is pressed, it is dismissed, an agent opens it, a delay ends and the app changes or disables it, for each trigger, with a delay or none, controlled or not, and replays every step of the model's state graph against the built Menu in the browser project. Use when a change edits Menu, Menu.Target, Menu.Item, Menu.Dropdown, packages/core/src/menu-states.ts, packages/core/src/menu.tsx, formal/menu, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with tla-ts, on a model in TypeScript that calls the kernels in packages/core/src/menu-states.ts and packages/core/src/delayed-hover-states.ts, whether one Menu is open as its target is pressed, the pointer comes to and leaves its target and its dropdown, an item is pressed, it is dismissed, an agent opens it, a delay ends and the app changes or disables it, for each trigger, with a delay or none, controlled or not, and replays every step of the model's state graph against the built Menu in the browser project. Use when a change edits Menu, Menu.Target, Menu.Item, Menu.CheckboxItem, Menu.RadioItem, Menu.Dropdown, packages/core/src/menu-states.ts, packages/core/src/menu.tsx, formal/menu, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal menu
@@ -17,7 +17,7 @@ With `trigger` `click` a press on the target opens a closed Menu and closes an o
 | --- | --- |
 | `packages/core/src/menu-states.ts`: `menuAnswer`, `menuAfterDelay` | The pure kernel: what each request does, now or after a delay, and whether a press holds the Menu open. |
 | `packages/core/src/delayed-hover-states.ts`: `askedAfter` | Whether a request waits. |
-| `packages/core/src/menu.tsx`, `packages/core/src/menu-target.tsx`, `packages/core/src/MenuDropdown.tsx`, `packages/core/src/MenuItem.tsx` | The parts that ask the kernel, which the browser replay drives. |
+| `packages/core/src/menu.tsx`, `packages/core/src/menu-target.tsx`, `packages/core/src/MenuDropdown.tsx`, `packages/core/src/MenuItem.tsx`, `packages/core/src/menu-item-press.ts` | The parts that ask the kernel, which the browser replay drives. |
 | `formal/menu` | The model `Menu.tla.ts`, its chart setup and its view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts and the states its `.chart.ts` gives, 445 states. |
 | `packages/core/tests/menu-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 12 starts. |
@@ -45,6 +45,7 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 
 ## What this does not check
 
+- What a press on a checkbox or radio item checks, which `packages/core/tests/menu-checks.browser.test.tsx` holds.
 - An agent's opening on the page: the replay leaves `agentOpens` to the kernel.
 - The focus, the arrow keys and the letters, which `packages/core/tests/menu.browser.test.tsx` holds.
 - What Popover does with a press outside and Escape, which `verify-formal-popover` holds.

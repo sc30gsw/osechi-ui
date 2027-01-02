@@ -318,10 +318,14 @@ function paintsItsColour(component: string, className: string): boolean {
 }
 
 function writtenByItsCarrier(component: string, className: string): boolean {
+  const wrapped = wrappedBy(component);
   const carrier = fixtureOf(component)?.carrier;
   const carried: unknown =
     carrier === undefined ? undefined : Reflect.get(Object(library[carrier]), "classes");
-  return Object.values(Object(carried)).includes(className);
+  return (
+    Object.values(Object(carried)).includes(className) ||
+    (wrapped !== undefined && writtenByItsCarrier(wrapped, className))
+  );
 }
 
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {

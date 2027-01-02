@@ -58,7 +58,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "      returnsFocus ? giveFocusBack : undefined,",
+          replace: "      returnsFocus ? returnFocus : undefined,",
           with: "      undefined,",
         },
       ],

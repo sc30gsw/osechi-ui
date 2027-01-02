@@ -46,6 +46,7 @@ const {
   createAutocomplete,
   createCombobox,
   createImageCropper,
+  createMenubar,
   createMultiSelect,
   createSelect,
   createTagsInput,
@@ -56,6 +57,7 @@ const {
   InputBase,
   MaskInput,
   Menu,
+  Menubar,
   JsonInput,
   NativeSelect,
   createPinInput,
@@ -194,6 +196,44 @@ const menuOf = (act: Case["act"]): Case => ({
     open: shownPopover(),
   }),
 });
+
+const menubarOf = (barOf: (held: Held<number | null>) => Library.MenubarProps): Case => ({
+  view: holding<number | null>(null, (held) => (
+    <Menubar {...barOf(held)}>
+      <Menubar.Menu transitionProps={{ duration: 0 }}>
+        <Menubar.Target data-testid="target">Target</Menubar.Target>
+        <Menubar.Dropdown>
+          <Menu.Item>Item</Menu.Item>
+        </Menubar.Dropdown>
+      </Menubar.Menu>
+    </Menubar>
+  )),
+  act: press,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
+const inAnOpenMenu = (children: () => JSX.Element) => (
+  <Menu defaultOpened transitionProps={{ duration: 0 }} withinPortal={false}>
+    <Menu.Target>
+      <button type="button">Open</button>
+    </Menu.Target>
+    <Menu.Dropdown data-testid="target">{children()}</Menu.Dropdown>
+  </Menu>
+);
+
+const checkedOf: Pick<Case, "act" | "state"> = {
+  act: (target, round) => {
+    const items = target.querySelectorAll<HTMLElement>("[data-menu-item]");
+    return userEvent.click(items[round % items.length]);
+  },
+  state: (target) =>
+    [...target.querySelectorAll("[data-menu-item]")].map((each) =>
+      each.getAttribute("aria-checked"),
+    ),
+};
 
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
@@ -606,6 +646,19 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
     ),
   },
+  Menubar: {
+    "pressed on its target": menubarOf(({ given, changed }) => ({
+      get openIndex() {
+        return given();
+      },
+      onOpenChange: changed,
+    })),
+  },
+  createMenubar: {
+    "pressed on its target": menubarOf(({ given, changed }) => ({
+      controller: createMenubar({ openIndex: given, onOpenChange: changed }),
+    })),
+  },
   NativeSelect: {
     alone: {
       view: holding("a", ({ given, changed }) => (
@@ -718,6 +771,44 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         );
       }),
       ...chosenOf(":checked"),
+    },
+  },
+  MenuCheckboxGroup: {
+    "of two items": {
+      view: holding<readonly string[]>([], ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxGroup value={given()} onChange={changed}>
+            <Menu.CheckboxItem value="a">A</Menu.CheckboxItem>
+            <Menu.CheckboxItem value="b">B</Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuCheckboxItem: {
+    alone: {
+      view: holding(false, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxItem checked={given()} onChange={changed}>
+            A
+          </Menu.CheckboxItem>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuRadioGroup: {
+    "of two items": {
+      view: holding<string | null>(null, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.RadioGroup value={given()} onChange={changed}>
+            <Menu.RadioItem value="a">A</Menu.RadioItem>
+            <Menu.RadioItem value="b">B</Menu.RadioItem>
+          </Menu.RadioGroup>
+        )),
+      ),
+      ...checkedOf,
     },
   },
   RadioGroup: {

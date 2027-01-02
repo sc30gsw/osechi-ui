@@ -20,6 +20,7 @@ const {
   createCombobox,
   HueSlider,
   Menu,
+  Menubar,
   Modal,
   Popover,
   Radio,
@@ -146,6 +147,21 @@ const menu = () => (
       <For each={names}>{(name) => <Menu.Item disabled={name === "two"}>{name}</Menu.Item>}</For>
     </Menu.Dropdown>
   </Menu>
+);
+
+const menubar = () => (
+  <Menubar aria-label="Document">
+    <For each={names}>
+      {(name) => (
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target disabled={name === "two"}>{name}</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Item>{name}</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      )}
+    </For>
+  </Menubar>
 );
 
 const hueSlider = () => {
@@ -278,7 +294,9 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
-  menubar: noComponentYet,
+  menubar: {
+    "Menubar with a disabled menu": { builtBy: ["packages/core/src/Menubar.tsx"], view: menubar },
+  },
   "radio-group": {
     "Radio.Group": {
       builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],

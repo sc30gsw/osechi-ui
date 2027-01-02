@@ -11,14 +11,16 @@ type Drawn = {
   readonly props: Props;
   readonly carrier?: Exported;
   readonly carrierProps?: Props;
-  readonly within?: ComponentName;
+  readonly within?: Exported;
+  readonly withinProps?: Props;
   readonly standalone?: true;
 };
 
 export const library = await builtLibraries<LibraryExports>();
 
 export const fixtureNames = Object.keys(fixtures) as ComponentName[];
-const drawnOf = (name: Exported): Drawn => fixtures[name as ComponentName];
+const drawnOf = (name: Exported): Drawn =>
+  Object.hasOwn(fixtures, name) ? fixtures[name as ComponentName] : { props: {} };
 
 export const builtComponent = (name: Exported): Component<Props> =>
   library[name] as unknown as Component<Props>;
@@ -44,11 +46,11 @@ function around(name: Exported, props: Props, children: () => JSX.Element): JSX.
   });
 }
 
-function within(name: ComponentName, children: () => JSX.Element): JSX.Element {
-  const parent = drawnOf(name).within;
+function within(name: Exported, children: () => JSX.Element): JSX.Element {
+  const { within: parent, withinProps } = drawnOf(name);
   return parent === undefined
     ? children()
-    : within(parent, () => around(parent, drawnOf(parent).props, children));
+    : within(parent, () => around(parent, withinProps ?? drawnOf(parent).props, children));
 }
 
 export function fixtureView(name: ComponentName, given: Props): JSX.Element {

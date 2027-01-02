@@ -525,6 +525,25 @@ test("a Popover with a target too opens beside it after it was open at the point
   await page.isAt(350, 60);
 });
 
+test("a right click opens the Popover at the pointer while its target is scrolled out of view", async () => {
+  using menu = menuOf({
+    beside: () => (
+      <div data-testid="scroller" style={{ height: "60px", overflow: "auto" }}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <div style={{ height: "400px" }} />
+      </div>
+    ),
+  });
+  menu.get("scroller").scrollTop = 300;
+  rightClick(menu.get("area"), [120, 120]);
+  await menu.opens();
+  await menu.isAt(120, 120);
+  await atRest();
+  expect(menu.get("dropdown").checkVisibility({ visibilityProperty: true })).toBe(true);
+});
+
 test("beside a Popover.Target, the target names the dropdown and no two elements share an id", async () => {
   using page = shown(() => (
     <Popover defaultOpened>

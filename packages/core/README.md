@@ -72,10 +72,13 @@ The package exports each component below with its props type, such as `Accordion
 - `Mark`, with `MarkProps`
 - `Marquee`, with `MarqueeProps`
 - `MaskInput`, with `MaskInputProps`
+- `MenuCheckboxItem`, with `MenuCheckboxItemProps`
 - `MenuDivider`, with `MenuDividerProps`
 - `MenuDropdown`, with `MenuDropdownProps`
 - `MenuItem`, with `MenuItemProps`
 - `MenuLabel`, with `MenuLabelProps`
+- `MenuRadioItem`, with `MenuRadioItemProps`
+- `Menubar`, with `MenubarProps`, carries `Menubar.Menu`, `Menubar.Target`, `Menubar.Dropdown`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `MultiSelect`, with `MultiSelectProps`
 - `NativeSelect`, with `NativeSelectProps`

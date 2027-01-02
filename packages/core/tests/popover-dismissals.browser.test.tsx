@@ -120,7 +120,9 @@ test.for<{ name: string; from: Focused; to: Focused; popover?: Partial<PopoverPr
 test("the focus that goes back to a target out of view does not scroll the page", async () => {
   const press = holdingPressesBack();
   using page = basic({ ...atOnce, defaultOpened: true }, { left: 150, top: 3000 });
+  page.get("target").scrollIntoView({ block: "center" });
   await page.opens();
+  await expect.element(page.get("dropdown")).toBeVisible();
   page.get("input").focus({ preventScroll: true });
   window.scrollTo(0, 0);
   await press(document.documentElement);

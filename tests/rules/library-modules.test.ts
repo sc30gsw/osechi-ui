@@ -569,6 +569,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
+    file: "packages/core/src/Menubar.tsx",
+    reason:
+      "it reads at each key which way the bar runs, so that the left and the right arrow go the way they point",
+  },
+  {
     file: "packages/core/src/create-pills-reorder.ts",
     reason:
       "it reads which half of a pill the pointer is over each time a dragged pill moves on it, and the way the text runs at a drag and at an arrow key",
@@ -582,6 +587,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
+  },
+  {
+    file: "packages/core/src/is-out-of-view.ts",
+    reason:
+      "it reads where a target lies as its dropdown opens, before the observer that follows it has told anything",
   },
   {
     file: "packages/core/src/floating-indicator-place.ts",

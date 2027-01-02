@@ -751,3 +751,13 @@ test("among components that are always the same element, a theme's activeClassNa
   });
   expect(changed).toEqual([]);
 });
+
+test("a theme's activeClassName is on a Badge drawn by a component of the app, and not on one drawn as a section", () => {
+  const Own = (props: object) => createComponent(library.Box, Object(props));
+  const carries = (component: unknown) =>
+    under([{ activeClassName: "own-active" }], () =>
+      createComponent(library.Badge, Object({ component, children: "New" })),
+    ).includes("own-active");
+  expect(carries(Own)).toBe(true);
+  expect(carries("section")).toBe(false);
+});

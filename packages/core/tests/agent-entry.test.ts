@@ -14,6 +14,7 @@ function filesReachedFrom(entry: string, reached = new Set<string>()): ReadonlyS
 }
 
 const tellAnAgent = [
+  "tell-agent-of-button.js",
   "tell-agent-of-checks.js",
   "tell-agent-of-choice.js",
   "tell-agent-of-entry.js",

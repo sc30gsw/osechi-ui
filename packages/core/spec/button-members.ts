@@ -986,3 +986,81 @@ export function leafEntriesOf<R extends Reference>({
     },
   ];
 }
+
+type Handed = {
+  readonly beside?: Props;
+  readonly given: unknown;
+  readonly read: (root: HTMLElement) => unknown;
+};
+
+const sectionsOf = (root: HTMLElement) =>
+  [...root.querySelectorAll("[data-position]")].map(({ textContent }) => textContent);
+
+const handedToTheButton = {
+  autoContrast: {
+    beside: { color: "yellow" },
+    given: false,
+    read: (root) => computed(root, "color"),
+  },
+  color: { given: "green", read: (root) => computed(root, "background-color") },
+  fullWidth: { given: true, read: (root) => computed(root, "display") },
+  gradient: {
+    beside: { variant: "gradient" },
+    given: { from: "red", to: "orange" },
+    read: (root) => computed(root, "background-image"),
+  },
+  justify: {
+    given: "space-between",
+    read: (root) => root.firstElementChild && computed(root.firstElementChild, "justify-content"),
+  },
+  leftSection: { given: "left", read: sectionsOf },
+  radius: { given: 0, read: (root) => computed(root, "border-top-left-radius") },
+  rightSection: { given: "right", read: sectionsOf },
+  size: { given: "lg", read: (root) => computed(root, "height") },
+  variant: { given: "light", read: (root) => computed(root, "background-color") },
+} as const satisfies Readonly<Record<string, Handed>>;
+
+type HandedProp = keyof typeof handedToTheButton;
+
+export function handedOnEntriesOf<R extends Reference>({
+  component,
+  member,
+  props = Object.keys(handedToTheButton) as HandedProp[],
+}: {
+  readonly component: string;
+  readonly member: (props: Props) => Fixture;
+  readonly props?: readonly HandedProp[];
+}): FunctionEntry<R>[] {
+  return [
+    ...props.map((prop) => {
+      const { beside = {}, given, read }: Handed = handedToTheButton[prop];
+      return {
+        id: `${component}.${prop}.handed-on`,
+        says: `${prop} changes the button, and without it the button is as before`,
+        about: `prop ${prop}`,
+        fixture: member(beside),
+        assert: async ({ root, update }: Rendered) => {
+          const before = read(root);
+          update({ [prop]: given });
+          await expect.poll(() => read(root)).not.toEqual(before);
+          update({ [prop]: undefined });
+          await expect.poll(() => read(root)).toEqual(before);
+        },
+        status: "holds",
+      };
+    }),
+    {
+      id: `${component}.onClick.not-taken`,
+      says: "onClick is not taken, so a click runs nothing but the action of the button",
+      about: "prop onClick",
+      fixture: member({}),
+      assert: ({ root, update }: Rendered) => {
+        let clicks = 0;
+        update({ onClick: () => (clicks += 1) });
+        root.click();
+        expect(clicks).toBe(0);
+      },
+      status: "holds",
+    },
+  ] as FunctionEntry<R>[];
+}

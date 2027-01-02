@@ -55,6 +55,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 
 - Time. The threshold of a long press, the speed of a drag and the 100 milliseconds a speed lasts are held by the entries of `packages/primitives/spec/createLongPress.ts` and `createDrag.ts`.
 - The `delta`, `direction` and `velocity` of a drag's report, and the position `onPositionChange` gets, which the entries of the specs hold.
+- A `setPosition` before a floating window has its first place, where the model starts, which the browser test of `createFloatingWindow` holds.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and Shift with an arrow key, which the entries of the specs hold.
 - A ref that moves and an element that leaves the page in the middle of a press, but for a floating window whose element another replaces, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.
 - `createHoldRepeatHandlers`, so which input starts and stops a hold on an element, an `interval` that depends on the count or stops the hold, an `onStart` that starts another hold, a callback that throws and an owner that goes, which the entries of `packages/primitives/spec/createHoldRepeat.ts` and `createHoldRepeatHandlers.ts` hold.

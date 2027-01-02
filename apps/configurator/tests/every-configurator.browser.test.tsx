@@ -57,9 +57,11 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
   return [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
     .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
     .flatMap((element) => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      const around = element.parentElement ?? element;
+      const aroundAtRest = outlineOf(around);
       element.focus({ focusVisible: true });
       if (document.activeElement !== element) return [];
-      const around = element.parentElement ?? element;
       const fieldBox = element.closest("[data-field-box]");
       for (const animation of (fieldBox ?? around).getAnimations({ subtree: true })) {
         if (animation instanceof CSSTransition) animation.finish();
@@ -71,13 +73,17 @@ function tabStopsWithoutTheFocusRing(shown: Element): string[] {
           : null;
       return [
         outlineOf(element),
+        ...(aroundAtRest === "solid 2px" ? [] : [outlineOf(around)]),
         outlineOf(around, "::after"),
         ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
         ...(fieldBox === null ? [] : [outlineOf(fieldBox)]),
+        ...(element.matches('[role="slider"]')
+          ? [...element.children].map((thumb) => outlineOf(thumb, "::after"))
+          : []),
       ].includes("solid 2px")
         ? []
         : [
-            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, the part right after an input, the element with data-field-box around the fields, or the row of a treeitem, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            `${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the part around it or that part's ::after, the part right after an input, the element with data-field-box around the fields, the row of a treeitem, or the ::after of the thumb in a slider, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
           ];
     });
 }

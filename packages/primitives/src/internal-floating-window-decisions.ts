@@ -38,7 +38,7 @@ function edgeAsked(
   otherwise: number,
   whereFar: (distance: number) => number,
 ): number {
-  return near ?? (far === undefined ? otherwise : whereFar(far));
+  return near ?? (typeof far === "number" ? whereFar(far) : otherwise);
 }
 
 export function positionAsked(

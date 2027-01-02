@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { atRest } from "#/tests/moments.ts";
 import { library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
@@ -89,12 +89,22 @@ function rightClick(on: HTMLElement, at: readonly [number, number]) {
   return mouse(on, "contextmenu", 2, at);
 }
 
-function finger(on: HTMLElement, type: string, at: readonly [number, number]) {
-  const [clientX, clientY] = at;
+type Point = readonly [number, number];
+
+function finger(on: HTMLElement, type: string, at: Point, heldElsewhere: readonly Point[] = []) {
+  const touchAt = ([clientX, clientY]: Point, identifier: number, target: HTMLElement) => ({
+    clientX,
+    clientY,
+    pageX: clientX,
+    pageY: clientY,
+    identifier,
+    target,
+  });
   const event = new Event(type, { bubbles: true, cancelable: true });
-  const touches = [{ clientX, clientY, pageX: clientX, pageY: clientY, identifier: 1, target: on }];
+  const touches = [touchAt(at, 1, on)];
+  const others = heldElsewhere.map((place, index) => touchAt(place, index + 2, document.body));
   Object.assign(event, {
-    touches: type === "touchend" ? [] : touches,
+    touches: type === "touchend" ? others : [...others, ...touches],
     changedTouches: touches,
     targetTouches: type === "touchend" ? [] : touches,
   });
@@ -321,6 +331,105 @@ test("a finger that rests opens the Popover under it, and its lift is no click",
   expect(finger(area, "touchend", [90, 110]).defaultPrevented).toBe(true);
 });
 
+test("a finger that rests while another one is held elsewhere opens the Popover under itself", async () => {
+  using clock = holdingTheClock();
+  using page = menuOf();
+  finger(page.get("area"), "touchstart", [90, 110], [[300, 400]]);
+  clock.passes(500);
+  await page.opens();
+  await page.isAt(90, 110);
+});
+
+test("a touch that names no finger opens nothing", () => {
+  using clock = holdingTheClock();
+  using page = menuOf();
+  const touch = new Event("touchstart", { bubbles: true, cancelable: true });
+  page.get("area").dispatchEvent(Object.assign(touch, { touches: [], changedTouches: [] }));
+  expect(() => clock.passes(500)).not.toThrow();
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a contextmenu that follows a long press leaves the Popover where the finger is, and a right click after the finger is gone moves it", async () => {
+  using clock = holdingTheClock();
+  using page = menuOf();
+  const area = page.get("area");
+  finger(area, "touchstart", [90, 110]);
+  clock.passes(500);
+  expect(mouse(area, "contextmenu", 0, [140, 150]).defaultPrevented).toBe(true);
+  clock.passes(1);
+  await page.opens();
+  await atRest();
+  await page.isAt(90, 110);
+  finger(area, "touchend", [90, 110]);
+  rightClick(area, [180, 160]);
+  await page.isAt(180, 160);
+});
+
+test("a second contextmenu of one touch leaves the Popover where the first opened it", async () => {
+  using _clock = holdingTheClock();
+  using page = menuOf();
+  const area = page.get("area");
+  finger(area, "touchstart", [90, 110]);
+  mouse(area, "contextmenu", 0, [90, 110]);
+  await page.opens();
+  expect(mouse(area, "contextmenu", 0, [140, 150]).defaultPrevented).toBe(true);
+  await atRest();
+  await page.isAt(90, 110);
+});
+
+test("a right click whose default a handler prevents does not keep the next one from opening the Popover", async () => {
+  let isRefused = true;
+  using page = menuOf({
+    area: {
+      onContextMenu: (event) => {
+        if (isRefused) event.preventDefault();
+      },
+    },
+  });
+  rightClick(page.get("area"), [100, 100]);
+  isRefused = false;
+  rightClick(page.get("area"), [120, 130]);
+  await page.opens();
+  await page.isAt(120, 130);
+});
+
+test("a handler of the document that prevents the default keeps the Popover closed", async () => {
+  using page = menuOf();
+  const refuses = (event: Event) => event.preventDefault();
+  document.addEventListener("contextmenu", refuses);
+  onTestFinished(() => document.removeEventListener("contextmenu", refuses));
+  rightClick(page.get("area"), [100, 100]);
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a handler that sends a contextmenu of its own before it prevents the default keeps the Popover closed", async () => {
+  using page = menuOf({
+    area: {
+      onContextMenu: (event) => {
+        event.stopPropagation();
+        document.body.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
+        event.preventDefault();
+      },
+    },
+  });
+  rightClick(page.get("area"), [100, 100]);
+  await atRest();
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a contextmenu of the area that the page later sends to another element asks for nothing there", async () => {
+  const asked: boolean[] = [];
+  using page = menuOf({ popover: { opened: false, onChange: (next) => void asked.push(next) } });
+  const event = new MouseEvent("contextmenu", { bubbles: true, button: 2 });
+  page.get("area").dispatchEvent(event);
+  await atRest();
+  expect(asked).toEqual([true]);
+  page.get("after").dispatchEvent(event);
+  await atRest();
+  expect(asked).toEqual([true]);
+});
+
 test("a tap and a finger that moves away do not open the Popover", async () => {
   using clock = holdingTheClock();
   using page = menuOf({ menu: { longPressDelay: 60 } });
@@ -416,6 +525,25 @@ test("a Popover with a target too opens beside it after it was open at the point
   await page.isAt(350, 60);
 });
 
+test("a right click opens the Popover at the pointer while its target is scrolled out of view", async () => {
+  using menu = menuOf({
+    beside: () => (
+      <div data-testid="scroller" style={{ height: "60px", overflow: "auto" }}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <div style={{ height: "400px" }} />
+      </div>
+    ),
+  });
+  menu.get("scroller").scrollTop = 300;
+  rightClick(menu.get("area"), [120, 120]);
+  await menu.opens();
+  await menu.isAt(120, 120);
+  await atRest();
+  expect(menu.get("dropdown").checkVisibility({ visibilityProperty: true })).toBe(true);
+});
+
 test("beside a Popover.Target, the target names the dropdown and no two elements share an id", async () => {
   using page = shown(() => (
     <Popover defaultOpened>
@@ -470,6 +598,24 @@ test.each<[string, JSX.HTMLAttributes<HTMLElement>, string | null]>([
   using page = menuOf({ menu });
   await expect.poll(() => page.get("area").getAttribute("aria-haspopup")).toBe("dialog");
   expect(page.get("area").getAttribute("aria-expanded")).toBe(expected);
+});
+
+test("aria-expanded follows a role that changes", async () => {
+  const [role, setRole] = createSignal<"group" | "button">("group");
+  using page = menuOf({
+    menu: {
+      get role() {
+        return role();
+      },
+    },
+  });
+  await expect.poll(() => page.get("area").getAttribute("aria-haspopup")).toBe("dialog");
+  setRole("button");
+  flush();
+  expect(page.get("area").getAttribute("aria-expanded")).toBe("false");
+  setRole("group");
+  flush();
+  expect(page.get("area").hasAttribute("aria-expanded")).toBe(false);
 });
 
 test("a table row has no aria-expanded, and a function child keeps its own id beside a Popover.Target", async () => {
@@ -543,4 +689,62 @@ test("in a Modal, a right press on the area keeps the Popover open and a press o
   if (overlay === null) throw new Error("the Modal has no overlay.");
   await userEvent.click(overlay, { position: { x: 5, y: 5 } });
   await expect.poll(isOpen).toBe(false);
+});
+
+test("an element that stays on the page after its Popover.ContextMenu is gone has its own text selection and its right click back", async () => {
+  const area = document.createElement("div");
+  area.textContent = "Area";
+  area.style.userSelect = "text";
+  const [isShown, setShown] = createSignal(true);
+  using page = shown(() => (
+    <Show when={isShown()}>
+      <Popover>
+        <Popover.ContextMenu>{area}</Popover.ContextMenu>
+        <Popover.Dropdown aria-label="Actions">Actions</Popover.Dropdown>
+      </Popover>
+    </Show>
+  ));
+  expect(area.style.userSelect).toBe("none");
+  expect(rightClick(area, [10, 10]).defaultPrevented).toBe(true);
+  setShown(false);
+  flush();
+  page.host.append(area);
+  expect(area.style.userSelect).toBe("text");
+  expect(rightClick(area, [10, 10]).defaultPrevented).toBe(false);
+});
+
+test("a finger that rests while the menu is disabled for a moment does not open it", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  using page = menuOf({
+    menu: {
+      get disabled() {
+        return disabled();
+      },
+    },
+  });
+  using clock = holdingTheClock();
+  finger(page.get("area"), "touchstart", [100, 100]);
+  for (const next of [true, false]) {
+    setDisabled(next);
+    flush();
+  }
+  clock.passes(1000);
+  expect(page.isOpen()).toBe(false);
+});
+
+test("a button with no role of its own says whether the Popover is open", async () => {
+  using page = shown(() => (
+    <Popover transitionProps={{ duration: 0 }}>
+      <Popover.ContextMenu>
+        <button data-testid="area" type="button">
+          Area
+        </button>
+      </Popover.ContextMenu>
+      <Popover.Dropdown aria-label="Actions">Actions</Popover.Dropdown>
+    </Popover>
+  ));
+  const isExpanded = () => page.get("area").getAttribute("aria-expanded");
+  await expect.poll(isExpanded).toBe("false");
+  rightClick(page.get("area"), [10, 10]);
+  await expect.poll(isExpanded).toBe("true");
 });

@@ -19,6 +19,7 @@ import {
   runWithOwner,
   Show,
   untrack,
+  createRoot,
 } from "solid-js";
 import { describe, test, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
@@ -64,6 +65,7 @@ import {
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
+import { madeValue } from "#/spec/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
@@ -237,7 +239,12 @@ const childFunctions = {
 } satisfies Record<Extract<Children, symbol>, ChildFunction>;
 
 export function resolveProps(props: Props): Props {
-  return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
+  return Object.fromEntries(
+    Object.entries(props).map(([name, value]) => [
+      name,
+      value === linkRoot ? renderLinkRoot : createRoot(() => madeValue(value, builtExports)),
+    ]),
+  );
 }
 
 function exportAt(path: ComponentPath): Component {
@@ -417,7 +424,7 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)/.test(path) ||
+    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)|PickerInput/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }
@@ -573,6 +580,11 @@ async function tabbedTo(target: HTMLElement): Promise<void> {
   }
 }
 
+function readAsPressedInTheMiddle(pressed: HTMLElement): void {
+  pressed.style.removeProperty("--osechic-press-x");
+  pressed.style.removeProperty("--osechic-press-y");
+}
+
 export async function enter(scope: Scope, state: State, target: HTMLElement): Promise<void> {
   if (state === "rest") {
     blurred();
@@ -591,6 +603,9 @@ export async function enter(scope: Scope, state: State, target: HTMLElement): Pr
   target.setAttribute(targetMark, "");
   scope.defer(() => commands.releasePress());
   await commands.pressOn(`[${targetMark}]`);
+  for (const pressed of document.querySelectorAll<HTMLElement>(":active")) {
+    readAsPressedInTheMiddle(pressed);
+  }
 }
 
 async function under(scope: Scope, media: Media | undefined): Promise<void> {

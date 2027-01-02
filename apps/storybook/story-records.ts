@@ -1,4 +1,4 @@
-import { $PROXY, children, createRoot, untrack } from "solid-js";
+import { $PROXY, children, createRoot, getOwner, onCleanup, untrack } from "solid-js";
 import type { NoOp, Substitute } from "../../scripts/component-props.ts";
 
 type RecordedValue = string | number | boolean | null;
@@ -52,6 +52,7 @@ type Live = {
   readonly props: Props;
   readonly readByIt: ReadonlyMap<string, ReadonlySet<RecordedValue>>;
   readonly returned: unknown;
+  readonly drawnLater: () => boolean;
 };
 
 const recording: {
@@ -91,6 +92,7 @@ function seeingWhatItReads(
   props: Props,
   readByIt: Map<string, Set<RecordedValue>>,
   substitution: Substitution | undefined,
+  onRead: () => void,
 ): Props {
   return new Proxy(props, {
     has: (target, key) => key !== $PROXY && Reflect.has(target, key),
@@ -98,6 +100,7 @@ function seeingWhatItReads(
       if (key === $PROXY) return undefined;
       const value: unknown = Reflect.get(target, key);
       if (typeof key !== "string" || value === undefined) return value;
+      onRead();
       readByIt.set(key, (readByIt.get(key) ?? new Set()).add(recorded(value)));
       if (!substitutes(substitution, key, value)) return value;
       recording.substituted = true;
@@ -116,8 +119,27 @@ function recordingOf(component: string, real: Component): Component {
       substitution?.order === order && substitution.component === component
         ? substitution
         : undefined;
-    const returned = real(seeingWhatItReads(props, readByIt, substituting));
-    recording.live.push({ component, order, props, readByIt, returned });
+    let hasReturned = false;
+    let drawnLater = false;
+    const owner = getOwner();
+    if (owner !== null) {
+      onCleanup(() => {
+        drawnLater = false;
+      });
+    }
+    const seen = seeingWhatItReads(props, readByIt, substituting, () => {
+      drawnLater ||= hasReturned;
+    });
+    const returned = real(seen);
+    hasReturned = true;
+    recording.live.push({
+      component,
+      order,
+      props,
+      readByIt,
+      returned,
+      drawnLater: () => drawnLater,
+    });
     return returned;
   }
   return Object.defineProperty(recordedComponent, "name", { value: real.name });
@@ -227,12 +249,18 @@ function writes(canvas: Element, text: string): boolean {
 
 const countsOnceRead: ReadonlySet<string> = new Set(["TourStep"]);
 
-function shownIn(canvas: Element, { component, readByIt, returned }: Live): boolean {
-  if (countsOnceRead.has(component)) return readByIt.size > 0;
-  return nodesOf(returned).some((node) =>
-    typeof node === "string"
-      ? node !== "" && writes(canvas, node)
-      : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
+function isDrawnByItsParent(node: unknown, { drawnLater }: Live): boolean {
+  return node instanceof Comment && node.parentNode === null && drawnLater();
+}
+
+function shownIn(canvas: Element, live: Live): boolean {
+  if (countsOnceRead.has(live.component)) return live.drawnLater();
+  return nodesOf(live.returned).some(
+    (node) =>
+      isDrawnByItsParent(node, live) ||
+      (typeof node === "string"
+        ? node !== "" && writes(canvas, node)
+        : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node))),
   );
 }
 

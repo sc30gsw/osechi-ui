@@ -26,6 +26,7 @@ const defaults = {
   weekendDays: [0, 6],
   labelSeparator: "–",
   consistentWeeks: true,
+  submitButtonLabel: "Save",
 };
 
 const given = {
@@ -34,6 +35,7 @@ const given = {
   weekendDays: [1, 2],
   labelSeparator: "to",
   consistentWeeks: false,
+  submitButtonLabel: "Apply",
 } as const satisfies Settings;
 
 const providing = (settings: Settings) =>
@@ -45,9 +47,22 @@ const contextIn = ({ exports, inside }: Rendered) =>
   inside(exportedFunction(exports, "useDatesContext")) as Context;
 
 function settingsIn(rendered: Rendered): Settings {
-  const { locale, firstDayOfWeek, weekendDays, labelSeparator, consistentWeeks } =
-    contextIn(rendered);
-  return { locale, firstDayOfWeek, weekendDays, labelSeparator, consistentWeeks };
+  const {
+    locale,
+    firstDayOfWeek,
+    weekendDays,
+    labelSeparator,
+    consistentWeeks,
+    submitButtonLabel,
+  } = contextIn(rendered);
+  return {
+    locale,
+    firstDayOfWeek,
+    weekendDays,
+    labelSeparator,
+    consistentWeeks,
+    submitButtonLabel,
+  };
 }
 
 const written = { count: 0 };

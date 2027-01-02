@@ -14,7 +14,6 @@ export const inputDefaults = {
     withErrorStyles: "true",
     withSuccessStyles: "true",
   },
-  InputClearButton: { variant: '"transparent"' },
   InputDescription: { component: '"p"' },
   InputError: { component: '"p"' },
   InputLabel: { component: '"label"', required: "false" },

@@ -8,6 +8,10 @@ export function shown(given: unknown): string {
   return written ?? typeof given;
 }
 
+export function warnDuringDevelopment(message: () => string): void {
+  if (DEV) console.warn(`[osechi] ${message()}`);
+}
+
 export function warnInTheBrowserDuringDevelopment(message: () => string): void {
-  if (DEV && !isServer) console.warn(`[osechi] ${message()}`);
+  if (!isServer) warnDuringDevelopment(message);
 }

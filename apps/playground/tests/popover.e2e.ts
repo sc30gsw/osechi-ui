@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { Locator } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -10,6 +11,49 @@ import { settled } from "#/tests/support/settled.ts";
 const test = base.extend(showsOnly("../src/sections/PopoverSection.tsx"));
 
 const name = "Popover";
+
+type Point = { readonly x: number; readonly y: number };
+
+function showFinger(section: Locator, at: Point) {
+  return section.evaluate((element, { x, y }) => {
+    const mark = document.createElement("div");
+    mark.dataset["finger"] = "";
+    mark.style.cssText = `position:fixed;left:${x - 8}px;top:${y - 8}px;width:16px;height:16px;border-radius:50%;background:rgb(37 99 235 / 0.5);border:2px solid #1d4ed8;box-sizing:border-box;pointer-events:none;z-index:1000`;
+    element.append(mark);
+  }, at);
+}
+
+function touch(
+  on: Locator,
+  type: "touchstart" | "touchend",
+  at: Point,
+  heldElsewhere: readonly Point[],
+) {
+  return on.evaluate(
+    (element, sent) => {
+      const touchAt = ({ x, y }: Point, identifier: number, target: Element) => ({
+        clientX: x,
+        clientY: y,
+        pageX: x + scrollX,
+        pageY: y + scrollY,
+        identifier,
+        target,
+      });
+      const pressing = [touchAt(sent.at, sent.heldElsewhere.length, element)];
+      const others = sent.heldElsewhere.map((point, index) => touchAt(point, index, document.body));
+      const down = sent.type === "touchend" ? [] : pressing;
+      const event = new Event(sent.type, { bubbles: true, cancelable: true });
+      element.dispatchEvent(
+        Object.assign(event, {
+          touches: [...others, ...down],
+          targetTouches: down,
+          changedTouches: pressing,
+        }),
+      );
+    },
+    { type, at, heldElsewhere },
+  );
+}
 
 describe("Popover in a freshly hydrated page", () => {
   test("the target opens and closes its dropdown, Escape and a press outside dismiss it, and each setting changes it", async ({
@@ -382,5 +426,87 @@ describe("Popover in a freshly hydrated page", () => {
     );
     expect(isLeftToTheBrowser).toBe(true);
     expect(await dropdown.count()).toBe(0);
+  });
+
+  test("a finger that rests on a file opens its Popover under itself while another finger is held elsewhere", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "popover");
+    const card = section.getByTestId("popover-file");
+    const file = card.getByText(/^report\.pdf/);
+    const dropdown = card.getByTestId("popover-file-dropdown");
+    await file.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const on = await file.boundingBox();
+    if (on === null) throw new Error("The file has no box.");
+    const held = { x: on.x + on.width + 320, y: on.y + on.height / 2 };
+    const pressing = { x: on.x + on.width - 35, y: on.y + on.height / 2 };
+    const fingers = section.locator("[data-finger]");
+    const still = {
+      image: "menu-under-the-finger",
+      parts: [fingers.nth(0), fingers.nth(1), dropdown],
+    };
+
+    await showFinger(section, held);
+    await caption(browser, name, "長押しする前：1 本目の指で、ファイルの外を押さえている。", still);
+    await showFinger(section, pressing);
+    await touch(file, "touchstart", pressing, [held]);
+    await dropdown.waitFor();
+    await settled(page);
+    await caption(
+      browser,
+      name,
+      "2 本目の指でファイルを長押しした後：2 本目の指の下に開いた。",
+      still,
+    );
+    const panel = await dropdown.boundingBox();
+    if (panel === null) throw new Error("The dropdown has no box.");
+    expect(Math.abs(panel.x + panel.width / 2 - pressing.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(panel.y - pressing.y - 8)).toBeLessThanOrEqual(1);
+    await touch(file, "touchend", pressing, [held]);
+    expect(await dropdown.isVisible()).toBe(true);
+  });
+
+  test("Escape in a field of a Popover inside a Modal closes the Popover alone, also when the field goes away with it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["#popover-album-portal"]);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "popover");
+    const opener = section.getByRole("button", { name: "Open the album", exact: true });
+    const portal = inSection(page, "popover-album-portal");
+    const modal = portal.getByRole("dialog", { name: "Album", exact: true });
+    const dropdown = portal.getByRole("dialog", { name: "Details of the album", exact: true });
+    const field = dropdown.getByRole("textbox", { name: "Album name", exact: true });
+    const still = { image: "escape-in-a-modal", parts: [modal, dropdown] };
+
+    await opener.click();
+    await modal.getByRole("button", { name: "Details", exact: true }).click();
+    await dropdown.getByRole("button", { name: "Edit the name", exact: true }).click();
+    await field.focus();
+    await settled(page);
+    await caption(
+      browser,
+      name,
+      "Escape を押す前：Modal の中で Popover が開き、名前を編集している。",
+      still,
+    );
+    await field.press("Escape");
+    await dropdown.waitFor({ state: "hidden" });
+    await settled(page);
+    await caption(
+      browser,
+      name,
+      "Escape を 1 回押した後：Popover だけが閉じ、Modal は開いたまま。",
+      still,
+    );
+    expect(await modal.isVisible()).toBe(true);
+    await page.keyboard.press("Escape");
+    await modal.waitFor({ state: "hidden" });
+    await settled(page);
+    await caption(browser, name, "もう一度 Escape を押した後：Modal も閉じた。");
   });
 });

@@ -52,18 +52,23 @@ type Fixture<Component> = {
     true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
+  partsShowingEachProp?: number;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  keptOff?: Partial<PropsOf<Component>>;
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
+  drawnInTheCarrier?: readonly (keyof PropsOf<Component>)[];
   standalone?: true;
   ringDrawnBy?: ComponentName;
-  within?: ComponentName;
+  within?: keyof LibraryExports;
+  withinProps?: Readonly<Record<string, unknown>>;
   besideItsTarget?: string;
   refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
   namedInsideOf?: string;
+  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;
   namesAPart?: readonly string[];
@@ -83,6 +88,7 @@ type Fixture<Component> = {
   drawnWith?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
   };
+  placedFromTheLeft?: readonly OtherPartOf<PropsOf<Component>>[];
   keptStyle?: Readonly<Record<string, string>>;
   keptStylesOutsideParts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };

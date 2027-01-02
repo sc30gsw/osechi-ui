@@ -143,6 +143,28 @@ for (const [initialPosition, left, top] of [
   });
 }
 
+test("positions set before the ref has an element wait for its first place, then move it one after the other", () => {
+  const told: FloatingWindowPosition[] = [];
+  const { ref, setPosition, style } = mount(() =>
+    createFloatingWindow({
+      initialPosition: { left: 20, top: 30 },
+      onPositionChange: (position) => told.push(position),
+    }),
+  );
+  setPosition({ left: 99, top: 6 });
+  setPosition({ left: 5 });
+  flush();
+  ref(placed({ position: "fixed" }));
+  flush();
+
+  expect(style()).toMatchObject({ left: "5px", top: "6px" });
+  expect(told).toEqual([
+    { x: 20, y: 30 },
+    { x: 99, y: 6 },
+    { x: 5, y: 6 },
+  ]);
+});
+
 test("a position set before the window is placed holds when its ref gets the same element again", () => {
   const element = placed({ position: "fixed" });
   const { ref, setPosition, style } = mount(() => createFloatingWindow());
@@ -152,6 +174,20 @@ test("a position set before the window is placed holds when its ref gets the sam
   flush();
 
   expect(style()).toMatchObject({ left: "5px", top: "6px" });
+});
+
+test("a position set for an element that another replaces before it has a place is not kept for that one", () => {
+  const { ref, setPosition, style } = mount(() =>
+    createFloatingWindow({ initialPosition: { left: 20, top: 30 } }),
+  );
+  ref(placed({ position: "fixed" }));
+  flush();
+  ref(placed({ position: "fixed" }));
+  setPosition({ left: 99 });
+  ref(placed({ position: "fixed" }));
+  flush();
+
+  expect(style().left).toBe("20px");
 });
 
 test("a position set after a window was let go does not move it when it comes back", () => {

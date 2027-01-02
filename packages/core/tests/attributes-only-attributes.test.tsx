@@ -68,10 +68,8 @@ const propsToDraw = (name: string, part: string) => {
 };
 
 const aroundOf = (name: string): Around | undefined => {
-  const { within, carrier, carrierProps } = fixturesByName.get(name) ?? {};
-  if (within !== undefined) return { carrier: within, props: {} };
-  if (carrier === undefined || carrierProps === undefined) return undefined;
-  return { carrier, props: carrierProps };
+  const { within, carrier = within, carrierProps = {} } = fixturesByName.get(name) ?? {};
+  return carrier === undefined ? undefined : { carrier, props: carrierProps };
 };
 
 const renderedToDraw = (name: string, part: string, given: Record<string, unknown> = {}) => {

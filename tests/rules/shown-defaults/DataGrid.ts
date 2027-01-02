@@ -9,6 +9,7 @@ export const dataGridDefaults = {
     withRowBorders: "true",
     withScrollArea: "true",
     withTableBorder: "true",
+    withTreeLines: "true",
   },
   DataGridFooter: {
     hideWithOnePage: "true",

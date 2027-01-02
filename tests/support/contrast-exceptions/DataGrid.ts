@@ -22,6 +22,22 @@ export const dataGridContrast: PartContrast = {
       ["light"],
       componentPart("DataGrid", "dragHandle", "default"),
     ),
+    ...["expandIcon", "treeToggle"].flatMap((part) => [
+      ...excused(
+        "text",
+        "--osechi-color-muted",
+        "--osechi-color-surface-secondary",
+        ["light"],
+        componentPart("DataGrid", part, "default"),
+      ),
+      ...excused(
+        "text",
+        "--osechi-color-muted",
+        "--osechi-color-body",
+        ["light"],
+        componentPart("DataGrid", part, "[data-floating-bar]"),
+      ),
+    ]),
     ...["root", "frame", "th"].flatMap((part) =>
       excused(
         "edge",

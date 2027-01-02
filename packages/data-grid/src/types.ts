@@ -8,6 +8,7 @@ import type {
   ColumnResizeDirection,
   ColumnResizeMode,
   ColumnSizingState,
+  ExpandedState,
   Header,
   OnChangeFn,
   Row,
@@ -138,6 +139,9 @@ export type DataGridColumnPinning = ColumnPinningState;
 /** The ids of the rows that stay in view over and under the others. */
 export type DataGridRowPinning = RowPinningState;
 
+/** The ids of the open rows, each with the value `true`, or `true` for every row. */
+export type DataGridExpanded = ExpandedState;
+
 /** The ids of the selected rows, each with the value `true`. */
 export type DataGridRowSelection = RowSelectionState;
 
@@ -186,10 +190,12 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "enableSubRowSelection"
     | "features"
     | "filterFromLeafRows"
+    | "getRowCanExpand"
     | "getRowId"
     | "globalFilterFn"
     | "manualFiltering"
     | "keepPinnedRows"
+    | "manualExpanding"
     | "manualPagination"
     | "manualSorting"
     | "maxLeafRowFilterDepth"
@@ -199,11 +205,13 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "onGlobalFilterChange"
     | "onColumnPinningChange"
     | "onColumnSizingChange"
+    | "onExpandedChange"
     | "onPaginationChange"
     | "onRowPinningChange"
     | "onRowSelectionChange"
     | "onSortingChange"
     | "pageCount"
+    | "paginateExpandedRows"
     | "rowCount"
     | "sortDescFirst"
   >
@@ -216,6 +224,20 @@ export type DataGridOptions<Data extends RowData> = {
   columns: readonly DataGridColumnDef<Data>[] | Accessor<readonly DataGridColumnDef<Data>[]>;
   /** Gives a record the id its row keeps while records move. Default: its index, after its parent's id. */
   getRowId?: ((record: Data, index: number, parent?: DataGridRow<Data>) => string) | undefined;
+  /** Gives the records under a record, which makes the grid a tree: the first column holds a button that shows and hides them. */
+  getSubRows?: ((record: Data, index: number) => readonly Data[] | undefined) | undefined;
+  /** Lets rows open, to show what the `renderExpandedRow` of `DataGrid` gives, or the rows under them. Default: `true` when `getSubRows`, `expanded` or `onExpandedChange` is given. */
+  withRowExpansion?: boolean | undefined;
+  /** The ids of the open rows, or `true` for all, when the app holds them. */
+  expanded?: DataGridExpanded | undefined;
+  /** Receives each change of the open rows, as a new value or as a function of the old one. Give `expanded` too, or a change is lost. */
+  onExpandedChange?: OnChangeFn<DataGridExpanded> | undefined;
+  /** Which rows can open. Default: those with rows under them in a tree, every row otherwise. */
+  getRowCanExpand?: ((row: DataGridRow<Data>) => boolean) | undefined;
+  /** Counts the rows under an open row as rows of the page, unless `false`, which keeps them on the page of the row over them. */
+  paginateExpandedRows?: boolean | undefined;
+  /** Leaves it to the app to give the rows under an open row. */
+  manualExpanding?: boolean | undefined;
   /** Lets the user resize columns by dragging their edges. Default: `true` when `columnSizing`, `onColumnSizingChange` or `columnResizeMode` is given. */
   withColumnResizing?: boolean | undefined;
   /** When a drag changes the column width: `onEnd` draws a guide and commits on release, `onChange` resizes as you drag. Default: `onEnd`. */
@@ -308,7 +330,7 @@ export type DataGridOptions<Data extends RowData> = {
   enableSubRowSelection?: boolean | ((row: DataGridRow<Data>) => boolean) | undefined;
   /** Receives every record in the new order when the user moves a row, by its handle or with Alt and an arrow key. Give `data` in that order, or the row goes back. Give `getRowId` too, or a selection stays on the places of the rows and not on their records. */
   onRowOrderChange?: ((records: Data[]) => void) | undefined;
-  /** Shows a column of handles that move the rows, and turns sorting off. Default: `true` when `onRowOrderChange` is given. It stays off with `tableOptions.getSubRows`. */
+  /** Shows a column of handles that move the rows, and turns sorting off. Default: `true` when `onRowOrderChange` is given. It stays off in a tree, which `getSubRows` makes. */
   withRowReorder?: boolean | undefined;
   /** Shows a column that counts the rows, from 1. */
   withRowNumbers?: boolean | undefined;
@@ -356,6 +378,12 @@ export type DataGridStore<Data extends RowData> = {
   readonly withRowPinning: boolean;
   /** The ids of the pinned rows. Reads of it are tracked. */
   readonly rowPinning: DataGridRowPinning;
+  /** Whether rows can open. */
+  readonly withRowExpansion: boolean;
+  /** Whether the records are a tree. */
+  readonly withTreeData: boolean;
+  /** The ids of the open rows, or `true` for all. Reads of it are tracked. */
+  readonly expanded: DataGridExpanded;
   /** Whether the rows are shown in pages. */
   readonly withPagination: boolean;
   /** The page on show and its size. Reads of it are tracked. */
@@ -370,7 +398,7 @@ export type DataGridStore<Data extends RowData> = {
 
 export type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };
 
-/** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected`, `data-striped` and `data-takes-press` win over the ones given. */
+/** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected`, `data-striped`, `data-expanded`, `data-depth`, `data-expands-on-press` and `data-takes-press` win over the ones given. */
 export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & DataAttributes;
 
 /** The texts of the grid itself. */
@@ -383,6 +411,10 @@ export type DataGridLabels = {
   dragToReorder: string;
   /** What a screen reader says as a row is picked up, moves, is dropped or goes back. It is in English unless given. */
   rowMoved: (message: ReorderMessage) => string;
+  /** The name of the button that opens a row, `Expand row` unless given. */
+  expandRow: string;
+  /** The name of the button that closes a row, `Collapse row` unless given. */
+  collapseRow: string;
   /** The header of the column that counts the rows, `#` unless given. */
   rowNumber: string;
   /** The text of the empty search field and its name, `Search...` unless given. */
@@ -436,6 +468,9 @@ export type DataGridLabels = {
   /** The number of rows while filters leave some out, `{filtered} of {count} rows` unless given. */
   rowCountFiltered: string;
 };
+
+/** What a function given as `renderExpandedRow` receives. */
+export type DataGridExpandedRowPayload<Data extends RowData> = { readonly row: DataGridRow<Data> };
 
 /** What a function given as `emptyState` receives. */
 export type DataGridEmptyStatePayload<Data extends RowData> = {

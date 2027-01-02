@@ -46,6 +46,12 @@ export const dataGridFixtures = {
     polymorphic: false,
     partsMissingFromServerMarkup: [
       "dragHandle",
+      "expandIcon",
+      "expandedRow",
+      "treeIndent",
+      "treeGuide",
+      "treeToggle",
+      "treeLabel",
       "selectionCheckbox",
       "resizeHandle",
       "resizeGuide",

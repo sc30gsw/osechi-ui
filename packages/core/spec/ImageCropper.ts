@@ -1,6 +1,7 @@
 import { expect, vi } from "vite-plus/test";
 import {
   computed,
+  drawnUntil,
   exportedFunction,
   loadedOrFailed,
   testColours,
@@ -101,8 +102,9 @@ const thumbOf = ({ at }: Pick<Rendered, "at">) => {
 
 const measured = async ({ at }: Pick<Rendered, "at">) => {
   await loadedOrFailed(at(image));
-  await vi.waitFor(() =>
-    expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0),
+  await drawnUntil(
+    () => at(overlay).getBoundingClientRect().width > 0,
+    "the window of the cropper has no width",
   );
 };
 

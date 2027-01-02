@@ -5,6 +5,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import { createColorDrag, isShortcut } from "#/src/color-drag.ts";
 import { noRing, type RingStyles } from "#/src/interaction-classes.ts";
 import type { GivenToPart } from "#/src/parts.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { clampTo } from "#/src/slider-values.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TrackLook } from "#/src/track-look.ts";
@@ -109,12 +110,20 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
     ref: follow,
     active,
     moveByKey,
+    moveTo,
   } = createColorDrag<number>({
     valueAt: ({ x }) => valueAt(x),
     onChange: (to) => given.props.onChange?.(to),
     onChangeEnd: (to) => given.props.onChangeEnd?.(to),
     onScrubStart: () => given.props.onScrubStart?.(),
     onScrubEnd: () => given.props.onScrubEnd?.(),
+  });
+  const tellAgent = sliderForAgent({
+    value,
+    reached: () => ({ from: 0, to: given.max }),
+    isOff: () => false,
+    nearestTo: (asked) => valueAt(asked / given.max),
+    move: moveTo,
   });
   const handleKey = (event: KeyboardEvent) => {
     const move = shareAfterKey.get(event.key);
@@ -125,7 +134,7 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
     value,
     share,
     active,
-    ref: [untrack(() => given.props.ref) ?? [], follow],
+    ref: [untrack(() => given.props.ref) ?? [], follow, tellAgent ?? []],
     onKeyDown: (event) => {
       callHandler(given.props.onKeyDown, event);
       handleKey(event);

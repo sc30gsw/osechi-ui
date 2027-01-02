@@ -25,6 +25,7 @@ Preconditions:
 - **Settings.** The same file drives "the settings stop a thumb at the other one, fill the sides, and switch it off".
 - **Thin.** The same file drives "the thin look keeps both values, and a drag moves one thumb".
 - **Form.** The same file drives "two thumbs on one value come apart either way, and the form gets both values".
+- **Agent.** On the development page, ask an agent to move the thumb of the dearest room. `apps/playground/tests/dev/agent-moves-sliders.e2e.ts` drives "moves one thumb of a RangeSlider".
 
 ## Gotchas
 

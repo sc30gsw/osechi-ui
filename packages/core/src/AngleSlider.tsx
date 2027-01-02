@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createRadialMove } from "@osechi/primitives";
+import { createRadialMove, normalizeRadialValue } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { children, For, Show, untrack } from "solid-js";
 import {
@@ -26,6 +26,7 @@ import {
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { createShownValue } from "#/src/shown-value.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { moveOf } from "#/src/slider-values.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -237,6 +238,8 @@ export function AngleSlider(rawProps: AngleSliderProps) {
   });
   const step = () => usableStep(props.step);
   const stops = () => (props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined);
+  const lastAngle = () =>
+    Math.max(lastStep(step()), withinATurn(value()), ...(stops() ?? []).map(withinATurn));
 
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
   const state: { drag: SliderDrag } = { drag: "resting" };
@@ -270,6 +273,19 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       },
     },
   );
+  const tellAgent = sliderForAgent({
+    value: () => withinATurn(value()),
+    reached: () => ({ from: 0, to: lastAngle() }),
+    isOff: () => props.disabled === true || props.readOnly === true,
+    nearestTo: (asked) => {
+      if (isOff()) return undefined;
+      const among = stops();
+      if (among === undefined) return normalizeRadialValue(asked, step());
+      const stop = nearestStop(asked, among);
+      return stop === undefined ? undefined : withinATurn(stop);
+    },
+    move: (to) => take({ name: "key", to: nearestStop(to, stops() ?? []) ?? to }),
+  });
   const handleKey = (event: KeyboardEvent) => {
     const move = moveOf(event, false);
     if (move === undefined || event.defaultPrevented || isOff()) return;
@@ -326,16 +342,19 @@ export function AngleSlider(rawProps: AngleSliderProps) {
       </Show>
       <div
         {...thumb}
-        ref={(element) => {
-          elements.thumb = element;
-        }}
+        ref={[
+          (element: HTMLDivElement) => {
+            elements.thumb = element;
+          },
+          tellAgent ?? [],
+        ]}
         role="slider"
         tabindex={props.tabindex ?? (props.disabled ? -1 : 0)}
         aria-label={props["aria-label"]}
         aria-labelledby={props["aria-labelledby"]}
         aria-describedby={props["aria-describedby"]}
         aria-valuemin={0}
-        aria-valuemax={Math.max(lastStep(step()), withinATurn(value()))}
+        aria-valuemax={lastAngle()}
         aria-valuenow={withinATurn(value())}
         aria-valuetext={valueText()}
         aria-disabled={props.disabled ? "true" : undefined}

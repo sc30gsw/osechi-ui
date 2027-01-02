@@ -82,13 +82,21 @@ export function percentOf(value: number, { shown }: SliderRuler): number {
 export const pointedAt = (share: number, { shown }: SliderRuler) =>
   shown.from + share * (shown.to - shown.from);
 
-export function valueAt(share: number, ruler: SliderRuler): number | undefined {
+export const valueAt = (share: number, ruler: SliderRuler) =>
+  valueAlong(share * (ruler.shown.to - ruler.shown.from), ruler);
+
+export function valueNearest(to: number, ruler: SliderRuler): number | undefined {
+  const { reached, shown, stops } = ruler;
+  const isAnEnd = to === reached.from || to === reached.to;
+  return isAnEnd && stops === undefined ? to : valueAlong(to - shown.from, ruler);
+}
+
+function valueAlong(along: number, ruler: SliderRuler): number | undefined {
   const { shown, step, stops } = ruler;
   if (stops === undefined) {
-    const along = share * (shown.to - shown.from);
     return rounded(shown.from + Math.round(along / step) * step, ruler);
   }
-  const wanted = clampTo(pointedAt(share, ruler), ruler.reached);
+  const wanted = clampTo(shown.from + along, ruler.reached);
   const [nearest] = stops.toSorted(
     (one, other) => Math.abs(one - wanted) - Math.abs(other - wanted),
   );

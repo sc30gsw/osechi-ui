@@ -14,6 +14,7 @@ export const simpleGridFixtures = {
       spacing: { "20em": "xl" },
       children: "Content",
     },
+    keptOff: { autoFlow: "auto-fit", cols: 2, type: "media" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

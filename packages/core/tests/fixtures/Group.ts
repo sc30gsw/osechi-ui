@@ -9,6 +9,7 @@ export const groupFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { grow: true, preventGrowOverflow: true, wrap: "nowrap" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

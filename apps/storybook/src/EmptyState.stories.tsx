@@ -1,7 +1,7 @@
 import { Button, EmptyState, type EmptyStateProps } from "@osechi/core";
 import { expect } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
-import { configuratorOf } from "#/configurator-story.tsx";
+import { configuratorOf, opensUnchanged } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -42,11 +42,9 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-const configuratorArgs = { icon: "☕" };
-
 export const Configurator: Story = {
-  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
-  args: configuratorArgs,
+  ...configuratorOf(meta, { icon: "☕" }),
+  play: opensUnchanged,
 };
 
 export const Default: Story = {

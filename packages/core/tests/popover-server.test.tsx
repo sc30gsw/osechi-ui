@@ -56,6 +56,11 @@ test("the server refuses text and several elements as a target, and takes one el
   expect(target(() => [<i>1</i>, <i>2</i>])).toThrow("Popover.Target takes one element");
 });
 
+test("a Popover.Group adds nothing to the page", () => {
+  const one = () => opened({ withinPortal: false });
+  expect(rendered(() => <Popover.Group>{one()}</Popover.Group>)).toBe(rendered(one));
+});
+
 test("the server writes an open dropdown in place, and nothing of one in a portal", () => {
   expect(rendered(() => opened({ withinPortal: false }))).toContain("<p>Content</p>");
   expect(rendered(() => opened({}))).not.toContain("Content");

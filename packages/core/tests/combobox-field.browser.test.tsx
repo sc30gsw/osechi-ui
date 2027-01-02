@@ -1,4 +1,4 @@
-import { createSignal, flush, lazy, Loading, Show } from "solid-js";
+import { createSignal, flush, For, lazy, Loading, Show } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type { ComboboxStore, ComboboxTargetChildProps, ComboboxTargetProps } from "#/src/index.ts";
@@ -369,6 +369,89 @@ test("a class that a theme gives to the arrow of Combobox.Dropdown reaches the a
   await expect
     .poll(() => page.host.querySelector(`.osechi-${part}-arrow`)?.classList)
     .toContain("pointer");
+});
+
+function optionsPage() {
+  const [names, setNames] = createSignal(["Apple", "Banana", "Cherry"]);
+  const held: { store?: ComboboxStore } = {};
+  function Page() {
+    const store = createCombobox({ defaultOpened: true });
+    held.store = store;
+    return (
+      <Combobox store={store} withinPortal={false}>
+        <Combobox.Target>
+          <input aria-label="Fruit" />
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.Options>
+            <For each={names()}>
+              {(name) => (
+                <Combobox.Option active={name === "Apple"} value={name}>
+                  {name}
+                </Combobox.Option>
+              )}
+            </For>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  }
+  const page = shown(() => <Page />);
+  flush();
+  if (held.store === undefined) throw new Error("the page has no store");
+  return { page, store: held.store, setNames };
+}
+
+test("the option that the store has selected is selected no more once it leaves the list", async () => {
+  const { page, store, setNames } = optionsPage();
+  using _ = page;
+  store.selectLastOption();
+  flush();
+  expect(store.getSelectedOptionIndex()).toBe(2);
+  setNames(["Apple", "Banana"]);
+  flush();
+  await expect.poll(() => store.getSelectedOptionId()).toBeNull();
+  expect(store.getSelectedOptionIndex()).toBe(-1);
+});
+
+test("an app that asks for the active option as the selected one leaves the list gets the active one", async () => {
+  const { page, store, setNames } = optionsPage();
+  using _ = page;
+  store.selectLastOption();
+  flush();
+  store.updateSelectedOptionIndex("active");
+  setNames(["Apple", "Banana"]);
+  flush();
+  await expect.poll(() => store.getSelectedOptionId()).toBeNull();
+  expect(store.getSelectedOptionIndex()).toBe(0);
+});
+
+test("a second Combobox.Options keeps its id on the target once the first has left", () => {
+  const [both, setBoth] = createSignal(true);
+  const held: { store?: ComboboxStore } = {};
+  function Page() {
+    const store = createCombobox({ defaultOpened: true });
+    held.store = store;
+    return (
+      <Combobox store={store} withinPortal={false}>
+        <Combobox.Target>
+          <input aria-label="Fruit" />
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Show when={both()}>
+            <Combobox.Options id="first" />
+          </Show>
+          <Combobox.Options id="second" />
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  }
+  using _ = shown(() => <Page />);
+  flush();
+  expect(held.store?.listId()).toBe("second");
+  setBoth(false);
+  flush();
+  expect(held.store?.listId()).toBe("second");
 });
 
 test("the class of a target is on the element around its field, and follows the app", () => {

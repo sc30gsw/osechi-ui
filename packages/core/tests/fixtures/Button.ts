@@ -9,7 +9,9 @@ export const buttonFixtures = {
     polymorphic: true,
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { children: "Label", leftSection: "L", rightSection: "R", loading: true },
+    keptOff: { fullWidth: true, loaderProps: {} },
     drawings: [{ loading: true }],
+    stateMarks: [{ props: { loading: true }, marks: ["data-loading"] }],
     paintsAColor: true,
   },
   ButtonGroup: {
@@ -19,6 +21,7 @@ export const buttonFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Group" },
+    keptOff: { orientation: "vertical" },
     standalone: true,
   },
   ButtonGroupSection: {

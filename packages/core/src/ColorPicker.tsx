@@ -101,7 +101,7 @@ const own = stylex.create({
   slider: {},
   sliderOverlay: {},
   thumb: {},
-  preview: { flexShrink: 0 },
+  preview: { aspectRatio: "1", flex: "0 0 var(--cp-preview-size)" },
   swatches: {
     display: "flex",
     flexWrap: "wrap",
@@ -316,7 +316,7 @@ export function ColorPicker(rawProps: ColorPickerProps): JSX.Element {
               {...part("preview")}
               unstyled={props.unstyled}
               color={convertHsvaTo("rgba", picked.color())}
-              size="var(--cp-preview-size)"
+              size="auto"
               radius={`var(--cp-radius, ${tokens["--osechi-radius-md"]})`}
             />
           </Show>

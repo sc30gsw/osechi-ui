@@ -238,9 +238,10 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
 }
 
 function keptStylesOfTheComponentsOn(name: string, element: Element): [string, string][] {
-  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
-  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
+  const given = fixtureOf(name)?.keptStylesOutsideParts ?? {};
+  const own = [element.tag, ...classes].find((key) => Object.hasOwn(given, key));
+  if (own !== undefined) return Object.entries(given[own] ?? {});
   return Object.entries(compiled).flatMap(([each, parts]) =>
     Object.keys(parts)
       .filter((part) => classes.includes(builtStableClass(each, part)))
@@ -254,15 +255,10 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
   const alsoWritten: Readonly<Record<string, readonly string[]>> =
     (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
-  const drawers = new Set(
-    Object.keys(fixture?.drawnBy ?? {}).flatMap((part) => drawerOf(name, part)?.component ?? []),
+  const drawers = Object.keys(fixture?.drawnBy ?? {}).flatMap(
+    (part) => drawerOf(name, part)?.component ?? [],
   );
   return [
-    ...[...drawers].flatMap((drawer) =>
-      partsOn(drawer, element)
-        .filter((part) => part !== builtRootPart)
-        .flatMap((part) => keptStyleOf(drawer, part).map(([property]) => property)),
-    ),
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),

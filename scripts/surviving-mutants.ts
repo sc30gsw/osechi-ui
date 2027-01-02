@@ -65,24 +65,7 @@ export function fileOf(survivor: string): string {
 
 export function isMeasuredBy({ config, files }: MutationReport, survivor: string): boolean {
   const file = fileOf(survivor);
-  if (file in files) return true;
-  return (
-    config.mutate.some((pattern) => matchesGlob(file, pattern)) &&
-    !config.mutate.some((pattern) => pattern.startsWith("!") && matchesGlob(file, pattern.slice(1)))
-  );
-}
-
-type Measure = { readonly mutate: readonly string[]; readonly ignoreStatic: boolean };
-
-export function notMeasuredIn(name: string, { mutate, ignoreStatic }: Measure): string[] {
-  const files = mutate
-    .filter((pattern) => pattern.startsWith("!"))
-    .map(
-      (pattern) =>
-        `${pattern.slice(1)}. No test of packages/${name} sees these files, and this job does not run the tests of other packages yet.`,
-    );
-  const whileLoading = `changes of packages/${name} that run only while a module loads.`;
-  return ignoreStatic ? [...files, whileLoading] : files;
+  return file in files || config.mutate.some((pattern) => matchesGlob(file, pattern));
 }
 
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;

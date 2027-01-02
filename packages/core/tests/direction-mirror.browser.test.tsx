@@ -75,6 +75,8 @@ function besideItsTarget(Target: Target | undefined, member: () => JSX.Element):
 function givenTo(name: ComponentName): Record<string, unknown> {
   const props = { ...propsOf(name) };
   if (name === "PillsInputField") return { ...props, w: sameWidthInBothDirections };
+  if (name === "DataGridTextFilter")
+    return { ...props, textInputProps: { w: sameWidthInBothDirections } };
   if (name !== "ComboboxGroup") return props;
   return {
     ...props,

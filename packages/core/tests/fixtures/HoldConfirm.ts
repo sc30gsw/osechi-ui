@@ -31,6 +31,7 @@ export const holdConfirmFixtures = {
       { hint: "Hold to confirm", leftSection: "L", onConfirm: () => undefined, status: "pending" },
     ],
     wraps: "Button",
+    handlersNotTaken: ["onClick"],
     keptStyle: { "--hold-delay": "1000ms" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };

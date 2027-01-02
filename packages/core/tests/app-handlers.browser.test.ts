@@ -19,12 +19,15 @@ const events = {
 type Handler = keyof typeof events;
 
 const handlers = Object.keys(events) as Handler[];
-const heardOffTheRef = new Map<string, readonly string[]>(
-  components.map(([name, { handlersHeardOffItsRef = [] }]) => [name, handlersHeardOffItsRef]),
+const unheardOnTheRef = new Map<string, readonly string[]>(
+  components.map(([name, { handlersHeardOffItsRef = [], handlersNotTaken = [] }]) => [
+    name,
+    [...handlersHeardOffItsRef, ...handlersNotTaken],
+  ]),
 );
 
 test.each(fixtureNames)(
-  "%s calls each handler its app gives once for an event on the element of its ref, but those its fixture says it hears elsewhere",
+  "%s calls each handler its app gives once for an event on the element of its ref, but those its fixture says it hears elsewhere or does not take",
   (name) => {
     const heard: Handler[] = [];
     let element: Element | undefined;
@@ -43,7 +46,7 @@ test.each(fixtureNames)(
       }),
     );
     for (const handler of handlers) element?.dispatchEvent(events[handler]);
-    const unheard = heardOffTheRef.get(name) ?? [];
+    const unheard = unheardOnTheRef.get(name) ?? [];
     expect(heard).toEqual(handlers.filter((handler) => !unheard.includes(handler)));
   },
 );

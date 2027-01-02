@@ -55,6 +55,8 @@ type TransitionWithoutThemeDefaultsProps = TransitionProps &
 
 type TransitionRun = Omit<TransitionProps, "children" | "transition"> & {
   readonly transition?: TransitionProps["transition"];
+  /** Called in place of `onExit` and `onExited` when `mounted` turns `false` before the enter transition drew anything. */
+  readonly onLeftUndrawn?: () => void;
 };
 
 export function createTransition(props: TransitionRun) {
@@ -83,6 +85,7 @@ export function createTransition(props: TransitionRun) {
         instant,
         delayed: delay !== undefined,
       });
+      if (!mounted && run.stage === "rest") untrack(() => props.onLeftUndrawn?.());
       let current = true;
       let frame = 0;
       let timer: ReturnType<typeof setTimeout> | undefined;

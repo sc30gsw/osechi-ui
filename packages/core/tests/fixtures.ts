@@ -66,6 +66,7 @@ type Fixture<Component> = {
   refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
+  namedInsideOf?: string;
   ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;

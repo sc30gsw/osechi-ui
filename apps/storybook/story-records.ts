@@ -247,11 +247,14 @@ function writes(canvas: Element, text: string): boolean {
   return false;
 }
 
+const countsOnceRead: ReadonlySet<string> = new Set(["TourStep"]);
+
 function isDrawnByItsParent(node: unknown, { drawnLater }: Live): boolean {
   return node instanceof Comment && node.parentNode === null && drawnLater();
 }
 
 function shownIn(canvas: Element, live: Live): boolean {
+  if (countsOnceRead.has(live.component)) return live.drawnLater();
   return nodesOf(live.returned).some(
     (node) =>
       isDrawnByItsParent(node, live) ||

@@ -123,6 +123,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Title`, with `TitleProps`
 - `Toggle`, with `ToggleProps`
 - `Tooltip`, with `TooltipProps`, carries `Tooltip.Group`, `Tooltip.Floating`
+- `Tour`, with `TourProps`, carries `Tour.Root`, `Tour.Step`, `Tour.Overlay`, `Tour.Tooltip`, `Tour.Title`, `Tour.Body`, `Tour.Navigation`, `Tour.CloseButton`, `Tour.Beacon`
 - `Tree`, with `TreeProps`
 - `Typography`, with `TypographyProps`
 - `UnstyledButton`, with `UnstyledButtonProps`

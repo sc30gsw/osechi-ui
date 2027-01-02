@@ -40,3 +40,10 @@ test("normalised names a generated name of a radio by where it first appears, ke
   );
   expect(normalised(radios("city", "city"))).not.toBe(normalised(radios("town", "town")));
 });
+
+test("normalised names the mask of an element with the id it points to, and tells two masks apart", () => {
+  const masked = (id: string, named: string) =>
+    `<mask id="${id}"></mask><rect mask="url(#${named})"></rect>`;
+  expect(normalised(masked("310", "310"))).toBe(normalised(masked("cl-7", "cl-7")));
+  expect(normalised(masked("310", "310"))).not.toBe(normalised(masked("310", "311")));
+});

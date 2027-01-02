@@ -541,7 +541,7 @@ test(
       expect(name).toBe(`${carrier}${member}`);
       const fixture = fixtures[name as keyof typeof fixtures];
       if (fixture?.standalone) continue;
-      const named = dotted(fixture?.carrier ?? carrier);
+      const named = fixture?.namedInsideOf ?? dotted(fixture?.carrier ?? carrier);
       expect(() => renderBuilt(name, {}), name).toThrow(
         new RegExp(`must be rendered inside ${named.replace(".", "\\.")}\\.$`),
       );

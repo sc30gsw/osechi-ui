@@ -125,6 +125,7 @@ const functionSpecDocumentImports = [
   "\\#/spec/slider-*.ts",
   "\\#/spec/data-grid-*.ts",
   "\\#/spec/timer-clock.ts",
+  "\\#/spec/tour-*.ts",
   "\\#/spec/tree-*.ts",
 ];
 const lookSpecDocumentImports = [

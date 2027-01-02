@@ -75,6 +75,7 @@ const {
   TextInput,
   Toggle,
   Tooltip,
+  Tour,
 } = library;
 const { TimeGrid } = await builtLibraries<LibraryExports>();
 
@@ -324,6 +325,21 @@ const pinInputOf = (view: Case["view"]): Case => ({
       focused: cells.findIndex((cell) => cell === document.activeElement),
     };
   },
+});
+
+const tourSteps = ["Next", "Back"] as const;
+
+const tourOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => {
+    const named = tourSteps[(round + 1) % 2];
+    const button = [...target.querySelectorAll("button")].find(
+      ({ textContent }) => textContent === named,
+    );
+    if (button === undefined) throw new Error(`the tour has no button ${named}.`);
+    return userEvent.click(button);
+  },
+  state: (target) => target.querySelector('[aria-live="polite"]')?.textContent,
 });
 
 const cases: Readonly<Record<ValueHolder, Cases>> = {
@@ -1045,6 +1061,40 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       },
       state: shownPopover,
     },
+  },
+  Tour: {
+    "moved by its buttons": tourOf(
+      holding(0, ({ given, changed }) => (
+        <Tour
+          active
+          data-testid="target"
+          onStepChange={changed}
+          step={given()}
+          transitionProps={{ duration: 0 }}
+        >
+          <Tour.Step title="First" />
+          <Tour.Step title="Second" />
+        </Tour>
+      )),
+    ),
+  },
+  TourRoot: {
+    "moved by its buttons": tourOf(
+      holding(0, ({ given, changed }) => (
+        <Tour.Root
+          active
+          data-testid="target"
+          onStepChange={changed}
+          step={given()}
+          stepsCount={2}
+          transitionProps={{ duration: 0 }}
+        >
+          <Tour.Tooltip mounted>
+            <Tour.Navigation />
+          </Tour.Tooltip>
+        </Tour.Root>
+      )),
+    ),
   },
   createPinInput: {
     "in a PinInput": pinInputOf(

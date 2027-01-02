@@ -11,6 +11,7 @@ export const generatedIdPrefix = "generatedOnTheServer";
 
 const pairedIds = /\b(id|for|aria-controls|aria-labelledby|aria-describedby)="([^"]*)"/g;
 const hydrationKey = /\s(?:data-hk|_hk)=(?:"[^"]*"|[^\s>]*)/g;
+const maskNamed = /(?<=\bmask="url\(#)[^)"]*(?=\)")/g;
 const anchorName = /--ui-anchor-\d+/g;
 const generatedName = new RegExp(
   String.raw`(?<=\s(?:name|data-first-today)=")(?:cl-\d+|${generatedIdPrefix}[0-9A-Za-z]*)(?=[" ])`,
@@ -46,7 +47,8 @@ export function normalised(html: string): string {
       pairedIds,
       (_, attribute: string, value: string) =>
         `${attribute}="${value.split(" ").map(named).join(" ")}"`,
-    );
+    )
+    .replace(maskNamed, named);
 }
 
 export function elementsOf(input: ConfiguratorInput): fc.Arbitrary<Element> {

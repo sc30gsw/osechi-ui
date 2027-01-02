@@ -26,6 +26,7 @@ const {
   Switch,
   Tabs,
   Tree,
+  Tour,
 } = library;
 const { ExpandingStatus } = await builtLibraries<LibraryExports>();
 
@@ -100,6 +101,20 @@ const modal = () => {
       >
         <input aria-label="Name" />
       </Modal>
+    </>
+  );
+};
+
+const tour = () => {
+  const [active, setActive] = createSignal(false);
+  return (
+    <>
+      <button data-testid="opener" type="button" onClick={() => setActive(true)}>
+        Open
+      </button>
+      <Tour active={active()} transitionProps={{ duration: 0 }} onClose={() => setActive(false)}>
+        <Tour.Step title="Profile" />
+      </Tour>
     </>
   );
 };
@@ -245,6 +260,7 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   },
   dialog: {
     Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
+    Tour: { builtBy: ["packages/core/src/TourTooltip.tsx"], view: tour, opensFirst: true },
     "Popover with trapFocus": {
       builtBy: ["packages/core/src/popover-base.ts"],
       view: popover(true),

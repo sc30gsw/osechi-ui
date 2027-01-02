@@ -90,6 +90,12 @@ type PreviewOfProps = {
   readonly onChange?: (name: string, value: Value | undefined) => void;
 };
 
+function closedPropOf(input: ConfiguratorInput): "opened" | "active" | undefined {
+  const names = new Set(input.props.map(({ name }) => name));
+  if (names.has("opened")) return "opened";
+  return names.has("active") && names.has("onClose") ? "active" : undefined;
+}
+
 const initialStateProp = /^(default|initial)[A-Z]/;
 
 export function PreviewOf(props: PreviewOfProps) {
@@ -97,13 +103,14 @@ export function PreviewOf(props: PreviewOfProps) {
     givenValues(props.input.scene?.render ?? props.input.component),
   );
   const close = () => {
-    if (props.element.props.some(([name, value]) => name === "opened" && value === true)) {
-      props.onChange?.("opened", false);
+    const closed = closedPropOf(props.input);
+    if (closed && props.element.props.some(([name, value]) => name === closed && value === true)) {
+      props.onChange?.(closed, false);
     }
   };
   const [shownProps] = createStore(() => {
     const base = propsOf(props.element);
-    return props.onChange !== undefined && props.input.props.some(({ name }) => name === "opened")
+    return props.onChange !== undefined && closedPropOf(props.input) !== undefined
       ? { ...base, onClose: close }
       : base;
   });

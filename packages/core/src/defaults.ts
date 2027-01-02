@@ -33,6 +33,7 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 export type ControlledKey = keyof ControlledProps<unknown>;
 
 export type ElementKey =
+  | "action"
   | "avatar"
   | "bottomSection"
   | "bullet"
@@ -77,6 +78,7 @@ const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  action: "text",
   avatar: true,
   bottomSection: true,
   bullet: true,
@@ -294,7 +296,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `prefix`, a `suffix`, a `title`, a `validationError`, a `showLabel` or a `hideLabel` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes an `action` that is content, a `cite`, a `placeholder`, a `prefix`, a `suffix`, a `title`, a `validationError`, a `showLabel` or a `hideLabel` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

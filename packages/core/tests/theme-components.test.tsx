@@ -288,6 +288,22 @@ test("a theme's defaultProps and withProps give Blockquote a source of text, and
   expect(under([], () => createComponent(Quote, {}))).toContain('cite="/source"');
 });
 
+test("a theme's defaultProps and withProps give Notification an action of text, and no action that is an element, and withProps gives a form its address and a Timer.Control its action", () => {
+  const { Box, Notification, Timer } = library;
+  const shown = (action: unknown) => [
+    under([themeOf("Notification", { defaultProps: { action } })], () =>
+      createComponent(Notification, {}),
+    ),
+    under([], () => createComponent(Notification.withProps(Object({ action })), {})),
+  ];
+
+  for (const html of shown("Theme text")) expect(html).toContain("Theme text");
+  for (const html of shown(["Theme text"])) expect(html).not.toContain("Theme text");
+  const Form = Box.withProps(Object({ component: "form", action: "/orders" }));
+  expect(under([], () => createComponent(Form, {}))).toContain('action="/orders"');
+  Timer.Control.withProps({ action: "start" }) satisfies object;
+});
+
 test("a theme's defaultProps and withProps give FileInput a placeholder of text, and no placeholder that is an element", () => {
   const { FileInput } = library;
   const shown = (placeholder: unknown) => [

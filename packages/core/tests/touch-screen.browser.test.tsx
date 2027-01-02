@@ -256,3 +256,62 @@ test("on a touch screen, a control whose text takes three lines keeps its height
   expect(whole).toBeGreaterThan(60);
   expect(await heightIn(40)).toBe(whole);
 });
+
+const { Button, Notification } = library;
+
+const actions = [
+  ["Button of size xs", () => <Button size="xs">Undo</Button>],
+  ["Button of size compact-xs", () => <Button size="compact-xs">Undo</Button>],
+  [
+    "link drawn as a Button",
+    () => (
+      <Button component="a" href="#order">
+        Undo
+      </Button>
+    ),
+  ],
+  ["IconButton of size xs", () => <IconButton size="xs" aria-label="Undo" />],
+] as const;
+
+test.for(actions)(
+  "on a touch screen, a %s takes a press over at least 40 pixels each way in the action of a Notification, and only over itself elsewhere",
+  async ([, draw]) => {
+    const host = mounted(() => (
+      <>
+        <Notification title="Conversation deleted" action={draw()}>
+          It is gone from every device.
+        </Notification>
+        <p>{draw()}</p>
+      </>
+    ));
+    const areaOf = (selector: string) =>
+      commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), selector);
+    const inTheAction = await areaOf(".osechi-Notification-action > *");
+
+    expect(inTheAction.width).toBeGreaterThanOrEqual(40);
+    expect(inTheAction.height).toBeGreaterThanOrEqual(40);
+    expect(inTheAction.width).toBeLessThan(80);
+    expect(inTheAction.height).toBeLessThan(48);
+    const elsewhere = host.querySelector("p > *")?.getBoundingClientRect().height;
+    expect((await areaOf("p > *")).height).toBeCloseTo(elsewhere ?? 0, 0);
+  },
+);
+
+test("on a touch screen, two small buttons in the action of a Notification share the room between them", async () => {
+  const host = mounted(() => (
+    <Notification
+      title="Conversation deleted"
+      action={[
+        <IconButton size="xs" aria-label="Undo" />,
+        <IconButton size="xs" aria-label="Show" />,
+      ]}
+    />
+  ));
+  for (const name of ["Undo", "Show"]) {
+    const { width } = await commands.pressAreaOnATouchScreen(
+      pageOf(host.innerHTML),
+      `[aria-label="${name}"]`,
+    );
+    expect(width, name).toBeGreaterThanOrEqual(36);
+  }
+});

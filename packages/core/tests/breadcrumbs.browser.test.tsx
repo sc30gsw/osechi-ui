@@ -545,7 +545,7 @@ test("a collapsed path inside a breadcrumb that is not drawn comes to rest", asy
   expect(writes).toBe(first);
 });
 
-test("the button of a collapsed path has the colour of its links and no ground of its own until its menu is open", async () => {
+test("the button of a collapsed path is a low pill in the colour of its links, with no ground until its menu is open", async () => {
   const host = mounted(() => (
     <div style={{ width: "120px" }}>
       <Breadcrumbs collapse c="rgb(1, 2, 3)">
@@ -559,26 +559,55 @@ test("the button of a collapsed path has the colour of its links and no ground o
   const ground = look().backgroundColor;
   expect([look().color, look().boxShadow]).toEqual(["rgb(1, 2, 3)", "none"]);
   expect(ground).toBe("rgba(0, 0, 0, 0)");
+  expect([look().width, look().height, look().borderTopWidth]).toEqual(["24px", "16px", "1px"]);
   openerOf(host)?.click();
   await expect.poll(() => look().backgroundColor).not.toBe(ground);
   openerOf(host)?.click();
   await expect.poll(() => look().backgroundColor).toBe(ground);
 });
 
-test("the button of a collapsed path takes the colours of the variant that the app gives it", async () => {
+const coloursOf = (element: Element | null) => {
+  const { color, backgroundColor } = getComputedStyle(element as Element);
+  return [color, backgroundColor];
+};
+
+test.each([
+  { given: { variant: "light" }, same: { variant: "light" } },
+  { given: { variant: undefined }, same: { variant: "subtle", color: "currentColor" } },
+  { given: { color: undefined }, same: { variant: "subtle", color: "currentColor" } },
+  { given: { color: "red" }, same: { variant: "subtle", color: "red" } },
+  { given: { variant: "filled", color: "red" }, same: { variant: "filled", color: "red" } },
+] as const)(
+  "the button of a collapsed path given $given has the colours of $same",
+  async ({ given, same }) => {
+    const host = mounted(() => (
+      <div style={{ width: "120px" }}>
+        <div style={{ color: "var(--osechi-color-text)" }}>
+          <IconButton {...same}>x</IconButton>
+        </div>
+        <Breadcrumbs collapse overflowButtonProps={given}>
+          <a href="#a">A folder with a long name</a>
+          <a href="#b">Library</a>
+        </Breadcrumbs>
+      </div>
+    ));
+    await expect.poll(() => openerOf(host)).not.toBeNull();
+    expect(coloursOf(openerOf(host))).toEqual(coloursOf(host.querySelector("button")));
+  },
+);
+
+test("an open menu gives no ground to a button without the library's look", async () => {
   const host = mounted(() => (
     <div style={{ width: "120px" }}>
-      <IconButton variant="light">x</IconButton>
-      <Breadcrumbs collapse overflowButtonProps={{ variant: "light" }}>
+      <Breadcrumbs collapse overflowButtonProps={{ unstyled: true }}>
         <a href="#a">A folder with a long name</a>
         <a href="#b">Library</a>
       </Breadcrumbs>
     </div>
   ));
   await expect.poll(() => openerOf(host)).not.toBeNull();
-  const colours = (element: Element | null) => {
-    const { color, backgroundColor } = getComputedStyle(element as Element);
-    return [color, backgroundColor];
-  };
-  expect(colours(openerOf(host))).toEqual(colours(host.querySelector("button")));
+  const atRest = coloursOf(openerOf(host));
+  openerOf(host)?.click();
+  await expect.poll(() => openerOf(host)?.getAttribute("aria-expanded")).toBe("true");
+  expect(coloursOf(openerOf(host))).toEqual(atRest);
 });

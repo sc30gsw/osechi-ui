@@ -535,14 +535,21 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Breadcrumbs.overflow-button.default",
-      says: "the button of the menu is named Show collapsed breadcrumbs, draws three dots and is at least 24 pixels wide and high",
+      says: "the button of the menu is named Show collapsed breadcrumbs, draws three dots, and takes a press on an area at least 24 pixels wide and high",
       about: "prop overflowButtonProps",
       fixture: collapsing(),
       assert: async ({ root }) => {
         await expect.poll(() => openerIn(root)?.ariaLabel).toBe("Show collapsed breadcrumbs");
         expect(openerIn(root)?.querySelectorAll("circle"), "dots").toHaveLength(3);
-        const { width, height } = openerIn(root)?.getBoundingClientRect() ?? new DOMRect();
-        expect(Math.min(width, height), "the smaller side").toBeGreaterThanOrEqual(24);
+        openerIn(root)?.scrollIntoView({ block: "center" });
+        const { x, y, width, height } = openerIn(root)?.getBoundingClientRect() ?? new DOMRect();
+        const reached = [-11.5, 0, 11.5].map((offset) =>
+          openerIn(root)?.contains(
+            document.elementFromPoint(x + width / 2, y + height / 2 + offset),
+          ),
+        );
+        expect(width, "width").toBeGreaterThanOrEqual(24);
+        expect(reached, "reached above, on and below the middle").toEqual([true, true, true]);
       },
       status: "holds",
     },

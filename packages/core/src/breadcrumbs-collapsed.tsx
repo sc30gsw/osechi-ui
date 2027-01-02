@@ -17,6 +17,7 @@ import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
 import { resolveVariables } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 export type CollapseProps = {
@@ -125,8 +126,21 @@ export function CollapsedPath(props: {
       linksOf(content).map((entry) => ({ ...entry, key: entry.link ?? key })),
     );
   };
-  const buttonColor = (): OsechiColor | undefined =>
-    props.settings.overflowButtonProps?.variant ? undefined : "currentColor";
+  const isButtonUnstyled = () =>
+    Boolean(props.settings.overflowButtonProps?.unstyled ?? props.settings.unstyled);
+  const buttonVariant = () => props.settings.overflowButtonProps?.variant ?? "subtle";
+  const buttonColor = (): OsechiColor | undefined => {
+    const given = props.settings.overflowButtonProps?.color;
+    if (given !== undefined) return given;
+    return buttonVariant() === "subtle" ? "currentColor" : undefined;
+  };
+  const buttonShape = (): Pick<IconButtonProps, "bd" | "h" | "mih"> => {
+    if (isButtonUnstyled()) return {};
+    return {
+      ...(buttonVariant() === "subtle" && { bd: `1px solid ${tokens["--osechi-color-border"]}` }),
+      ...(props.settings.overflowButtonProps?.size === undefined && { h: "1rem", mih: 0 }),
+    };
+  };
   const rest = () => (
     <Show when={shown() < total()}>
       <div
@@ -141,16 +155,18 @@ export function CollapsedPath(props: {
         >
           <div
             data-breadcrumbs-rest={props.settings.collapseFrom}
+            data-styled={isButtonUnstyled() ? undefined : ""}
             style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
           >
             <Menu.Target>
               <IconButton
-                variant="subtle"
-                color={buttonColor()}
+                {...buttonShape()}
                 size={24}
                 unstyled={props.settings.unstyled}
                 aria-label="Show collapsed breadcrumbs"
                 {...props.settings.overflowButtonProps}
+                variant={buttonVariant()}
+                color={buttonColor()}
               >
                 {props.settings.overflowButtonProps?.children ?? <BreadcrumbsDots />}
               </IconButton>

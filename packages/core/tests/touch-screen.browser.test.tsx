@@ -181,12 +181,24 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
   expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 });
 
-test.each(["start", "end"] as const)(
-  "on a touch screen, a press within 44 pixels reaches the links and the button of a path collapsed from its %s, and the button is drawn no larger than elsewhere",
-  async (side) => {
+type Collapse = Parameters<typeof Breadcrumbs>[0];
+
+const givenToAPath: Readonly<Record<string, Collapse>> = {
+  "with the look of the library": {},
+  "with a separator as narrow as it can be": { separator: ".", separatorMargin: 0 },
+  "with a button without the library's look": { overflowButtonProps: { unstyled: true } },
+};
+
+test.each(
+  (["start", "end"] as const).flatMap((side) =>
+    Object.entries(givenToAPath).map(([name, given]) => ({ side, name, given })),
+  ),
+)(
+  "on a touch screen, a path collapsed from its $side $name takes a press on all of each link",
+  async ({ side, given }) => {
     const host = mounted(() => (
-      <div style={{ padding: "20px", width: "150px" }}>
-        <Breadcrumbs collapse collapseFrom={side}>
+      <div style={{ width: "150px" }}>
+        <Breadcrumbs collapse collapseFrom={side} {...given}>
           <Link href="#path">Workspace</Link>
           <Link href="#path">Projects</Link>
           <Link href="#path">Data</Link>
@@ -198,16 +210,36 @@ test.each(["start", "end"] as const)(
       if (link.getClientRects().length === 0) link.dataset.hidden = "";
     }
     const targets = await commands.targetsOnATouchScreen(
-      pageOf(host.innerHTML),
+      `${pageOf(host.innerHTML)}<style>body{margin:0}</style>`,
       "button, a:not([data-hidden])",
     );
 
     expect(targets.length).toBeGreaterThan(1);
     expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
-    const button = targets.at(side === "start" ? 0 : -1);
-    expect(Math.min(...targets.map(({ reach }) => reach.height))).toBeGreaterThanOrEqual(44);
-    expect(button?.reach.width).toBeGreaterThanOrEqual(44);
-    expect([button?.width, button?.height]).toEqual([24, 24]);
+  },
+);
+
+test.each(["start", "end"] as const)(
+  "on a touch screen, the button of a path collapsed from its %s keeps its size, and an area of 44 pixels takes its press at the edge of the page",
+  async (side) => {
+    const host = mounted(() => (
+      <div style={{ width: "150px" }}>
+        <Breadcrumbs collapse collapseFrom={side}>
+          <Link href="#path">Workspace</Link>
+          <Link href="#path">Projects</Link>
+          <Link href="#path">Data</Link>
+        </Breadcrumbs>
+      </div>
+    ));
+    await expect.poll(() => host.querySelector("button")).not.toBeNull();
+    const [button] = await commands.targetsOnATouchScreen(
+      `${pageOf(host.innerHTML)}<style>body{margin:0}</style>`,
+      "button",
+    );
+
+    expect([button?.width, button?.height]).toEqual([24, 16]);
+    expect(Math.abs((button?.reach.width ?? 0) - 44)).toBeLessThanOrEqual(1);
+    expect(Math.abs((button?.reach.height ?? 0) - 44)).toBeLessThanOrEqual(1);
   },
 );
 

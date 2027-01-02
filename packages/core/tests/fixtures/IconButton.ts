@@ -11,6 +11,7 @@ export const iconButtonFixtures = {
     props: { children: "★", loading: true },
     keptOff: { loaderProps: {} },
     drawings: [{ loading: true }],
+    paintsAColor: true,
   },
   IconButtonGroup: {
     tag: "div",

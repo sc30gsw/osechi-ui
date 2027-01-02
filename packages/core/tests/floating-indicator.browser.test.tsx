@@ -521,6 +521,16 @@ const layouts: readonly (readonly [says: string, markup: string, style: string])
     `<div id="scroller" style="overflow: scroll; height: 100px"><div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px">x</button></div>`,
     "",
   ],
+  [
+    "an absolute box with a transform in a scrolled parent",
+    `<div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px; transform: scale(1)">x</button>`,
+    "overflow: scroll; height: 100px",
+  ],
+  [
+    "an absolute box with a transform in a scroller that does not contain it",
+    `<div id="scroller" style="overflow: scroll; height: 100px"><div style="height: 400px"></div><button class="box" id="target" style="position: absolute; top: 10px; left: 10px; transform: scale(1)">x</button></div>`,
+    "",
+  ],
   ["a parent with zoom", target, "padding: 20px; zoom: 1.5"],
   ["an element with zoom around it", `<div style="padding: 20px; zoom: 1.5">${target}</div>`, ""],
   [
@@ -537,7 +547,9 @@ const layouts: readonly (readonly [says: string, markup: string, style: string])
 
 test.each(layouts)("it lies on %s", async (_says, markup, style) => {
   const page = placedIn(markup, style);
-  page.parent.querySelector("#scroller")?.scrollTo(0, 50);
+  for (const scroller of [page.parent, page.parent.querySelector("#scroller")]) {
+    scroller?.scrollTo(0, 50);
+  }
   await framesDrawn(8);
   expect(page.offBy()).toBeLessThan(0.1);
 });
@@ -805,6 +817,16 @@ test("none of its own props is an attribute of its element", () => {
   ] satisfies (keyof Library.FloatingIndicatorProps)[]) {
     expect(written).not.toContain(prop.toLowerCase());
   }
+});
+
+test("it lies on a target that is outside its parent", async () => {
+  const outside = document.createElement("button");
+  outside.style.cssText = "position: absolute; top: 400px; left: 300px; width: 80px; height: 30px";
+  document.body.append(outside);
+  onTestFinished(() => outside.remove());
+  const page = mounted({ target: outside });
+  await framesDrawn(8);
+  expect(liesOver(page.drawn(), outside)).toBe(true);
 });
 
 test("it slides with a target whose place changes among the children of an element in its parent", async () => {

@@ -1016,6 +1016,16 @@ const stickyEntries: GridEntry[] = [
     },
     status: "holds",
   },
+  {
+    id: "DataGrid.sticky.offset-variable",
+    says: "stickyHeaderOffset writes --data-grid-sticky-header-offset on the root",
+    about: "variable --data-grid-sticky-header-offset",
+    fixture: grid({ stickyHeader: true, stickyHeaderOffset: 8 }),
+    assert: ({ root }) => {
+      expect(computed(root, "--data-grid-sticky-header-offset")).toBe(pixelsInRem(8));
+    },
+    status: "holds",
+  },
 ];
 
 const barEntries: GridEntry[] = [

@@ -2,6 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const sliderDefaults = {
   Slider: {
+    look: '"thick"',
     max: "100",
     min: "0",
     orientation: '"horizontal"',

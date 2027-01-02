@@ -3,6 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import type * as Library from "#/src/index.ts";
+import { shown } from "#/tests/popover-pages.tsx";
 
 const drawer = "UnstyledButton";
 
@@ -41,4 +42,9 @@ test("a Burger follows its own attributes and the ones a theme gives what draws 
     host.remove();
     diagnostics.finish();
   }
+});
+
+test("a Burger has the attributes it is given when no theme gives any", () => {
+  using page = shown(() => <Burger opened={false} attributes={{ root: { lang: "own" } }} />);
+  expect(page.host.querySelector("button")?.lang).toBe("own");
 });

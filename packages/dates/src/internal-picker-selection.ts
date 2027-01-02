@@ -4,6 +4,7 @@ import { createSignal, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
 import type { PickerSettings } from "#/src/internal-picker-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
+import type { TakesAPreset } from "#/src/internal-preset-chosen.tsx";
 import { datesOf, type WriteDate } from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
@@ -21,7 +22,11 @@ function isSameSelection(before: Selection | undefined, after: Selection): boole
 export function createPickerSelection(
   props: PickerSettings<DatePickerType> & { readonly type: DatePickerType },
   period: Period,
-  writes: { readonly value?: WriteDate; readonly preset?: WriteDate } = {},
+  writes: {
+    readonly value?: WriteDate;
+    readonly preset?: WriteDate;
+    readonly takesPreset?: TakesAPreset | null;
+  } = {},
 ) {
   const held = createHeldDates(props, writes.value);
   const { selected } = held;
@@ -71,7 +76,8 @@ export function createPickerSelection(
       inOnePress(() => {
         if (firstDate !== null) calendar.setDate(firstDate);
         calendar.setLevel(level);
-        take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+        if (writes.takesPreset) writes.takesPreset(firstDate && ([value].flat()[0] ?? null));
+        else take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
       });
     },
     marksOf: (date: DateStringValue) => {

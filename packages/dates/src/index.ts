@@ -1,5 +1,6 @@
 export { Calendar, type CalendarProps } from "#/src/Calendar.tsx";
 export { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
+export { DateInput, type DateInputProps } from "#/src/DateInput.tsx";
 export { DatePicker, type DatePickerProps } from "#/src/DatePicker.tsx";
 export { DatePickerInput, type DatePickerInputProps } from "#/src/DatePickerInput.tsx";
 export { Day, type DayProps } from "#/src/Day.tsx";
@@ -27,6 +28,7 @@ export {
   type CreateCalendarOptions,
   type RegisteredCalendar,
 } from "#/src/create-calendar.ts";
+export { createDateInput } from "#/src/create-date-input.ts";
 export { createDatePickerInput } from "#/src/create-date-picker-input.ts";
 export { createMonthPickerInput } from "#/src/create-month-picker-input.ts";
 export { createQuarterPickerInput } from "#/src/create-quarter-picker-input.ts";

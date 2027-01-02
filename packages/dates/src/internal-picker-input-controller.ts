@@ -24,7 +24,7 @@ export type RegisteredPickerInput = {
   /** The first date picked, or the `defaultDate` of the input, or `null`. */
   readonly valueDate: DateStringValue | null;
   /** The date to show with neither a value nor a `defaultDate`. */
-  readonly fallbackDate: DateStringValue;
+  readonly fallbackDate: DateStringValue | null;
   /** Whether the input is disabled or read only, so that its dropdown stays closed. */
   readonly disabled: boolean;
 };
@@ -32,7 +32,7 @@ export type RegisteredPickerInput = {
 export type PickerInputController = CalendarController & {
   /** Whether the dropdown is open. A disabled or read-only input shows none all the same. */
   readonly isDropdownOpened: Accessor<boolean>;
-  /** Opens the dropdown on the page of the value, or of `defaultDate`, or of today, and at `defaultLevel`. It does nothing while the dropdown is open or the input is disabled or read only. */
+  /** Opens the dropdown on the page of the value, or of `defaultDate`, or of today, and at `defaultLevel`. A `DateInput` opens again on the page it showed last. It does nothing while the dropdown is open or the input is disabled or read only. */
   readonly openDropdown: () => void;
   /** Closes the dropdown. The input then empties a range that has a start and no end, as when the user closes it. */
   readonly closeDropdown: () => void;
@@ -44,11 +44,16 @@ export type PickerInputController = CalendarController & {
   readonly registerPickerInput: (input: RegisteredPickerInput) => () => void;
 };
 
+export type OpeningRules = {
+  readonly firstLevel: CalendarLevel;
+  readonly reopensOnTheLastPage?: boolean;
+};
+
 export function createPickerInput(
   options: CreatePickerInputOptions,
-  firstLevel: CalendarLevel,
+  rules: OpeningRules,
 ): PickerInputController {
-  const levelAtFirst = () => untrack(() => options.defaultLevel) ?? firstLevel;
+  const levelAtFirst = () => untrack(() => options.defaultLevel) ?? rules.firstLevel;
   const calendar = createCalendar(
     merge(options, {
       get defaultLevel() {
@@ -68,10 +73,11 @@ export function createPickerInput(
   const goToTheValue = () => {
     const heldDate = options.date?.();
     const heldLevel = options.level?.();
-    if (heldDate === undefined) {
+    const shownDate = calendar.getDate();
+    if (heldDate === undefined && !(rules.reopensOnTheLastPage && shownDate !== null)) {
       const date =
         input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null;
-      if (date !== null && date !== calendar.getDate()) calendar.setDate(date);
+      if (date !== null && date !== shownDate) calendar.setDate(date);
     }
     if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) {
       calendar.setLevel(levelAtFirst());

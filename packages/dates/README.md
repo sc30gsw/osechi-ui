@@ -60,6 +60,7 @@ The package exports each component below with its props type, such as `CalendarP
 
 - `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
+- `DateInput`, with `DateInputProps`
 - `DatePicker`, with `DatePickerProps`
 - `DatePickerInput`, with `DatePickerInputProps`
 - `Day`, with `DayProps`

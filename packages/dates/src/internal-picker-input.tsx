@@ -4,6 +4,7 @@ import { pickProps, stableClassesLike, inOnePress } from "@osechi/core/authoring
 import { createMemo, createRenderEffect, merge, omit, untrack } from "solid-js";
 import {
   createPickerInput,
+  type OpeningRules,
   type PickerInputController,
   type RegisteredPickerInput,
 } from "#/src/internal-picker-input-controller.ts";
@@ -111,7 +112,24 @@ type PickerInputRootProps = {
 const firstOf = (value: DatePickerValue<DatePickerType> | undefined) =>
   toDateString(Array.isArray(value) ? value[0] : value);
 
-function createOwnController(props: PickerInputRootProps): PickerInputController {
+type OwnControllerProps = OpeningRules & {
+  settings: Pick<
+    PickerInputRootSettings,
+    | "date"
+    | "defaultDate"
+    | "defaultLevel"
+    | "defaultValue"
+    | "level"
+    | "maxLevel"
+    | "minLevel"
+    | "onDateChange"
+    | "onLevelChange"
+    | "popoverProps"
+    | "value"
+  >;
+};
+
+export function createOwnController(props: OwnControllerProps): PickerInputController {
   const onDropdownOpenedChange = createMemo(() => props.settings.popoverProps?.onChange);
   return createPickerInput(
     {
@@ -143,7 +161,7 @@ function createOwnController(props: PickerInputRootProps): PickerInputController
         return onDropdownOpenedChange();
       },
     },
-    props.firstLevel,
+    props,
   );
 }
 

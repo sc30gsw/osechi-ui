@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { callHandler, isNamedSize, pickProps } from "@osechi/core/authoring";
-import { omit, Show, untrack } from "solid-js";
+import { omit, Show, untrack, useContext } from "solid-js";
 import { Calendar } from "#/src/Calendar.tsx";
 import {
   calendarSettings,
@@ -22,6 +22,7 @@ import {
 } from "#/src/internal-shown-list.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { PickerPresets } from "#/src/internal-picker-presets.tsx";
+import { PresetChosenContext } from "#/src/internal-preset-chosen.tsx";
 import { createPickerSelection } from "#/src/internal-picker-selection.ts";
 import {
   type PickerPresetPart,
@@ -134,6 +135,7 @@ export function PickerRoot(props: PickerRootProps): JSX.Element {
     value:
       period === "week" ? writeStart((date) => startOfWeek(date, firstDayOfWeek())) : undefined,
     preset: period === "quarter" ? getQuarterStart : undefined,
+    takesPreset: useContext(PresetChosenContext),
   });
   const weeks =
     period === "week" ? createWeeks(props.settings, selection, firstDayOfWeek) : undefined;

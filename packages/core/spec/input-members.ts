@@ -352,6 +352,7 @@ export function fieldPartProps(
     | "Select"
     | "TextInput"
     | "Textarea"
+    | "DateInput"
     | "TimeInput"
     | PickerInputName,
   id: IdOf,

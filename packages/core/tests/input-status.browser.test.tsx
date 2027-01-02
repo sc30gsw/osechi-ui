@@ -190,6 +190,7 @@ const fields = {
   TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),
   WeekPickerInput: () => createComponent(library.WeekPickerInput, { ...named, error: "Wrong" }),
   YearPickerInput: () => createComponent(library.YearPickerInput, { ...named, error: "Wrong" }),
+  DateInput: () => createComponent(library.DateInput, { ...named, error: "Wrong" }),
 } satisfies {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<

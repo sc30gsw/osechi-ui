@@ -25,6 +25,7 @@ import { calendarHeaderLook } from "#/src/internal-arrow-look.tsx";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
 import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
 import { createLevelSelects } from "#/src/internal-level-select.ts";
+import { useTabIndex } from "#/src/internal-tab-index.tsx";
 import type {
   CalendarHeaderLevelSettings,
   CalendarHeaderSettings,
@@ -228,6 +229,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
     }),
     attributesOf: { calendarHeaderLevel: () => ({ disabled: !props.hasNextLevel }) },
   });
+  const tabIndex = useTabIndex();
   const previousIcon = children(() => props.previousIcon);
   const nextIcon = children(() => props.nextIcon);
   const turn = (
@@ -241,7 +243,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
         data-direction={direction}
         data-disabled={props[`${direction}Disabled`] ? "" : undefined}
         disabled={props[`${direction}Disabled`]}
-        tabindex={props[`${direction}Disabled`] ? -1 : 0}
+        tabindex={tabIndex(!props[`${direction}Disabled`])}
         aria-label={props[`${direction}Label`]}
         onClick={given.press}
       >
@@ -282,7 +284,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
         data-static={undefined}
         disabled={false}
         aria-label={props.levelControlAriaLabel}
-        tabindex={0}
+        tabindex={tabIndex(true)}
         onClick={() => props.onLevelClick?.()}
       >
         {props.label}

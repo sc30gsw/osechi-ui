@@ -16,13 +16,12 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
-import { tokens } from "@osechi/core/authoring/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
 import { children, createEffect, Show, untrack } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { HiddenDatesInput } from "#/src/hidden-dates-input.tsx";
 import { ClearSection } from "#/src/internal-clear-section.tsx";
 import { withDropdownRoom } from "#/src/internal-dropdown-room.ts";
+import { dropdownStyles } from "#/src/internal-dropdown-styles.tsx";
 import { createNameFromLabelAndValue } from "#/src/internal-picker-input-name.ts";
 import type { PickerInputSharedProps } from "#/src/internal-picker-input-shared.ts";
 import { datesOf } from "#/src/internal-selected-dates.ts";
@@ -30,20 +29,12 @@ import { toDateString } from "#/src/to-date-string.ts";
 import { toDateTimeString } from "#/src/to-date-time-string.ts";
 import type { DatePickerType, DatePickerValue } from "#/src/types.ts";
 
-const styles = stylex.create({
-  root: {},
-  input: {},
-  dropdownContent: {
-    boxSizing: "border-box",
-    margin: "-0.25rem",
-    marginInlineStart: { default: "-0.25rem", ":is([data-with-presets])": "-0.75rem" },
-    maxHeight: `calc(var(--dates-dropdown-room, 100dvh) - 2 * ${tokens["--osechi-spacing-md"]} + 0.375rem)`,
-    maxWidth: `calc(100dvw - 0.625rem - 2 * ${tokens["--osechi-spacing-md"]})`,
-    overflow: "auto",
-    padding: "0.25rem",
-  },
-  submitButton: { marginTop: tokens["--osechi-spacing-md"] },
-});
+const styles = {
+  root: dropdownStyles.root,
+  input: dropdownStyles.input,
+  dropdownContent: dropdownStyles.dropdownContent,
+  submitButton: dropdownStyles.submitButton,
+};
 
 type InputPart = Exclude<keyof typeof InputBase.classes, "root">;
 
@@ -158,8 +149,9 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
       unstyled={props.unstyled}
       {...props.clearButtonProps}
       onClick={(event: MouseEvent) => {
+        const onClick = props.clearButtonProps?.onClick;
         props.onClear?.();
-        callHandler(props.clearButtonProps?.onClick, event);
+        callHandler(onClick, event);
       }}
     />
   );

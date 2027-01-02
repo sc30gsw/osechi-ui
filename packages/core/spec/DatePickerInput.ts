@@ -5,24 +5,7 @@ import {
   pickerInputParts,
   pickerInputProps,
 } from "#/spec/picker-input-members.ts";
-import { headerParts, monthsListParts, yearsListParts } from "#/spec/picker-members.ts";
-
-const partsOfThePicker = [
-  ...headerParts.filter((part) => part !== "root"),
-  ...yearsListParts,
-  "month",
-  "monthThead",
-  "weekdaysRow",
-  "weekday",
-  "monthTbody",
-  "monthRow",
-  "monthCell",
-  "weekNumber",
-  "weekControl",
-  "day",
-  ...monthsListParts,
-  "datePickerRoot",
-] as const;
+import { datePickerParts } from "#/spec/picker-members.ts";
 
 const reference = {
   props: [...pickerInputProps, "label", "error", "success", "required", "inputWrapperOrder"],
@@ -42,7 +25,8 @@ export const datePickerInputSpec: FunctionSpec<typeof reference> = {
     ...entriesOverInputBase("DatePickerInput", (area) => `DatePickerInput.${area}`, { size: "sm" }),
     ...fieldEntries("DatePickerInput", (area) => `DatePickerInput.${area}`, "button", [
       ...pickerInputParts,
-      ...partsOfThePicker,
+      ...datePickerParts,
+      "datePickerRoot",
     ]),
   ],
 };

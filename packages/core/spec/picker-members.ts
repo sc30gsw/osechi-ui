@@ -42,6 +42,22 @@ export const monthsListParts = [
   "monthsListControl",
 ] as const;
 
+export const datePickerParts = [
+  ...headerParts.filter((part) => part !== "root"),
+  ...yearsListParts,
+  "month",
+  "monthThead",
+  "weekdaysRow",
+  "weekday",
+  "monthTbody",
+  "monthRow",
+  "monthCell",
+  "weekNumber",
+  "weekControl",
+  "day",
+  ...monthsListParts,
+] as const;
+
 export const quartersListParts = [
   "quartersList",
   "quartersListRow",

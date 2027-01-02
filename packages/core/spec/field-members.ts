@@ -26,6 +26,7 @@ type Field =
   | "Select"
   | "TextInput"
   | "Textarea"
+  | "DateInput"
   | "TimeInput"
   | PickerInputName;
 

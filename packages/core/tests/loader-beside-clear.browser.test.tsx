@@ -6,8 +6,16 @@ import type * as Library from "#/src/index.ts";
 import type * as Dates from "../../dates/src/index.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Autocomplete, Cascader, DatePickerInput, FileInput, MultiSelect, Select, TimePicker } =
-  await builtLibraries<typeof Library & typeof Dates>();
+const {
+  Autocomplete,
+  Cascader,
+  DateInput,
+  DatePickerInput,
+  FileInput,
+  MultiSelect,
+  Select,
+  TimePicker,
+} = await builtLibraries<typeof Library & typeof Dates>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -138,6 +146,10 @@ clearsWhileItLoads("a field that takes files", (given) => (
 
 clearsWhileItLoads("a field that takes a date", (given) => (
   <DatePickerInput {...field} {...given} defaultValue="2026-03-14" />
+));
+
+clearsWhileItLoads("a field to type a date in", (given) => (
+  <DateInput {...field} {...given} defaultValue="2026-03-14" />
 ));
 
 clearsWhileItLoads("a field that takes a time", (given) => (

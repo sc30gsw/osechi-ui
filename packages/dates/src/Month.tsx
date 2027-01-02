@@ -34,6 +34,7 @@ import {
 import { useDayPicker } from "#/src/internal-day-picker.tsx";
 import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
+import { useTabIndex } from "#/src/internal-tab-index.tsx";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { createWeekRows } from "#/src/internal-week-rows.ts";
@@ -264,9 +265,10 @@ export function Month(rawProps: MonthProps): JSX.Element {
       format: defaultLabelFormats.dayName,
       locale: dates.getLocale(props.locale),
     });
+  const tabIndex = useTabIndex();
   const tabIndexOf = (date: DateStringValue) => {
     if (props.static) return undefined;
-    return !picker?.weeks && date === tabStop() ? 0 : -1;
+    return tabIndex(!picker?.weeks && date === tabStop());
   };
   const weekdaysSize = () =>
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
@@ -304,7 +306,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         <WeekControl
                           part={part}
                           given={line().given}
-                          tabindex={weekRows?.tabStop() === line().start ? 0 : -1}
+                          tabindex={tabIndex(weekRows?.tabStop() === line().start)}
                           onPick={() => picker?.weeks?.pick(line().start)}
                           onPoint={() => picker?.weeks?.hover(line().start)}
                           onKeyDown={(event) => focus?.press(event, line().start, "weeks")}

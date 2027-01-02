@@ -25,6 +25,7 @@ export const colorInputFixtures = {
       success: "Ok",
       leftSection: undefined,
       rightSection: "R",
+      eyeDropperIcon: "+",
       bottomSection: "B",
     },
     elementPropsMissingFromServerMarkup: ["eyeDropperIcon"],

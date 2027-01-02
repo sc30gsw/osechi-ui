@@ -328,6 +328,27 @@ function strategyProblems(name: string, job: Job, options?: GateJobOptions): str
   ];
 }
 
+function wiringOf(options?: GateJobOptions): Record<string, unknown> {
+  return {
+    ...(options?.needs === undefined ? {} : { needs: options.needs }),
+    ...(options?.gateOutput === undefined
+      ? {}
+      : {
+          outputs: {
+            [options.gateOutput]: `\${{ steps.${options.gateOutput}.outputs.${options.gateOutput} }}`,
+          },
+        }),
+  };
+}
+
+function wiringProblems(name: string, job: Job, wiring: Record<string, unknown>): string[] {
+  return Object.entries(wiring).flatMap(([key, value]) =>
+    isDeepStrictEqual(job[key], value)
+      ? []
+      : [`the ${name} job has ${key} ${JSON.stringify(job[key])}, not ${JSON.stringify(value)}.`],
+  );
+}
+
 export function gateJobProblems(
   workflow: Workflow,
   name: string,
@@ -338,16 +359,7 @@ export function gateJobProblems(
   const pinned = catalogVitePlus();
   const job = workflow.jobs?.[name];
   if (job === undefined) return [`the workflow has no ${name} job.`];
-  const wiring = {
-    ...(options?.needs === undefined ? {} : { needs: options.needs }),
-    ...(options?.gateOutput === undefined
-      ? {}
-      : {
-          outputs: {
-            [options.gateOutput]: `\${{ steps.${options.gateOutput}.outputs.${options.gateOutput} }}`,
-          },
-        }),
-  };
+  const wiring = wiringOf(options);
   const gateSecrets = secretsNamedIn(options?.env ?? {}).map(({ read }) => read);
   return [
     ...keysBeyond(workflow, keysOfAGateWorkflow).map(
@@ -365,11 +377,7 @@ export function gateJobProblems(
       : [
           `the ${name} job has if ${JSON.stringify(job.if)}, not ${JSON.stringify(options.onlyIf)}.`,
         ]),
-    ...Object.entries(wiring).flatMap(([key, value]) =>
-      isDeepStrictEqual(job[key], value)
-        ? []
-        : [`the ${name} job has ${key} ${JSON.stringify(job[key])}, not ${JSON.stringify(value)}.`],
-    ),
+    ...wiringProblems(name, job, wiring),
     ...keysBeyond(job, [
       ...keysOfAGateJob,
       ...Object.keys(wiring),

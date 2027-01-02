@@ -48,7 +48,7 @@ export type ComboboxTargetAttributes = {
 
 const lateEnterOfAnInputMethod = 229;
 
-function endsAComposition(event: KeyboardEvent): boolean {
+export function endsAComposition(event: KeyboardEvent): boolean {
   return Reflect.get(event, "keyCode") === lateEnterOfAnInputMethod;
 }
 

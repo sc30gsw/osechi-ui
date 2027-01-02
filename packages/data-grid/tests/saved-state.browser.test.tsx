@@ -138,6 +138,7 @@ test("every part comes back when the page opens again, with the page it was on",
     "columnSizing",
     "columnPinning",
     "rowPinning",
+    "expanded",
     "rowSelection",
   ] as const;
   const state = {
@@ -148,12 +149,18 @@ test("every part comes back when the page opens again, with the page it was on",
     columnSizing: { name: 260 },
     columnPinning: { start: ["__select__", "crew"], end: [] },
     rowPinning: { top: ["b12"], bottom: [] },
+    expanded: { b11: true },
     rowSelection: { b11: true },
   };
   localStorage.setItem(key, JSON.stringify(state));
   const { store } = await opened(
     { persistedState: all },
-    { withColumnPinning: true, withGlobalFilter: true, withRowPinning: true },
+    {
+      withColumnPinning: true,
+      withGlobalFilter: true,
+      withRowExpansion: true,
+      withRowPinning: true,
+    },
   );
   for (const name of all) expect(store()[name], name).toEqual(state[name]);
   vi.advanceTimersByTime(300);
@@ -176,17 +183,18 @@ test.for([
   ["null", "null"],
   [
     "another shape",
-    '{"sorting":"crew","pagination":{"pageIndex":-1,"pageSize":0},"columnPinning":{"start":"crew"},"rowPinning":{"top":[1],"bottom":[]}}',
+    '{"sorting":"crew","pagination":{"pageIndex":-1,"pageSize":0},"columnPinning":{"start":"crew"},"rowPinning":{"top":[1],"bottom":[]},"expanded":{"b1":"yes"}}',
   ],
   ["a broken item", '{"sorting":[{"id":"crew"}],"pagination":{"pageIndex":1}}'],
 ] as const)("what is stored as %s is passed over", async ([, text]) => {
   localStorage.setItem(key, text);
   const { store } = await opened({
-    persistedState: ["sorting", "pagination", "columnPinning", "rowPinning"],
+    persistedState: ["sorting", "pagination", "columnPinning", "rowPinning", "expanded"],
   });
   expect(store().sorting).toEqual([]);
   expect(store().columnPinning).toEqual({ start: [], end: [] });
   expect(store().rowPinning).toEqual({ top: [], bottom: [] });
+  expect(store().expanded).toEqual({});
   expect(store().pagination).toEqual({ pageIndex: 0, pageSize: 5 });
   expect(store().table.getRowModel().rows).toHaveLength(5);
 });
@@ -335,4 +343,10 @@ test("state that the app holds comes back through its callback", async () => {
   flush();
   expect(sorting()).toEqual(sorted);
   expect(store().table.getRowModel().rows[0]?.original.crew).toBe(4);
+});
+
+test("a tree that was open in every row comes back open", async () => {
+  localStorage.setItem(key, JSON.stringify({ expanded: true }));
+  const { store } = await opened({ persistedState: ["expanded"] }, { withRowExpansion: true });
+  expect(store().expanded).toBe(true);
 });

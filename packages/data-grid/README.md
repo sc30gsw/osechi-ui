@@ -184,6 +184,35 @@ const store = createDataGrid({
 - Give each pinned column a `size`, since the next one stands where its width ends.
 - A pinned row shows on every page, unless `keepPinnedRows` is `false`. It has no row number.
 
+## Rows that open, and trees
+
+With `withRowExpansion` each row has a button that opens it, and `renderExpandedRow` gives what an open row shows under itself.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, withRowExpansion: true });
+
+<DataGrid<Part> store={store} renderExpandedRow={(open) => <p>{open.row.original.note}</p>} />;
+```
+
+`getSubRows` makes the grid a tree. The button then stands in the first column, before its text.
+
+```tsx
+const store = createDataGrid({
+  data: folders,
+  columns,
+  getRowId: (folder) => folder.path,
+  getSubRows: (folder) => folder.children,
+});
+```
+
+- Enter on a row that has focus opens and closes it, and so does a click with `expandOnRowClick`.
+- `getRowCanExpand` says which rows can open.
+- `expanded` and `onExpandedChange` hold the open rows in the app. `expanded: true` opens every row.
+- The rows under an open row count for the page. With `paginateExpandedRows: false` they stay on the page of the row over them.
+- Give `getRowId` too when records can move, or another row is open after the move.
+- Read `open.row` where you show it, as above. A change of the record then keeps the panel and the focus in it.
+- A tree shows no panel: it leaves `renderExpandedRow` out.
+
 ## A footer for the pages
 
 `DataGrid.Footer` stands under the rows. It tells which rows are on show, lets the user choose how many a page holds, and goes to the other pages.
@@ -225,12 +254,12 @@ createDataGridState({
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.
 
-| Key       | What it does                      |
-| --------- | --------------------------------- |
-| Up, Down  | Focuses the row before or after   |
-| Home, End | Focuses the first or the last row |
-| Enter     | Calls `onRowClick`                |
-| Escape    | Takes focus away from the row     |
+| Key       | What it does                                                |
+| --------- | ----------------------------------------------------------- |
+| Up, Down  | Focuses the row before or after                             |
+| Home, End | Focuses the first or the last row                           |
+| Enter     | Calls `onRowClick`, and opens or closes a row that can open |
+| Escape    | Takes focus away from the row                               |
 
 Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, which do nothing after `preventDefault()`. It also hears the keys pressed in a control of the row, so ask which one has focus.
 

@@ -5,6 +5,7 @@ import type { RowData } from "#/src/internal-table-core.ts";
 import type { DataGridCell, DataGridRow, DataGridRowProps } from "#/src/types.ts";
 
 export type Grid<Data extends RowData, Props = object> = {
+  readonly expandsRows: () => boolean;
   readonly props: Props;
   readonly order: RowOrder<Data>;
   readonly rows: Accessor<readonly DataGridRow<Data>[]>;

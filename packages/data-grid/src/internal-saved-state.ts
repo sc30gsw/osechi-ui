@@ -74,6 +74,9 @@ export const restoreState = {
   rowPinning: (table, saved) => {
     if (isRowPins(saved)) table.setRowPinning(saved);
   },
+  expanded: (table, saved) => {
+    if (saved === true || isRecordOf(saved, isYesOrNo)) table.setExpanded(saved);
+  },
   rowSelection: (table, saved) => {
     if (!isRecordOf(saved, isYesOrNo)) return;
     table.setRowSelection(

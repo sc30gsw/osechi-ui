@@ -43,6 +43,8 @@ export {
   type DataGridColumnResizeMode,
   type DataGridColumnSizing,
   type DataGridEmptyStatePayload,
+  type DataGridExpanded,
+  type DataGridExpandedRowPayload,
   type DataGridFacetedValue,
   type DataGridFeatures,
   type DataGridFilterFn,

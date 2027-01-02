@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vite-plus/test";
-import { otherEnginesJob, shardsOf, storiesJobs } from "#/tests/support/verify-jobs.ts";
+import { otherEnginesJob, storiesJobs, webkitStoryShardsJob } from "#/tests/support/verify-jobs.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 
 type Shell = (parts: TemplateStringsArray, ...values: unknown[]) => Promise<{ stdout: string }>;
@@ -7,9 +7,15 @@ type Shell = (parts: TemplateStringsArray, ...values: unknown[]) => Promise<{ st
 type SourceJob = {
   steps?: readonly {
     name?: string;
-    do?: (ctx: { inputs: object; matrix: object; sh: Shell }) => unknown;
+    do?: (ctx: {
+      inputs: object;
+      matrix: object;
+      sh: Shell;
+      setOutput?: (name: string, value: unknown) => unknown;
+    }) => unknown;
   }[];
-  matrix?: Record<string, readonly unknown[]>;
+  needs?: readonly string[];
+  matrix?: Record<string, unknown>;
   matrixInclude?: readonly Record<string, unknown>[];
 };
 
@@ -65,18 +71,42 @@ test(
     );
     expect(jobs.get("e2e")?.matrixInclude).toEqual(cells);
     expect(jobs.get("test")?.matrix).toEqual(shards);
-    expect(jobs.get("stories-webkit")?.matrix).toEqual(github["stories-webkit"]?.strategy?.matrix);
+    expect(jobs.get("stories-webkit")?.matrix).toEqual({
+      shard: { from: webkitStoryShardsJob, output: "shards" },
+    });
+  },
+);
+
+test(
+  "the WebKit stories of TanStack Source wait for the job that hands them the shards it read from the script",
+  { tags: ["rule:pull-request-push-main"] },
+  async () => {
+    const { jobs } = await sourceWorkflow();
+    const given = new Map<string, unknown>();
+
+    await jobs
+      .get(webkitStoryShardsJob)
+      ?.steps?.find((step) => step.name === "Shards")
+      ?.do?.({
+        inputs: {},
+        matrix: {},
+        sh: () => Promise.resolve({ stdout: 'shards=["1/2","2/2"]\n' }),
+        setOutput: (name, value) => given.set(name, value),
+      });
+
+    expect(given).toEqual(new Map([["shards", ["1/2", "2/2"]]]));
+    expect(jobs.get("stories-webkit")?.needs).toEqual([webkitStoryShardsJob]);
   },
 );
 
 test.for(storiesJobs)(
   "the $name job of TanStack Source runs its projects in its engines",
   { tags: ["rule:pull-request-push-main"] },
-  async ({ name, engines, projects, leastShards }) => {
+  async ({ name, engines, projects, shardsFrom }) => {
     const { jobs } = await sourceWorkflow();
     const commands: string[] = [];
-    const count = shardsOf(workflowAt(".github/workflows/ci.yml"), name).length;
-    const shard = leastShards === undefined ? [] : [`--shard=1/${count}`];
+    const matrix = shardsFrom === undefined ? {} : { shard: "1/2" };
+    const shard = shardsFrom === undefined ? [] : ["--shard=1/2"];
     const sh: Shell = (parts, ...values) => {
       commands.push(String.raw({ raw: parts }, ...values.map((value) => [value].flat().join(" "))));
       return Promise.resolve({ stdout: "" });
@@ -85,7 +115,7 @@ test.for(storiesJobs)(
     await jobs
       .get(name)
       ?.steps?.find((step) => step.name === "Stories")
-      ?.do?.({ inputs: { base: "main" }, matrix: { shard: 1 }, sh });
+      ?.do?.({ inputs: { base: "main" }, matrix, sh });
 
     expect(commands).toContain(`vp exec playwright install --with-deps ${engines.join(" ")}`);
     expect(commands.at(-1)).toContain(`OSECHI_ENGINES=${engines.join(" ")} `);

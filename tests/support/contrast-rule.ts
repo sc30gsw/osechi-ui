@@ -52,6 +52,7 @@ export function colorContrastRuleOf(parts: readonly PartContrast[]) {
   const drawn = [...excepted, ...parts.flatMap(({ inactiveText = [] }) => inactiveText)];
   const leftOut = [
     ...(drawn.length === 0 ? [] : [byItsClass(drawn)]),
+    ...(excepted.length === 0 ? [] : [`${byItsClass(excepted)} > bdi`]),
     ...labelsIn(
       excepted,
       "",

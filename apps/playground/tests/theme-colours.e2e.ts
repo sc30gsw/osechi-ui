@@ -14,7 +14,7 @@ import {
 
 const test = base.extend(showsOnly("../src/sections/ThemeColoursSection.tsx"));
 
-const component = "theme colours";
+const component = "テーマの色";
 
 function sectionOf(page: Page) {
   return page.getByRole("region", { name: themeColoursSection });
@@ -39,11 +39,16 @@ describe("the theme's colours in a freshly hydrated page", () => {
       const read = (name: string) => section.getByLabel(name, { exact: true });
       const { palette, shade } = themeColoursSamples;
       const painting = button(themeColoursNames.paint(palette));
+      const still = {
+        image: "theme-colours-text",
+        parts: [painting, read(themeColoursNames.contrastColor(palette))],
+      };
 
       await caption(
         browser,
         component,
-        "Step 1. Before: the theme's own palette paints its shade 6, salmon, with the theme's black as the text, and the colour functions name the tokens it reads.",
+        "変える前：テーマの palette は 6 番目の色（サーモン）で塗られ、文字はテーマの black。右の関数は、その色の変数を返す。",
+        still,
       );
       await expect.poll(() => painted(painting, "backgroundColor")).toBe("rgb(250, 128, 114)");
       expect(await painted(painting, "color")).toBe("rgb(26, 26, 46)");
@@ -60,7 +65,7 @@ describe("the theme's colours in a freshly hydrated page", () => {
       await caption(
         browser,
         component,
-        "Step 2. The accent virtual colour paints as teal in the light scheme and as grape in the dark scheme.",
+        "仮想の色 accent は、明るい画面で teal、暗い画面で grape になる。",
       );
       for (const scheme of ["light", "dark"]) {
         const island = section.getByRole("group", { name: themeColoursNames.island(scheme) });
@@ -77,11 +82,89 @@ describe("the theme's colours in a freshly hydrated page", () => {
       await caption(
         browser,
         component,
-        "Step 3. After turning the theme's autoContrast off: the palette's Button's text is the theme's white, and getContrastColor names the white token.",
+        "変えた後：autoContrast を切った。文字はテーマの white になり、getContrastColor も white の変数を返す。",
+        still,
       );
       expect(await read(themeColoursNames.contrastColor(palette)).textContent()).toBe(
         "var(--osechi-color-white,#fff)",
       );
+    },
+  );
+
+  test(
+    "an inner provider gives accent other palettes, and action, two virtual colours over it, follows; one that puts teal and grape in each other's place leaves their colours as they are",
+    { tags: ["rule:theme-colour-keys"] },
+    async ({ browser, hydrated }) => {
+      const title = "仮想の色の上の仮想の色";
+      await focusOn(browser, themeColoursId, title);
+      const section = sectionOf(playwrightPage(hydrated));
+      const inScheme = (scheme: string, name: (scheme: string) => string) =>
+        section
+          .getByRole("group", { name: themeColoursNames.island(scheme) })
+          .getByRole("button", { name: name(scheme), exact: true });
+      const schemes = ["light", "dark"] as const;
+      const paintedAs = (name: (scheme: string) => string) =>
+        Promise.all(
+          schemes.flatMap((scheme) =>
+            (["backgroundColor", "color"] as const).map((property) =>
+              painted(inScheme(scheme, name), property),
+            ),
+          ),
+        );
+      const parts = schemes.map((scheme) => inScheme(scheme, themeColoursNames.actionIn));
+      const inside = (name: string) => section.getByRole("button", { name, exact: true });
+      const layers = {
+        image: "theme-colours-layers",
+        parts: [inside(themeColoursNames.accentInside), inside(themeColoursNames.actionInside)],
+      };
+      const paintedInside = () =>
+        Promise.all(layers.parts.map((part) => painted(part, "backgroundColor")));
+      const swap = { image: "theme-colours-swap", parts };
+      const press = (name: string) => section.getByRole("button", { name }).click();
+
+      const first = await paintedAs(themeColoursNames.paletteIn);
+      expect(await paintedAs(themeColoursNames.actionIn)).toEqual(first);
+      const [accentBefore, actionBefore] = await paintedInside();
+      expect(actionBefore).toBe(accentBefore);
+      await caption(
+        browser,
+        title,
+        "変える前：action は accent の 2 つ上の色。どちらも teal になる。",
+        layers,
+      );
+      await press(themeColoursNames.otherAccent);
+      await expect.poll(() => paintedAs(themeColoursNames.paletteIn)).not.toEqual(first);
+      await expect
+        .poll(() => paintedAs(themeColoursNames.actionIn))
+        .toEqual(await paintedAs(themeColoursNames.paletteIn));
+      const [accentAfter, actionAfter] = await paintedInside();
+      expect(accentAfter).not.toBe(accentBefore);
+      expect(actionAfter).toBe(accentAfter);
+      await caption(
+        browser,
+        title,
+        "変えた後：内側のテーマで accent だけを変えた。action も orange になる。",
+        layers,
+      );
+
+      await press(themeColoursNames.otherAccent);
+      await expect.poll(() => paintedAs(themeColoursNames.actionIn)).toEqual(first);
+      await caption(browser, title, "入れ替える前：teal と grape で塗られている。", swap);
+      await press(themeColoursNames.swap);
+      await expect
+        .poll(() =>
+          section
+            .getByRole("button", { name: themeColoursNames.swap })
+            .getAttribute("aria-pressed"),
+        )
+        .toBe("true");
+      await caption(
+        browser,
+        title,
+        "入れ替えた後：teal と grape を互いの上に置いた。輪になるので使わず、元の色のまま塗る。",
+        swap,
+      );
+      expect(await paintedAs(themeColoursNames.actionIn)).toEqual(first);
     },
   );
 });

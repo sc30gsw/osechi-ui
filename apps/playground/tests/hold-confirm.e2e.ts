@@ -49,6 +49,12 @@ const uncovered = async (button: Locator) =>
   Number.parseFloat(/inset\(\S+ ([\d.]+)%/.exec(await filledFrom(button))?.[1] ?? "0");
 const statusOf = (button: Locator) => button.getAttribute("data-status");
 
+async function middleOf(button: Locator) {
+  const box = await button.boundingBox();
+  if (box === null) throw new Error("The button is not on the page.");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 async function pressDown(page: Page, button: Locator) {
   await button.hover();
   await page.mouse.down();
@@ -100,6 +106,30 @@ describe("HoldConfirm in a freshly hydrated page", () => {
     await press("Server agrees");
     await expect.poll(() => shownIn(main)).toBe(done);
     await tellSettled("サーバーが受け付けた後：完了と示した。", "hold", main, asked);
+  });
+
+  test("a finger that drifts inside the button keeps filling it, and one that leaves it runs nothing", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, holdConfirmSectionId, component);
+    const { page, section, main, asked, press, tell, tellSettled } = opened(browser, hydrated);
+    await press("Long hold");
+    await settled(page);
+    await pressDown(page, main);
+    await expect.poll(() => uncovered(main)).toBeLessThan(90);
+    await tell("押している途中：指はボタンの中央にある。", "drift", main, asked);
+    const before = await uncovered(main);
+    const { x, y } = await middleOf(main);
+    await page.mouse.move(x + 40, y + 4, { steps: 8 });
+    await expect.poll(() => uncovered(main)).toBeLessThan(before - 10);
+    await tell("指が右へ 40 ピクセルずれた後：塗りは止まらない。", "drift", main, asked);
+    await page.mouse.move(x, y + 60, { steps: 8 });
+    await expect.poll(() => main.getAttribute("data-holding")).toBeNull();
+    await page.mouse.up();
+    await section.getByText(/server got 0 requests/).waitFor();
+    expect(await shownIn(main)).toBe(label);
+    await tellSettled("指がボタンの外へ出た後：塗りが戻り、何も実行しない。", "drift", main, asked);
   });
 
   test("a done button rests again, a second press and a held key confirm too, and a refusal stays until the next try", async ({

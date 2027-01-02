@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { announce, rendersSomething } from "@osechi/core/authoring";
-import { type Accessor, children, createEffect } from "solid-js";
+import { type Accessor, children, createEffect, latest } from "solid-js";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 
 type Outcome = Exclude<ActionStatus, "idle">;
@@ -30,7 +30,8 @@ export function createActionWords(of: {
     done: children(of.doneLabel),
     failed: children(of.failedLabel),
   };
-  const hasWords = (message: Message) => message === "label" || rendersSomething(given[message]());
+  const hasWords = (message: Message) =>
+    message === "label" || latest(() => rendersSomething(given[message]()));
   const shown = (): Message => {
     const status = of.status();
     if (of.isArmed() && hasWords("hint") && takesAPress(status)) return "hint";

@@ -195,43 +195,51 @@ test.for(["label", "failedLabel"] as const)(
   },
 );
 
-test("a refused action fails at once while the text of its label still loads again", async () => {
-  const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
-  const [version, setVersion] = createSignal(0);
-  const Payment = () => {
-    const total = createMemo(() => loads[version()].promise);
-    return (
-      <SlideConfirm
-        data-testid="button"
-        label={`Slide to pay ${total()}`}
-        hint={hint}
-        onConfirm={() => {
-          setVersion(1);
-          return Promise.reject(new Error("refused"));
-        }}
-        onError={() => undefined}
-      />
-    );
-  };
-  using page = shown(() => (
-    <Loading fallback="Loading">
-      <Payment />
-    </Loading>
-  ));
-  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-  loads[0].resolve("5");
-  await pass(0);
-  const button = page.get("button");
-  const now = () => [button.dataset.status, button.querySelector("[data-shown]")?.textContent];
-  button.click();
-  await pass(600);
-  button.click();
-  await pass(0);
-  expect(now(), "while it loads").toEqual(["failed", "Slide to pay 5"]);
-  loads[1].resolve("6");
-  await pass(0);
-  expect(now(), "once it has loaded").toEqual(["failed", "Slide to pay 6"]);
-});
+test.for([
+  ["label", "Slide to pay 5", "Slide to pay 6"],
+  ["hint", label, label],
+  ["failedLabel", "Not paid 5", "Not paid 6"],
+] as const)(
+  "a refused action fails at once while the text of its %s still loads again",
+  async ([prop, before, after]) => {
+    const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+    const [version, setVersion] = createSignal(0);
+    const Payment = () => {
+      const total = createMemo(() => loads[version()].promise);
+      return (
+        <SlideConfirm
+          data-testid="button"
+          label={prop === "label" ? `Slide to pay ${total()}` : label}
+          hint={prop === "hint" ? `Press again to pay ${total()}` : hint}
+          failedLabel={prop === "failedLabel" ? `Not paid ${total()}` : undefined}
+          onConfirm={() => {
+            setVersion(1);
+            return Promise.reject(new Error("refused"));
+          }}
+          onError={() => undefined}
+        />
+      );
+    };
+    using page = shown(() => (
+      <Loading fallback="Loading">
+        <Payment />
+      </Loading>
+    ));
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    loads[0].resolve("5");
+    await pass(0);
+    const button = page.get("button");
+    const now = () => [button.dataset.status, button.querySelector("[data-shown]")?.textContent];
+    button.click();
+    await pass(600);
+    button.click();
+    await pass(0);
+    expect(now(), "while it loads").toEqual(["failed", before]);
+    loads[1].resolve("6");
+    await pass(0);
+    expect(now(), "once it has loaded").toEqual(["failed", after]);
+  },
+);
 
 test("the label never shows a new amount while onConfirm still reads the old one", async () => {
   const quotes = { 5: Promise.withResolvers<string>(), 6: Promise.withResolvers<string>() };

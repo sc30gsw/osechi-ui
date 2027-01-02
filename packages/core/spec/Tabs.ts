@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { atRest, computed, fixture, tabs, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, tabs, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -295,7 +295,7 @@ function walked({
       all(tab)[from].focus();
       for (const [key, focused, selected] of steps) {
         pressed(key);
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(
             { focused: focusedIn(all(tab)), selected: selectedIn(all(tab)) },
             `after ${key}`,
@@ -1176,7 +1176,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         onChange.mockClear();
         expect(shownTabs(all), "at first").toEqual({ selected: [1], shown: [1] });
         all(tab)[2].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(shownTabs(all), "after the click").toEqual({ selected: [2], shown: [2] }),
         );
         expect(
@@ -1194,7 +1194,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all, update }) => {
         onChange.mockClear();
         all(tab)[1].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(
             onChange.mock.calls.map(([value]) => value),
             "onChange",
@@ -1224,7 +1224,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         expect(shownTabs(all), "with null").toEqual({ selected: [], shown: [] });
         all(tab)[0].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(shownTabs(all), "after a click").toEqual({ selected: [0], shown: [0] }),
         );
       },
@@ -1243,9 +1243,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         expect(onChange, "without it").not.toHaveBeenCalled();
         update({ allowTabDeactivation: true });
         all(tab)[0].click();
-        await vi.waitFor(() =>
-          expect(shownTabs(all), "with it").toEqual({ selected: [], shown: [] }),
-        );
+        await soon(() => expect(shownTabs(all), "with it").toEqual({ selected: [], shown: [] }));
         expect(
           onChange.mock.calls.map(([value]) => value),
           "onChange",
@@ -1531,7 +1529,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       about: "export TabsTab",
       fixture: given({ TabsTab: { id: "own-tab" }, TabsPanel: { id: "own-panel" } }),
       assert: async ({ at }) => {
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at(tab).getAttribute("aria-controls"), "aria-controls").toBe("own-panel"),
         );
         expect(at(tab).id, "the tab's id").toBe("own-tab");
@@ -1594,7 +1592,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         first.focus();
         pressed("x");
         first.click();
-        await vi.waitFor(() => expect(selectedIn(all(tab)), "selected").toEqual([0]));
+        await soon(() => expect(selectedIn(all(tab)), "selected").toEqual([0]));
         first.blur();
         expect(
           heard.mock.calls.map(([type]) => type),

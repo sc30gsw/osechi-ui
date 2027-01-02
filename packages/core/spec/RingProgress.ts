@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, unbuilt, soon } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -277,9 +277,9 @@ const entries: readonly Entry[] = [
       const point = { bubbles: true, clientX: 10, clientY: 10 };
       curve.dispatchEvent(new MouseEvent("mouseover", point));
       curve.parentElement?.dispatchEvent(new MouseEvent("mouseenter", point));
-      await expect.poll(shown, { message: "over it" }).toBe(1);
+      await soon(() => expect(shown(), "over it").toBe(1));
       curve.parentElement?.dispatchEvent(new MouseEvent("mouseleave", point));
-      await expect.poll(shown, { message: "away" }).toBe(0);
+      await soon(() => expect(shown(), "away").toBe(0));
     },
     status: "holds",
   },

@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { atRest, computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
 import { escape, focused, isOpen, press, scrollLocked } from "#/spec/modal-actions.ts";
 import type { ModalEntry } from "#/spec/modal-reference.ts";
@@ -88,9 +88,7 @@ async function openedAll(
 ): Promise<void> {
   for (const id of ids) {
     stack.open(id);
-    await vi.waitFor(() =>
-      expect(isOpen(partOf(rendered, id, "content")), `${id} open`).toBe(true),
-    );
+    await soon(() => expect(isOpen(partOf(rendered, id, "content")), `${id} open`).toBe(true));
   }
 }
 
@@ -103,9 +101,9 @@ export const modalStacks: readonly ModalEntry[] = [
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["b", "a"]);
       const overlays = () => overlaysDrawn(rendered);
-      await vi.waitFor(() => expect(overlays(), "a on top of b").toEqual([true, false, false]));
+      await soon(() => expect(overlays(), "a on top of b").toEqual([true, false, false]));
       stack.close("a");
-      await vi.waitFor(() => expect(overlays(), "a closed").toEqual([false, true, false]));
+      await soon(() => expect(overlays(), "a closed").toEqual([false, true, false]));
     },
   ),
   stackEntry(
@@ -123,9 +121,9 @@ export const modalStacks: readonly ModalEntry[] = [
         settled(element, "pointer-events"),
       ];
       expect(read(first), "covered").toEqual([true, "0", "none"]);
-      await vi.waitFor(() => expect(read(second), "on top").toEqual([false, "1", "auto"]));
+      await soon(() => expect(read(second), "on top").toEqual([false, "1", "auto"]));
       stack.close("b");
-      await vi.waitFor(() => expect(read(first), "on top").toEqual([false, "1", "auto"]));
+      await soon(() => expect(read(first), "on top").toEqual([false, "1", "auto"]));
     },
   ),
   stackEntry(
@@ -157,11 +155,11 @@ export const modalStacks: readonly ModalEntry[] = [
       async (stack, rendered) => {
         await openedAll(stack, rendered, [under, top]);
         escape();
-        await vi.waitFor(() => expect(stack.opened(), "after one Escape").toEqual([under]));
+        await soon(() => expect(stack.opened(), "after one Escape").toEqual([under]));
         const content = partOf(rendered, top, "content");
-        await vi.waitFor(() => expect(isOpen(content), `${top} shown`).toBe(false));
+        await soon(() => expect(isOpen(content), `${top} shown`).toBe(false));
         escape();
-        await vi.waitFor(() => expect(stack.opened(), "after two").toEqual([]));
+        await soon(() => expect(stack.opened(), "after two").toEqual([]));
       },
     ),
   ),
@@ -178,7 +176,7 @@ export const modalStacks: readonly ModalEntry[] = [
       document.body.addEventListener("keydown", heard);
       try {
         escape();
-        await vi.waitFor(() => expect(stack.opened(), "after the Escape").toEqual(["a"]));
+        await soon(() => expect(stack.opened(), "after the Escape").toEqual(["a"]));
         expect(heard, "the page's listener").toHaveBeenCalledTimes(1);
       } finally {
         document.body.removeEventListener("keydown", heard);
@@ -195,7 +193,7 @@ export const modalStacks: readonly ModalEntry[] = [
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b"]);
       press(partOf(rendered, "b", "overlay"));
-      await vi.waitFor(() => expect(stack.opened(), "after the press").toEqual(["a"]));
+      await soon(() => expect(stack.opened(), "after the press").toEqual(["a"]));
       await atRest();
       expect(stack.opened(), "later").toEqual(["a"]);
     },
@@ -210,9 +208,9 @@ export const modalStacks: readonly ModalEntry[] = [
       await openedAll(stack, rendered, ["a", "b"]);
       const first = partOf(rendered, "a", "content");
       const second = partOf(rendered, "b", "content");
-      await vi.waitFor(() => expect(second.contains(focused()), "in b").toBe(true));
+      await soon(() => expect(second.contains(focused()), "in b").toBe(true));
       stack.close("b");
-      await vi.waitFor(() => expect(first.contains(focused()), "in a").toBe(true));
+      await soon(() => expect(first.contains(focused()), "in a").toBe(true));
     },
   ),
   stackEntry(
@@ -223,12 +221,12 @@ export const modalStacks: readonly ModalEntry[] = [
     },
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b"]);
-      await vi.waitFor(() => expect(scrollLocked(), "two open").toBe(true));
+      await soon(() => expect(scrollLocked(), "two open").toBe(true));
       stack.close("b");
       await atRest();
       expect(scrollLocked(), "one open").toBe(true);
       stack.close("a");
-      await vi.waitFor(() => expect(scrollLocked(), "none open").toBe(false));
+      await soon(() => expect(scrollLocked(), "none open").toBe(false));
     },
   ),
   stackEntry(
@@ -239,12 +237,8 @@ export const modalStacks: readonly ModalEntry[] = [
     async (stack, rendered) => {
       await openedAll(stack, rendered, ["a", "b", "c"]);
       stack.close("b");
-      await vi.waitFor(() =>
-        expect(isOpen(partOf(rendered, "b", "content")), "b shown").toBe(false),
-      );
-      await vi.waitFor(() =>
-        expect(overlaysDrawn(rendered), "overlays").toEqual([false, false, true]),
-      );
+      await soon(() => expect(isOpen(partOf(rendered, "b", "content")), "b shown").toBe(false));
+      await soon(() => expect(overlaysDrawn(rendered), "overlays").toEqual([false, false, true]));
     },
   ),
   stackEntry(

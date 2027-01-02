@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { soon } from "#/spec/fixtures.ts";
 import { onDropzone, onFullScreen, settledEvents, type Zone } from "#/spec/dropzone-actions.ts";
 import type { DropzoneEntry } from "#/spec/dropzone-reference.ts";
 import {
@@ -251,7 +252,7 @@ export const dropzoneDrags: readonly DropzoneEntry[] = [
       expect([overlays(), zone.root.dataset.loading], "loading").toEqual([1, ""]);
       await ignoresEveryWayIn(zone, opener.open);
       zone.update({ loading: false });
-      await vi.waitFor(() => expect(overlays(), "loading={false}").toBe(0));
+      await soon(() => expect(overlays(), "loading={false}").toBe(0));
       expect(zone.root.dataset.loading, "data-loading").toBeUndefined();
     },
   }),

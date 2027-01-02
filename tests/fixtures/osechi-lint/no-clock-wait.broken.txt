@@ -1,0 +1,5 @@
+await vi.waitFor(() => expect(width()).toBe(90));
+await vi.waitUntil(() => width() === 90);
+await expect.poll(() => width()).toBe(90);
+await expect.poll(width, { message: "the width" }).not.toBe(0);
+await vi.waitFor(() => expect(width()).toBe(90), { interval: 5 });

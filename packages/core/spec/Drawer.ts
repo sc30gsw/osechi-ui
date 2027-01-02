@@ -1,4 +1,4 @@
-import { expect, vi } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 import { drawerBehaviour } from "#/spec/drawer-behaviour.ts";
 import { drawer, drawerOfParts } from "#/spec/drawer-actions.ts";
 import { drawerMembers } from "#/spec/drawer-members.ts";
@@ -7,7 +7,7 @@ import {
   drawerMember as member,
   drawerReference as reference,
 } from "#/spec/drawer-reference.ts";
-import { computed, drawnUntil, fixture, pixelsInRem, unbuilt } from "#/spec/fixtures.ts";
+import { computed, drawnUntil, fixture, pixelsInRem, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props } from "#/spec/format.ts";
 import { isOpen } from "#/spec/modal-actions.ts";
 
@@ -273,7 +273,7 @@ const layout: readonly DrawerEntry[] = [
       const content = at({ part: "content" });
       expect(content.hasAttribute("data-full-screen"), "on a wider page").toBe(false);
       update({ fullScreenBelow: window.innerWidth + 1 });
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(content.hasAttribute("data-full-screen"), "on a narrower one").toBe(true),
       );
       expect(box(content).width, "the width").toBe(window.innerWidth);

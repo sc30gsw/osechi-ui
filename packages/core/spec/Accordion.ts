@@ -8,6 +8,7 @@ import {
   testColours,
   unbuilt,
   pixelsInRem,
+  soon,
 } from "#/spec/fixtures.ts";
 import type {
   Fixture,
@@ -220,7 +221,7 @@ function memberContracts({
       fixture: rows({}, ...of({ id: "spec-id" })),
       assert: async ({ at }) => {
         expect(at(address).id, "id").toBe("spec-id");
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at(control).getAttribute("aria-controls"), "aria-controls").toBe(at(panel).id),
         );
         expect(at(panel).getAttribute("aria-labelledby"), "aria-labelledby").toBe(at(control).id);
@@ -464,7 +465,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: accordion({ root: { multiple: true, defaultValue: ["a"] } }),
       assert: async ({ all }) => {
         all(control)[1].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["true", "true", "false"]),
         );
       },
@@ -477,7 +478,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: accordion({ root: { defaultValue: "a" } }),
       assert: async ({ all }) => {
         all(control)[1].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["false", "true", "false"]),
         );
       },
@@ -490,7 +491,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: accordion({ root: { defaultValue: "a" } }),
       assert: async ({ all }) => {
         all(control)[0].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["false", "false", "false"]),
         );
       },
@@ -505,7 +506,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         onChange.mockClear();
         expect(expanded(all(control)), "aria-expanded").toEqual(["false", "true", "false"]);
         all(control)[0].click();
-        await vi.waitFor(() => expect(onChange, "onChange").toHaveBeenCalledWith("a"));
+        await soon(() => expect(onChange, "onChange").toHaveBeenCalledWith("a"));
         expect(expanded(all(control)), "aria-expanded after the click").toEqual([
           "false",
           "true",
@@ -522,9 +523,9 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(control)[0].click();
-        await vi.waitFor(() => expect(onChange, "closing").toHaveBeenLastCalledWith(null));
+        await soon(() => expect(onChange, "closing").toHaveBeenLastCalledWith(null));
         all(control)[2].click();
-        await vi.waitFor(() => expect(onChange, "opening").toHaveBeenLastCalledWith("c"));
+        await soon(() => expect(onChange, "opening").toHaveBeenLastCalledWith("c"));
       },
       status: "holds",
     },
@@ -536,9 +537,9 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onChange.mockClear();
         all(control)[1].click();
-        await vi.waitFor(() => expect(onChange, "opening").toHaveBeenLastCalledWith(["a", "b"]));
+        await soon(() => expect(onChange, "opening").toHaveBeenLastCalledWith(["a", "b"]));
         all(control)[0].click();
-        await vi.waitFor(() => expect(onChange, "closing").toHaveBeenLastCalledWith(["b"]));
+        await soon(() => expect(onChange, "closing").toHaveBeenLastCalledWith(["b"]));
       },
       status: "holds",
     },
@@ -594,7 +595,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: accordion({ root: { multiple: true, defaultValue: ["a"], disableCollapse: true } }),
       assert: async ({ all }) => {
         all(control)[0].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["false", "false", "false"]),
         );
       },
@@ -668,7 +669,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         const controls = all(control);
         const panels = all(panel);
-        await vi.waitFor(() => expect(controls[0].hasAttribute("aria-controls")).toBe(true));
+        await soon(() => expect(controls[0].hasAttribute("aria-controls")).toBe(true));
         expect(
           controls.map((each) => each.getAttribute("type")),
           "type",
@@ -1084,9 +1085,9 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all, update }) => {
         onChange.mockClear();
         all(control)[1].click();
-        await vi.waitFor(() => expect(onChange, "opening").toHaveBeenLastCalledWith(["a", "b"]));
+        await soon(() => expect(onChange, "opening").toHaveBeenLastCalledWith(["a", "b"]));
         all(control)[0].click();
-        await vi.waitFor(() => expect(onChange, "closing").toHaveBeenLastCalledWith([]));
+        await soon(() => expect(onChange, "closing").toHaveBeenLastCalledWith([]));
         expect(expanded(all(control)), "aria-expanded").toEqual(["true", "false", "false"]);
         update({ value: ["b", "c"] });
         expect(expanded(all(control)), "a new value").toEqual(["false", "true", "true"]);
@@ -1100,7 +1101,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: accordion({ root: { defaultValue: "a", disableCollapse: true } }),
       assert: async ({ all }) => {
         all(control)[1].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["false", "true", "false"]),
         );
       },
@@ -1115,7 +1116,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         onChange.mockClear();
         all(control)[0].click();
         all(control)[1].click();
-        await vi.waitFor(() => expect(onChange, "onChange").toHaveBeenCalled());
+        await soon(() => expect(onChange, "onChange").toHaveBeenCalled());
         expect(onChange.mock.calls, "its calls").toEqual([["b"]]);
       },
       status: "holds",
@@ -1154,7 +1155,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         onClick.mockClear();
         all(control)[0].click();
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(expanded(all(control)), "aria-expanded").toEqual(["true", "false"]),
         );
         expect(onClick, "onClick").toHaveBeenCalledTimes(1);
@@ -1193,7 +1194,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: rows({}, { panel: { "aria-label": "Named" } }),
       assert: async ({ at }) => {
         expect(at(panel).getAttribute("aria-label"), "aria-label").toBe("Named");
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at(panel).hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false),
         );
         expect(at(control).getAttribute("aria-controls"), "aria-controls").toBe(at(panel).id);
@@ -1216,11 +1217,9 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         transitions.length = 0;
         all(control)[0].click();
-        await vi.waitFor(() => expect(transitions, "opening").toEqual(["start", "end"]));
+        await soon(() => expect(transitions, "opening").toEqual(["start", "end"]));
         all(control)[0].click();
-        await vi.waitFor(() =>
-          expect(transitions, "closing").toEqual(["start", "end", "start", "end"]),
-        );
+        await soon(() => expect(transitions, "closing").toEqual(["start", "end", "start", "end"]));
       },
       status: "holds",
     },
@@ -1234,7 +1233,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       ),
       assert: async ({ all, at }) => {
         all(control)[0].click();
-        await vi.waitFor(() => expect(at(panel).childElementCount, "its content").toBe(1));
+        await soon(() => expect(at(panel).childElementCount, "its content").toBe(1));
         expect(at(panel).style.getPropertyValue("--accordion-panel-height"), "the height").toBe(
           "100px",
         );
@@ -1547,7 +1546,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       decision: "Q432",
       fixture: rows({ defaultValue: [], keepMounted: false }, {}),
       assert: async ({ at }) => {
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at(control).getAttribute("aria-controls"), "aria-controls").toBe(at(panel).id),
         );
         expect(at(panel).id, "the panel's id").not.toBe("");
@@ -1573,7 +1572,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all }) => {
         transitions.length = 0;
         all(control)[0].click();
-        await vi.waitFor(() => expect(transitions, "opening").toEqual(["start", "end"]));
+        await soon(() => expect(transitions, "opening").toEqual(["start", "end"]));
       },
       status: "holds",
     },
@@ -1584,7 +1583,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       decision: "Q432",
       fixture: rows({ id: "faq", defaultValue: ["first item"] }, { item: { value: "first item" } }),
       assert: async ({ at }) => {
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at(control).getAttribute("aria-controls"), "aria-controls").toBe(at(panel).id),
         );
         expect(at(panel).getAttribute("aria-labelledby"), "aria-labelledby").toBe(at(control).id);
@@ -1607,7 +1606,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         const said = () => all(control).map((each) => each.getAttribute("aria-disabled"));
         expect(said(), "aria-disabled").toEqual(["true", null, "true"]);
         all(control)[1].click();
-        await vi.waitFor(() => expect(said(), "after a press").toEqual([null, "true", "true"]));
+        await soon(() => expect(said(), "after a press").toEqual([null, "true", "true"]));
       },
       status: "holds",
     },

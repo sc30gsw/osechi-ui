@@ -1,5 +1,5 @@
-import { expect, vi } from "vite-plus/test";
-import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import { computed, fixture, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -106,7 +106,7 @@ const targetOf = ({ at }: Rendered) => at({ part: "target" });
 const surfaceOf = ({ at }: Rendered) => at({ part: "surface" });
 const expanded = (rendered: Rendered) => targetOf(rendered).getAttribute("aria-expanded");
 const becomes = (rendered: Rendered, state: "true" | "false") =>
-  vi.waitFor(() => expect(expanded(rendered)).toBe(state));
+  soon(() => expect(expanded(rendered)).toBe(state));
 
 const changes: boolean[] = [];
 const onOpenedChange = (opened: boolean) => void changes.push(opened);
@@ -222,7 +222,7 @@ const own: readonly Entry[] = [
       expect(target.getAttribute("aria-controls")).toBe(details.id);
       target.click();
       await becomes(rendered, "true");
-      await vi.waitFor(() => expect(details.inert).toBe(false));
+      await soon(() => expect(details.inert).toBe(false));
       expect(await rendered.axe()).toEqual([]);
     },
     status: "holds",
@@ -274,7 +274,7 @@ const own: readonly Entry[] = [
     fixture: status({ defaultOpened: true, radius: 6 }),
     assert: async (rendered) => {
       expect(computed(rendered.root, "--expanding-status-radius")).toBe(pixelsInRem(6));
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(getComputedStyle(surfaceOf(rendered)).borderTopLeftRadius).toBe("6px"),
       );
     },
@@ -324,9 +324,9 @@ const own: readonly Entry[] = [
     assert: async (rendered) => {
       const { at } = rendered;
       const summary = at({ part: "summary" });
-      await expect.poll(() => surfaceOf(rendered).hasAttribute("data-measured")).toBe(true);
+      await soon(() => expect(surfaceOf(rendered).hasAttribute("data-measured")).toBe(true));
       at({ part: "target" }).click();
-      await expect.poll(() => summary.getAttribute("data-summary")).toBe("fades");
+      await soon(() => expect(summary.getAttribute("data-summary")).toBe("fades"));
       expect(computed(summary, "transition-duration")).toBe("0.1s");
     },
     status: "holds",

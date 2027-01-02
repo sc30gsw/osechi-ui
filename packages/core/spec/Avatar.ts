@@ -7,6 +7,7 @@ import {
   radiusLengths,
   staticOf,
   testColours,
+  soon,
 } from "#/spec/fixtures.ts";
 import type {
   Children,
@@ -101,7 +102,7 @@ const shown = ({ all }: Rendered) => {
 };
 
 const becomes = (rendered: Rendered, expected: ReturnType<typeof shown>) =>
-  expect.poll(() => shown(rendered), { message: "what is shown" }).toEqual(expected);
+  soon(() => expect(shown(rendered), "what is shown").toEqual(expected));
 
 const holdsTheIcon = ({ at }: Rendered) => {
   const [only, ...others] = at(placeholder).children;

@@ -1,5 +1,5 @@
 import type { Rendered } from "#/spec/format.ts";
-import { expect, vi } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
 import { escape, focused } from "#/spec/modal-actions.ts";
 import {
@@ -383,7 +383,7 @@ const dismissals: readonly PopoverEntry[] = [
     ),
     assert: async ({ all }) => {
       const dropdowns = () => all({ of: "PopoverDropdown", part: "root" });
-      const [innermost] = await vi.waitFor(() => {
+      const [innermost] = await soon(() => {
         const found = dropdowns().filter((dropdown) => dropdown.querySelector("button") === null);
         expect(dropdowns(), "the open dropdowns").toHaveLength(2);
         expect(found, "the inner dropdown").toHaveLength(1);

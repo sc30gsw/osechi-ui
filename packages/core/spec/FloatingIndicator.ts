@@ -1,5 +1,5 @@
-import { expect, vi } from "vite-plus/test";
-import { computed, detachedElement, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import { computed, detachedElement, fixture, testColours, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -403,7 +403,7 @@ export const floatingIndicatorSpec: FunctionSpec<typeof reference> = {
         const { second } = targetsIn(rendered);
         rendered.update({ target: second });
         expect(calls, "at the start").toEqual([]);
-        await vi.waitFor(() => expect(calls, "after the slide").toEqual(["end"]));
+        await soon(() => expect(calls, "after the slide").toEqual(["end"]));
         expect(boxOf(rendered.root), "the box").toEqual(nearly(boxOf(second)));
       },
       status: "holds",

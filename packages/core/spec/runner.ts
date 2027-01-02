@@ -21,7 +21,7 @@ import {
   untrack,
   createRoot,
 } from "solid-js";
-import { describe, test, vi } from "vite-plus/test";
+import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -65,7 +65,7 @@ import {
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { orderTiesIn } from "#/spec/order-ties.ts";
 import type { Named } from "#/spec/registry.ts";
-import { madeValue } from "#/spec/fixtures.ts";
+import { madeValue, soon } from "#/spec/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { accessibilityRules } from "../../../tests/support/accessibility-rules.ts";
@@ -702,7 +702,7 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
   await held(describeLook(entry), entry.status, async () => {
     const rendered = mount(scope, entry.fixture, entry.scheme ?? "light", "look");
     const { at } = entry;
-    const target = at === undefined ? rendered.root : await vi.waitFor(() => rendered.at(at));
+    const target = at === undefined ? rendered.root : await soon(() => rendered.at(at));
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);

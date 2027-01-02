@@ -1,7 +1,7 @@
 import { expect, vi } from "vite-plus/test";
 import { drawer, pullOn } from "#/spec/drawer-actions.ts";
 import type { DrawerEntry } from "#/spec/drawer-reference.ts";
-import { atRest, drawnUntil, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, drawnUntil, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { Children, Props, Rendered } from "#/spec/format.ts";
 import { escape, focused, isOpen, press, scrollLocked } from "#/spec/modal-actions.ts";
 
@@ -21,7 +21,7 @@ function closing({ given = {}, children, calls, act, ...entry }: Closing): Drawe
     fixture: drawer({ size: 200, onClose: closes, ...given }, children),
     assert: async (rendered) => {
       closes.mockClear();
-      await vi.waitFor(() => expect(isOpen(rendered.at({ part: "content" })), "open").toBe(true));
+      await soon(() => expect(isOpen(rendered.at({ part: "content" })), "open").toBe(true));
       await act(rendered);
       await atRest();
       expect(closes, "calls of onClose").toHaveBeenCalledTimes(calls);
@@ -228,7 +228,7 @@ const closings: readonly DrawerEntry[] = [
     act: async (rendered) => {
       const content = rendered.at({ part: "content" });
       content.style.setProperty("--keyboard-inset", `${window.innerHeight * 0.4}px`);
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(box(content).height, "half of what the keyboard leaves").toBeCloseTo(
           window.innerHeight * 0.3,
           0,
@@ -264,7 +264,7 @@ const closings: readonly DrawerEntry[] = [
       const content = at({ part: "content" });
       const pull = pullOn(at({ part: "handle" }));
       pull.to(-3, 0);
-      await vi.waitFor(() => expect(box(content).left, "pulled by 3").toBeCloseTo(-3, 0));
+      await soon(() => expect(box(content).left, "pulled by 3").toBeCloseTo(-3, 0));
       pull.letGo();
     },
   }),
@@ -285,11 +285,11 @@ const swipes: readonly DrawerEntry[] = [
       );
       const pull = pullOn(at({ part: "body" }));
       pull.to(-100, 0);
-      await vi.waitFor(() => expect(box(content).left, "under the finger").toBeCloseTo(-100, 0));
+      await soon(() => expect(box(content).left, "under the finger").toBeCloseTo(-100, 0));
       expect(content.hasAttribute("data-dragging"), "data-dragging").toBe(true);
       expect(Number(getComputedStyle(overlay).opacity), "the overlay").toBeCloseTo(0.5, 1);
       pull.letGo();
-      await vi.waitFor(() => expect(box(content).left, "back").toBe(0));
+      await soon(() => expect(box(content).left, "back").toBe(0));
       expect(content.hasAttribute("data-dragging"), "data-dragging once let go").toBe(false);
     },
     status: "holds",
@@ -313,9 +313,7 @@ const swipes: readonly DrawerEntry[] = [
       viewport.scrollTop = 0;
       const atItsEnd = pullOn(viewport);
       atItsEnd.to(0, 40);
-      await vi.waitFor(() =>
-        expect(content.hasAttribute("data-dragging"), "at the top").toBe(true),
-      );
+      await soon(() => expect(content.hasAttribute("data-dragging"), "at the top").toBe(true));
       atItsEnd.cancel();
     },
     status: "holds",
@@ -370,7 +368,7 @@ const snapPoints: readonly DrawerEntry[] = [
         ["200px", 200],
       ] as const) {
         update({ activeSnapPoint });
-        await vi.waitFor(() => expect(shown(), `at ${activeSnapPoint}`).toBeCloseTo(height, 0));
+        await soon(() => expect(shown(), `at ${activeSnapPoint}`).toBeCloseTo(height, 0));
       }
     },
     status: "holds",
@@ -388,12 +386,12 @@ const snapPoints: readonly DrawerEntry[] = [
     assert: async ({ at }) => {
       snapped.mockClear();
       const content = at({ part: "content" });
-      await vi.waitFor(() => expect(box(content).top, "at a half").toBeCloseTo(half(), 0));
+      await soon(() => expect(box(content).top, "at a half").toBeCloseTo(half(), 0));
       const pull = pullOn(at({ part: "header" }));
       pull.to(0, -half() * 0.8);
       pull.letGo();
       expect(snapped.mock.calls, "asked").toEqual([[1]]);
-      await vi.waitFor(() => expect(box(content).top, "still at a half").toBeCloseTo(half(), 0));
+      await soon(() => expect(box(content).top, "still at a half").toBeCloseTo(half(), 0));
     },
     status: "holds",
   },
@@ -404,7 +402,7 @@ const snapPoints: readonly DrawerEntry[] = [
     fixture: drawer({ position: "bottom", snapPoints: [0.5, 1], defaultActiveSnapPoint: 0.5 }),
     assert: async ({ at, update }) => {
       const top = () => box(at({ part: "content" })).top;
-      await vi.waitFor(() => expect(top(), "at a half").toBeCloseTo(half(), 0));
+      await soon(() => expect(top(), "at a half").toBeCloseTo(half(), 0));
       update({ defaultActiveSnapPoint: undefined, opened: false });
       update({ opened: true });
       await drawnUntil(() => Math.abs(top()) < 0.5, "the Drawer is not at its largest snap point");
@@ -424,17 +422,17 @@ const snapPoints: readonly DrawerEntry[] = [
     assert: async ({ at }) => {
       snapped.mockClear();
       const content = at({ part: "content" });
-      await vi.waitFor(() => expect(box(content).top, "at a half").toBeCloseTo(half(), 0));
+      await soon(() => expect(box(content).top, "at a half").toBeCloseTo(half(), 0));
       const little = pullOn(at({ part: "header" }));
       little.to(0, -20);
       little.letGo();
       expect(snapped, "after a little pull").not.toHaveBeenCalled();
-      await vi.waitFor(() => expect(box(content).top, "back").toBeCloseTo(half(), 0));
+      await soon(() => expect(box(content).top, "back").toBeCloseTo(half(), 0));
       const far = pullOn(at({ part: "header" }));
       far.to(0, -half() * 0.8);
       far.letGo();
       expect(snapped.mock.calls, "after a long one").toEqual([[1]]);
-      await vi.waitFor(() => expect(box(content).top, "at the whole page").toBeCloseTo(0, 0));
+      await soon(() => expect(box(content).top, "at the whole page").toBeCloseTo(0, 0));
     },
     status: "holds",
   },
@@ -454,16 +452,12 @@ const snapPoints: readonly DrawerEntry[] = [
         update({ position, activeSnapPoint: 0.5 });
         await atRest();
         content.style.setProperty("--keyboard-inset", `${window.innerHeight * 0.4}px`);
-        await vi.waitFor(() =>
-          expect(height(), `half at the ${position}`).toBeCloseTo(left / 2, 0),
-        );
+        await soon(() => expect(height(), `half at the ${position}`).toBeCloseTo(left / 2, 0));
         update({ activeSnapPoint: 1 });
-        await vi.waitFor(() => expect(height(), `whole at the ${position}`).toBeCloseTo(left, 0));
+        await soon(() => expect(height(), `whole at the ${position}`).toBeCloseTo(left, 0));
         const pull = pullOn(at({ part: "handle" }));
         pull.to(0, 30 * toward);
-        await vi.waitFor(() =>
-          expect(height(), `pulled at the ${position}`).toBeCloseTo(left - 30, 0),
-        );
+        await soon(() => expect(height(), `pulled at the ${position}`).toBeCloseTo(left - 30, 0));
         pull.cancel();
       }
     },
@@ -477,7 +471,7 @@ const snapPoints: readonly DrawerEntry[] = [
     assert: async ({ at }) => {
       snapped.mockClear();
       const content = at({ part: "content" });
-      await vi.waitFor(() => expect(box(content).top, "at the whole page").toBeCloseTo(0, 0));
+      await soon(() => expect(box(content).top, "at the whole page").toBeCloseTo(0, 0));
       const pull = pullOn(at({ part: "header" }));
       pull.to(0, 20);
       pull.letGo();
@@ -497,7 +491,7 @@ const dialog: readonly DrawerEntry[] = [
     ]),
     assert: async ({ at, update }) => {
       update({ opened: true });
-      await vi.waitFor(() => expect(focused(), "opened").toBe(at({ part: "viewport" })));
+      await soon(() => expect(focused(), "opened").toBe(at({ part: "viewport" })));
       at({ part: "content" }).focus();
       expect(focused(), "after focus comes back to the dialog").toBe(at({ part: "viewport" }));
     },
@@ -512,9 +506,9 @@ const dialog: readonly DrawerEntry[] = [
       const shown = () => ["content", "overlay"].map((part) => isOpen(at({ part })));
       expect(shown(), "closed").toEqual([false, false]);
       update({ opened: true });
-      await vi.waitFor(() => expect(shown(), "opened").toEqual([true, true]));
+      await soon(() => expect(shown(), "opened").toEqual([true, true]));
       update({ opened: false });
-      await vi.waitFor(() => expect(shown(), "closed again").toEqual([false, false]));
+      await soon(() => expect(shown(), "closed again").toEqual([false, false]));
     },
     status: "holds",
   },
@@ -525,7 +519,7 @@ const dialog: readonly DrawerEntry[] = [
     fixture: drawer({ opened: false, withCloseButton: false }, [unbuilt("Button", {}, "First")]),
     assert: async ({ update }) => {
       update({ opened: true });
-      await vi.waitFor(() => expect(focused()?.textContent, "focused").toBe("First"));
+      await soon(() => expect(focused()?.textContent, "focused").toBe("First"));
     },
     status: "holds",
   },
@@ -542,7 +536,7 @@ const dialog: readonly DrawerEntry[] = [
       const field = document.createElement("input");
       host.attachShadow({ mode: "open" }).append(field);
       update({ opened: true });
-      await vi.waitFor(() => expect(host.shadowRoot?.activeElement, "focused").toBe(field));
+      await soon(() => expect(host.shadowRoot?.activeElement, "focused").toBe(field));
     },
     status: "holds",
   },
@@ -558,7 +552,7 @@ const dialog: readonly DrawerEntry[] = [
         for (const returnFocus of [true, false]) {
           before.focus();
           update({ returnFocus, opened: true });
-          await vi.waitFor(() => expect(focused(), "inside").not.toBe(before));
+          await soon(() => expect(focused(), "inside").not.toBe(before));
           update({ opened: false });
           await atRest();
           expect(focused() === before, `with ${returnFocus}`).toBe(returnFocus);
@@ -577,7 +571,7 @@ const dialog: readonly DrawerEntry[] = [
     assert: async ({ update }) => {
       await drawnUntil(scrollLocked, "the page still scrolls");
       update({ lockScroll: false });
-      await vi.waitFor(() => expect(scrollLocked(), "with false").toBe(false));
+      await soon(() => expect(scrollLocked(), "with false").toBe(false));
     },
     status: "holds",
   },

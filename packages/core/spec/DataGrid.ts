@@ -8,6 +8,7 @@ import {
   radiusLengths,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
@@ -496,7 +497,7 @@ const keyEntries: GridEntry[] = [
       rendered.update({});
       expect(stops()).toEqual([-1, -1, 0]);
       rendered.update({ data: records.slice(1) });
-      await expect.poll(stops).toEqual([0, -1]);
+      await soon(() => expect(stops()).toEqual([0, -1]));
     },
     status: "holds",
   },
@@ -613,9 +614,9 @@ const sortEntries: GridEntry[] = [
       expect(icon().getAttribute("aria-hidden")).toBe("true");
       expect(computed(icon(), "transform")).toBe("none");
       pressHeader(rendered, 0);
-      await expect
-        .poll(() => computed(icon(), "transform"))
-        .toMatch(/^matrix\(-1, .*, -1, 0, 0\)$/u);
+      await soon(() =>
+        expect(computed(icon(), "transform")).toMatch(/^matrix\(-1, .*, -1, 0, 0\)$/u),
+      );
     },
     status: "holds",
   },

@@ -7,6 +7,10 @@ export const settings: LintSettings = {
       rules: { "osechi/no-timed-wait": "error" },
     },
     {
+      files: ["packages/core/spec/**"],
+      rules: { "osechi/no-clock-wait": "error" },
+    },
+    {
       files: [
         "packages/core/tests/aria-attribute-values.test.tsx",
         "packages/core/tests/streaming.test.tsx",

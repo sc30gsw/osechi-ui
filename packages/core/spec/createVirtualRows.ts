@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
+import { fixture, soon } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import type * as Library from "#/src/index.ts";
 
@@ -83,11 +83,11 @@ export const createVirtualRowsSpec: FunctionSpec<typeof reference> = {
         for (const top of [0, 320, 4000, 4040, count * rowHeight - 200]) {
           scroller.scrollTop = top;
           const firstInView = top / rowHeight;
-          await expect
-            .poll(() => layoutOf(rows).keys, { message: `at ${top}` })
-            .toEqual(
+          await soon(() =>
+            expect(layoutOf(rows).keys, `at ${top}`).toEqual(
               expect.arrayContaining(keys.slice(firstInView, firstInView + 200 / rowHeight)),
-            );
+            ),
+          );
           const { from, to, above, below, elementsAbove } = layoutOf(rows);
           expect(above, `above at ${top}`).toBe(from * rowHeight);
           expect(below, `below at ${top}`).toBe((count - 1 - to) * rowHeight);
@@ -105,7 +105,7 @@ export const createVirtualRowsSpec: FunctionSpec<typeof reference> = {
         const rows = virtualRowsIn(rendered, { overscan: 1 });
         using scroller = scrollerOf(rows);
         scroller.scrollTop = 4000;
-        await expect.poll(() => layoutOf(rows).keys).toEqual(keys.slice(99, 106));
+        await soon(() => expect(layoutOf(rows).keys).toEqual(keys.slice(99, 106)));
       },
       status: "holds",
     },
@@ -117,7 +117,7 @@ export const createVirtualRowsSpec: FunctionSpec<typeof reference> = {
       assert: async (rendered) => {
         const rows = virtualRowsIn(rendered, { headerHeight: 36 });
         using scroller = scrollerOf(rows);
-        await expect.poll(() => layoutOf(rows).keys).toContain("row 4");
+        await soon(() => expect(layoutOf(rows).keys).toContain("row 4"));
         rows.showRow("row 500", "start");
         expect(scroller.scrollTop).toBe(500 * rowHeight);
         rows.showRow("no such row", "start");

@@ -7,6 +7,7 @@ import {
   paletteClass,
   paletteToken,
   primaryName,
+  primaryPalette,
   type ShadeCountOf,
   shadeNumbers,
   shadesOfTheLibrary,
@@ -41,14 +42,19 @@ export type OsechiVirtualColor = readonly string[] & {
   readonly dark: Palette;
 };
 
+type ShadesPalette = { readonly kind: "shades"; readonly shades: OsechiColorsTuple };
+
+type PerScheme = { readonly light: string; readonly dark: string };
+
+/** A virtual palette's `light` and `dark` are the palettes that it paints, never virtual ones but for a `primary` that is one, and `through` every name on the way to them. */
 export type ThemePalette =
-  | { readonly kind: "shades"; readonly shades: OsechiColorsTuple }
-  | { readonly kind: "virtual"; readonly light: string; readonly dark: string };
+  | ShadesPalette
+  | (PerScheme & { readonly kind: "virtual"; readonly through: readonly string[] });
 
 const paletteName = /^[a-z][\w-]*$/i;
 
 /**
- * A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`.
+ * A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Each may name another virtual colour of the same `colors`, and then stands for the palette which that one takes in that scheme. Its ten shades point at the palette's own tokens, named by `name`.
  * @public
  */
 export function virtualColor(input: {
@@ -97,16 +103,12 @@ function isPaletteName(name: string): boolean {
   );
 }
 
-function parsedPalette(
-  name: string,
-  given: unknown,
-  shadeNames: ReadonlySet<string>,
-): ThemePalette | undefined {
+type GivenPalette = ShadesPalette | (PerScheme & { readonly kind: "virtual" });
+
+function givenPalette(name: string, given: unknown): GivenPalette | undefined {
   if (!isPaletteName(name)) return undefined;
   if (isVirtualColor(given)) {
-    const named = (palette: string) =>
-      palette !== name && (isPalette(palette) || shadeNames.has(palette));
-    return given.name === name && named(given.light) && named(given.dark)
+    return given.name === name
       ? { kind: "virtual", light: given.light, dark: given.dark }
       : undefined;
   }
@@ -120,24 +122,49 @@ function namesItself(name: string, given: readonly string[]): boolean {
   return given.some((value) => ownToken.test(value));
 }
 
-function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {
-  const entries = Object.entries(colors);
-  const shadeNames = new Set(
-    entries
-      .filter(([name, value]) => isPaletteName(name) && isColorsTuple(value))
-      .map(([name]) => name),
-  );
-  return new Map(
-    entries.flatMap(([name, value]) => {
-      const palette = parsedPalette(name, value, shadeNames);
-      return palette === undefined ? [] : [[name, palette] as const];
-    }),
-  );
-}
+const schemes = ["light", "dark"] as const;
 
 export function themePalettesOf(theme: OsechiTheme): PaletteRegistry {
   const colors: unknown = theme.colors;
-  return parsePalettes(isRecord(colors) ? colors : {});
+  const given = new Map(
+    Object.entries(isRecord(colors) ? colors : {}).flatMap(([name, value]) => {
+      const palette = givenPalette(name, value);
+      return palette === undefined ? [] : [[name, palette] as const];
+    }),
+  );
+  const next = (name: string, scheme: "light" | "dark") => {
+    const palette = given.get(name);
+    if (palette?.kind === "virtual") return palette[scheme];
+    return name === primaryName ? primaryNameOf(theme, (each) => given.has(each)) : undefined;
+  };
+  const wayFrom = (name: string, scheme: "light" | "dark") => {
+    const way = new Set<string>();
+    for (let at = next(name, scheme); at !== undefined && !way.has(at); at = next(at, scheme)) {
+      way.add(at);
+    }
+    return way;
+  };
+  const isLost = ([name, palette]: readonly [string, GivenPalette]) =>
+    palette.kind === "virtual" &&
+    schemes.some(
+      (scheme) =>
+        !(given.has(palette[scheme]) || isPalette(palette[scheme])) ||
+        wayFrom(name, scheme).has(name),
+    );
+  for (let lost = [...given].filter(isLost); lost.length > 0; lost = [...given].filter(isLost)) {
+    for (const [name] of lost) given.delete(name);
+  }
+  return new Map(
+    [...given].map(([name, palette]): readonly [string, ThemePalette] => {
+      if (palette.kind === "shades") return [name, palette];
+      const light = wayFrom(name, "light");
+      const dark = wayFrom(name, "dark");
+      const endOf = (way: ReadonlySet<string>) =>
+        way.has(primaryName) ? primaryName : ([...way].at(-1) ?? name);
+      const through = [...light.union(dark)];
+      return [name, { kind: "virtual", light: endOf(light), dark: endOf(dark), through }];
+    }),
+  );
 }
 
 export function warnOnceAboutRefused(colors: object, name: string): void {
@@ -146,7 +173,7 @@ export function warnOnceAboutRefused(colors: object, name: string): void {
   warnedNames.set(colors, warned.add(name));
   warnInTheBrowserDuringDevelopment(
     () =>
-      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name. The theme writes no palette for it.`,
+      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two palettes that the theme or the library has and that do not lead back to it, or its name is no palette name. The theme writes no palette for it.`,
   );
 }
 
@@ -161,13 +188,16 @@ export function primaryPaletteOf(
     : undefined;
 }
 
+function primaryNameOf(theme: OsechiTheme, has: (name: string) => boolean): string {
+  return (
+    primaryPaletteOf(theme.primaryColor, (name) => isPalette(name) || has(name)) ?? primaryPalette
+  );
+}
+
 function givenPalettesOf(theme: OsechiTheme): (name: string) => ThemePalette | undefined {
   const palettes = themePalettesOf(theme);
-  const primary = primaryPaletteOf(
-    theme.primaryColor,
-    (name) => isPalette(name) || palettes.has(name),
-  );
-  return (name) => palettes.get(name === primaryName ? (primary ?? name) : name);
+  const primary = primaryNameOf(theme, (name) => palettes.has(name));
+  return (name) => palettes.get(name === primaryName ? primary : name);
 }
 
 export function isMonochromeIn(
@@ -176,13 +206,21 @@ export function isMonochromeIn(
   theme: OsechiTheme,
 ): boolean {
   const palettes = themePalettesOf(theme);
-  const named = name === primaryName ? theme.primaryColor : name;
-  const palette = typeof named === "string" ? palettes.get(named) : undefined;
-  const drawn = palette?.kind === "virtual" ? palette[scheme] : named;
-  if (drawn === primaryName && name !== primaryName && theme.primaryColor !== name) {
-    return isMonochromeIn(scheme, primaryName, theme);
-  }
+  const behind = paletteBehind(name, scheme, theme);
+  const drawn =
+    behind === primaryName ? primaryNameOf(theme, (each) => palettes.has(each)) : behind;
   return drawn === monochromePalette && !palettes.has(monochromePalette);
+}
+
+/** The palette that a name paints in a scheme, never a virtual one: `primary` when it is the primary and that is no virtual palette. */
+export function paletteBehind(name: string, scheme: "light" | "dark", theme: OsechiTheme): string {
+  const given = givenPalettesOf(theme);
+  const behind = (each: string) => {
+    const palette = given(each);
+    return palette?.kind === "virtual" ? palette[scheme] : each;
+  };
+  const first = behind(name);
+  return first === primaryName ? behind(first) : first;
 }
 
 export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
@@ -196,9 +234,9 @@ export function shadeCountsOf(theme: OsechiTheme): ShadeCountOf {
 
 export function hasShadesPerScheme(theme: OsechiTheme, name: string): boolean {
   const givenPalette = givenPalettesOf(theme);
-  const palette = givenPalette(name);
-  if (palette?.kind !== "virtual") return palette === undefined;
-  return [palette.light, palette.dark].every((each) => givenPalette(each)?.kind !== "shades");
+  return schemes.every(
+    (scheme) => givenPalette(paletteBehind(name, scheme, theme))?.kind !== "shades",
+  );
 }
 
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {

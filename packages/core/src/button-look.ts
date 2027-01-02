@@ -64,7 +64,7 @@ export const buttonLook = stylex.create({
     },
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
     userSelect: "none",
-    "::after": {
+    "::before": {
       content: "var(--osechic-finger-room, none)",
       inset: `min(0px, (100% - ${targetSize.finger}) / 2)`,
       position: "absolute",

@@ -8,6 +8,7 @@ const inertOrFreed = "[inert], dialog:modal";
 const disabled = ":disabled";
 const mediaWithControls = "audio[controls], video[controls]";
 const tabindex = "tabindex";
+const linkWithoutAPlaceToGo = "a:not([href], [tabindex], [contenteditable])";
 const radio = "radio";
 
 function isSlot(element: Element): element is HTMLSlotElement {
@@ -82,6 +83,7 @@ function isTabStop(element: Element): element is Focusable {
   return (
     isFocusable(element) &&
     !element.shadowRoot?.delegatesFocus &&
+    !element.matches(linkWithoutAPlaceToGo) &&
     (element.tabIndex >= 0 || (!element.hasAttribute(tabindex) && hasOwnTabStop(element)))
   );
 }
@@ -106,7 +108,7 @@ function representativeOf(
   return group.find((member) => member.checked) ?? (backwards ? group.at(-1) : group[0]);
 }
 
-function tabStops(container: Element, backwards: boolean, from?: Element): Focusable[] {
+export function tabStops(container: Element, backwards: boolean, from?: Element): Focusable[] {
   const stops = navigationOrder(container, from).filter(isTabStop);
   const groupLeft = from === undefined ? [] : radioGroupOf(from, stops);
   const kept = stops.filter((element) => {

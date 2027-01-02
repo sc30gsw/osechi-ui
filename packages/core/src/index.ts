@@ -98,6 +98,7 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Highlight, type HighlightProps } from "#/src/Highlight.tsx";
+export { HoverCardDropdown, type HoverCardDropdownProps } from "#/src/HoverCardDropdown.tsx";
 export { HueSlider, type HueSliderProps } from "#/src/HueSlider.tsx";
 export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
@@ -474,6 +475,9 @@ export {
 } from "#/src/focus-trap.tsx";
 export { formatBytes, type FormatBytesOptions } from "#/src/format-bytes.ts";
 export { type HighlightTerm } from "#/src/highlight-pieces.ts";
+export { HoverCard, type HoverCardEvents, type HoverCardProps } from "#/src/hover-card.tsx";
+export { HoverCardGroup, type HoverCardGroupProps } from "#/src/hover-card-group.tsx";
+export { HoverCardTarget, type HoverCardTargetProps } from "#/src/hover-card-target.tsx";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export { type GetCroppedImage, type GetCroppedImageOptions } from "#/src/image-cropper-export.ts";
 export {

@@ -163,6 +163,7 @@ const primitiveTests = [
   "packages/primitives/tests/server-render.test.ts",
   "packages/primitives/tests/server-state-commands.test.ts",
   "packages/primitives/tests/shallow-equal.test.ts",
+  "packages/primitives/tests/tab-stops-in.test.ts",
   "packages/primitives/tests/unformat-mask.test.ts",
   "packages/primitives/tests/upper-first.test.ts",
   "packages/primitives/tests/write-local-storage-value.test.ts",

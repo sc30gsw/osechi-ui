@@ -1,6 +1,6 @@
 ---
 name: verify-formal-tooltip
-description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/core/src/tooltip-states.ts and packages/core/src/tooltip-group-states.ts, whether one Tooltip is shown as the pointer and the focus come and go, its target or the page outside it is pressed, Escape is pressed, a delay ends, an agent opens or closes it and the app changes or disables it, and which one of three tooltips in a Tooltip.Group is shown and when the next one skips its delay, and replays every step of each model's state graph against the built components in the browser project. Use when a change edits Tooltip, Tooltip.Group, packages/core/src/tooltip-base.ts, packages/core/src/tooltip-group.tsx, either kernel, formal/tooltip, formal/tooltip-group, packages/core/tests/tooltip-model.browser.test.tsx or packages/primitives/tests/support/model-graph.ts.
+description: Model-checks with tla-ts, on two models in TypeScript that call the kernels in packages/core/src/tooltip-states.ts and packages/core/src/tooltip-group-states.ts, whether one Tooltip is shown as the pointer and the focus come and go, its target or the page outside it is pressed, Escape is pressed, a delay ends, an agent opens or closes it and the app changes or disables it, and which one of three tooltips in a Tooltip.Group is shown and when the next one skips its delay, and replays every step of each model's state graph against the built components in the browser project. Use when a change edits Tooltip, Tooltip.Group, packages/core/src/tooltip-base.ts, packages/core/src/tooltip-group.tsx, packages/core/src/hover-opener.ts, packages/core/src/delay-group.ts, either kernel, formal/tooltip, formal/tooltip-group, packages/core/tests/tooltip-model.browser.test.tsx or packages/primitives/tests/support/model-graph.ts.
 ---
 
 # Verify formal tooltip
@@ -19,7 +19,7 @@ In a `Tooltip.Group` at most one tooltip that keeps its own state is shown. The 
 | --- | --- |
 | `packages/core/src/tooltip-states.ts`: `tooltipAfter`, `tooltipEvents` | The pure kernel: whether a request shows or hides the tooltip, starts a wait, or keeps a move and the focus from showing it. |
 | `packages/core/src/tooltip-group-states.ts` | The pure kernel of the group: which tooltip is shown, which ones close or stop waiting for it, and whether the group is warm. |
-| `packages/core/src/tooltip-base.ts`, `packages/core/src/tooltip-hover.ts`, `packages/core/src/tooltip-focus.ts`, `packages/core/src/tooltip-press.ts`, `packages/core/src/tooltip-group.tsx` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
+| `packages/core/src/tooltip-base.ts`, `packages/core/src/tooltip-hover.ts`, `packages/core/src/tooltip-focus.ts`, `packages/core/src/tooltip-press.ts`, `packages/core/src/tooltip-group.tsx`, `packages/core/src/hover-opener.ts`, `packages/core/src/delay-group.ts` | The code that calls the kernels, which the browser replay drives through `Tooltip` and `Tooltip.Group`. |
 | `formal/tooltip`, `formal/tooltip-group` | The two models, each with its chart setup and view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that each model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/tooltip-model.browser.test.tsx`, `packages/core/tests/tooltip-pages.tsx`, `packages/primitives/tests/support/model-graph.ts` | The browser replay: every step of the group's graph, and every step of the tooltip's graph for each set of events with all settings on, all off, one off, and controlled. |
@@ -53,3 +53,4 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 - Targets of a group inside each other: the group model has the pointer on one target at a time. `packages/core/tests/tooltip-group.browser.test.tsx` holds them.
 - A member of a group that its app controls or disables. A controlled one is shown beside another when its app says so.
 - `Tooltip.Floating`, which `packages/core/tests/tooltip-floating.browser.test.tsx` holds.
+- `HoverCard`, which asks the same kernels: `packages/core/tests/hover-card.browser.test.tsx` holds what it adds to them.

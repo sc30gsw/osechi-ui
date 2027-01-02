@@ -221,6 +221,7 @@ export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export { removeLocalStorageValue } from "#/src/remove-local-storage-value.ts";
 export { removeSessionStorageValue } from "#/src/remove-session-storage-value.ts";
 export { shallowEqual } from "#/src/shallow-equal.ts";
+export { tabStopsIn, type TabStopsOptions } from "#/src/tab-stops-in.ts";
 export type {
   BrowserValue,
   CollapseOptions,

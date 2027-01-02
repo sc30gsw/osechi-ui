@@ -1,4 +1,4 @@
-import { type Accessor, createSignal, flush, Show } from "solid-js";
+import { type Accessor, createEffect, createSignal, flush, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { framesDrawn, heldPartway } from "#/tests/moments.ts";
@@ -33,6 +33,31 @@ const transitionOf = (item: Accessor<Item>) => ({
   onExited: item().onEnd,
 });
 
+const { HoverCard } = library;
+
+function hoverCard(item: Accessor<Item>): JSX.Element {
+  let target: HTMLElement | undefined;
+  createEffect(
+    () => item().opened,
+    (opened) => void target?.dispatchEvent(new MouseEvent(opened ? "mouseenter" : "mouseleave")),
+  );
+  return (
+    <HoverCard
+      closeDelay={0}
+      disabled={item().disabled}
+      transitionProps={transitionOf(item)}
+      onClose={item().onEnd}
+    >
+      <HoverCard.Target>
+        <button ref={(element) => (target = element)} type="button">
+          Target
+        </button>
+      </HoverCard.Target>
+      <HoverCard.Dropdown data-testid="content">Content</HoverCard.Dropdown>
+    </HoverCard>
+  );
+}
+
 const layers: Readonly<Record<string, (item: Accessor<Item>) => JSX.Element>> = {
   Accordion: (item) => (
     <Accordion value={item().opened ? "item" : null} transitionDuration={200}>
@@ -60,6 +85,7 @@ const layers: Readonly<Record<string, (item: Accessor<Item>) => JSX.Element>> = 
       <p data-testid="content">Content</p>
     </Drawer>
   ),
+  HoverCard: hoverCard,
   Menu: (item) => (
     <Menu disabled={item().disabled} opened={item().opened} transitionProps={transitionOf(item)}>
       <Menu.Target>

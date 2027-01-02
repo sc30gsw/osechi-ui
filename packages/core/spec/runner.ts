@@ -424,7 +424,7 @@ function shownIn(
 
 function holdsALayer({ path, children }: Resolved): boolean {
   return (
-    /^(Combobox|Drawer|Menu|Modal|Popover|Tooltip)|PickerInput/.test(path) ||
+    /^(Combobox|Drawer|HoverCard|Menu|Modal|Popover|Tooltip)|PickerInput/.test(path) ||
     (Array.isArray(children) && children.some(holdsALayer))
   );
 }

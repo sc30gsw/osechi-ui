@@ -202,6 +202,7 @@ export type PopoverBase = {
   readonly keyPressed: (event: KeyboardEvent) => void;
   readonly opensAt: (point: FloatingPoint) => void;
   readonly takesContextPresses: (area: HTMLElement) => () => void;
+  readonly tellsEachAsk: (answered: (what: PopoverAsk) => void) => void;
   readonly targetId: () => string;
   readonly dropdownId: () => string;
   readonly nameDropdown: (given: () => string | undefined) => void;
@@ -296,6 +297,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const trap = createFocusTrap(() => shown() && props.trapFocus);
 
+  let answered: ((what: PopoverAsk) => void) | undefined;
+
   const ask = (what: PopoverAsk): boolean => {
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
       answerTo(what, latest(openedOnceLoaded), {
@@ -311,6 +314,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     toldAfterTheRequest = later;
     callEach([
       () => setOpened(asksFor),
+      () => answered?.(what),
       dismisses ? untrack(() => props.onDismiss) : undefined,
       returnsFocus ? giveFocusBack : undefined,
       () => {
@@ -450,6 +454,9 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     takesContextPresses: (area) => {
       contextAreas.add(area);
       return () => contextAreas.delete(area);
+    },
+    tellsEachAsk: (listener) => {
+      answered = listener;
     },
     targetId,
     dropdownId,

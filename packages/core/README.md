@@ -54,6 +54,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `Highlight`, with `HighlightProps`
+- `HoverCardDropdown`, with `HoverCardDropdownProps`
 - `HueSlider`, with `HueSliderProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
 - `Image`, with `ImageProps`

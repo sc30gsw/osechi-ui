@@ -99,6 +99,12 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
       "a window starts where its own styles or its edges put it, which only a layout read gives; from then on the position is the primitive's own state, kept inside the viewport by a ResizeObserver on the element and by every later move, and a change of the viewport's size waits for the next of those",
   },
   {
+    file: "tab-stops-in.ts",
+    fn: "tabStopsIn",
+    reason:
+      "it keeps nothing: it tells which elements Tab stops at as the page is at the call, and the caller asks again at the next key",
+  },
+  {
     file: "create-focus-trap.ts",
     fn: "focusInitially",
     reason:

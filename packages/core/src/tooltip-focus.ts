@@ -4,16 +4,15 @@ import type { Floating } from "#/src/create-floating.ts";
 type FocusInput = {
   readonly floating: Floating;
   readonly arrived: () => void;
-  readonly left: () => void;
+  readonly left: (goesTo: EventTarget | null) => void;
 };
+
+export const isInEither = ({ target, dropdown }: Floating, node: EventTarget | null): boolean =>
+  node instanceof Node && [target(), dropdown()].some((part) => part?.contains(node));
 
 export function createTooltipFocus({ floating, arrived, left }: FocusInput): void {
   let pageLostFocus = false;
   let pressMovesFocus = false;
-
-  const isOurs = (node: EventTarget | null) =>
-    node instanceof Node &&
-    [floating.target(), floating.dropdown()].some((part) => part?.contains(node));
 
   const pressBegins = () => {
     pressMovesFocus = true;
@@ -34,7 +33,7 @@ export function createTooltipFocus({ floating, arrived, left }: FocusInput): voi
       pageLostFocus = true;
       return;
     }
-    if (!pressMovesFocus && !isOurs(relatedTarget)) left();
+    if (!pressMovesFocus && !isInEither(floating, relatedTarget)) left(relatedTarget);
   };
 
   createEffect(floating.target, (target) => {

@@ -1,15 +1,6 @@
 import { createClickOutside } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  latest,
-  onCleanup,
-  onSettled,
-  untrack,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, createUniqueId, latest, untrack } from "solid-js";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
 import { createSettled, enterFromWhereItIs } from "#/src/create-layer-motion.ts";
@@ -29,6 +20,7 @@ import {
 } from "#/src/floating-position.ts";
 import { type Behaviour, createBehaviour, tooltip } from "#/src/headless.ts";
 import { hearEscape } from "#/src/hear-escape.ts";
+import { createHoverOpener } from "#/src/hover-opener.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { escapeOpenModals } from "#/src/modal-escape.ts";
 import type { PortalProps } from "#/src/portal.tsx";
@@ -38,13 +30,7 @@ import { useTooltipGroup } from "#/src/tooltip-group.tsx";
 import { createTooltipHover } from "#/src/tooltip-hover.ts";
 import { createTooltipMotion, type TooltipTransitionProps } from "#/src/tooltip-motion.ts";
 import { createTooltipPress } from "#/src/tooltip-press.ts";
-import {
-  restingTooltip,
-  type TooltipAsk,
-  tooltipAfter,
-  tooltipEvents,
-  type TooltipState,
-} from "#/src/tooltip-states.ts";
+import { tooltipEvents } from "#/src/tooltip-states.ts";
 import { createTargetElement, describeWhile, type TooltipTarget } from "#/src/tooltip-target.ts";
 import type { tooltipVariables } from "#/src/Tooltip.variables.ts";
 
@@ -185,7 +171,6 @@ function shiftWithRoom(
 }
 
 export function createTooltipBase(props: TooltipInput): TooltipBase {
-  let disposed = false;
   const generatedId = createUniqueId();
   const panelId = () => (typeof props.id === "string" ? props.id : generatedId);
   const direction = createDirection().dir;
@@ -204,12 +189,26 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
   const isOff = () => props.disabled || targetSeen().lost;
   const keepsNothing = () => isOff() || controlled();
 
-  let now: TooltipState = {
-    ...restingTooltip,
-    opened: untrack(() => props.defaultOpened && !props.disabled),
-  };
+  const opener = createHoverOpener({
+    startsOpen: untrack(() => props.defaultOpened && !keepsNothing()),
+    group,
+    openDelay: () => props.openDelay,
+    closeDelay: () => props.closeDelay,
+    settings: () => ({
+      controlled: controlled(),
+      disabled: isOff(),
+      ...tooltipEvents(props.events ?? {}),
+      closeOnEscape: props.closeOnEscape,
+      closeOnClickOutside: props.closeOnClickOutside,
+    }),
+    turns: (next, what) => {
+      setMovesOn(next ? (group?.isWarm() ?? false) : what === "group-moves-on");
+      setOwnOpened(next);
+    },
+  });
+  const { ask } = opener;
   const [ownOpened, setOwnOpened] = createSignal(
-    (before: boolean = now.opened) => {
+    (before: boolean = opener.now().opened) => {
       const rests = keepsNothing();
       return !rests && before;
     },
@@ -247,84 +246,20 @@ export function createTooltipBase(props: TooltipInput): TooltipBase {
     positionChanged: (position) => untrack(() => props.onPositionChange)?.(position),
   });
 
-  const delayFor = (change: "open" | "close", touch: boolean): number => {
-    if (touch) return 0;
-    if (group === null) return change === "open" ? props.openDelay : props.closeDelay;
-    if (change === "close") return group.closeDelay();
-    return group.isWarm() ? 0 : group.openDelay();
-  };
-
-  let waiting: ReturnType<typeof setTimeout> | undefined;
-
-  const waitFor = (next: TooltipState, delay: number) => {
-    clearTimeout(waiting);
-    if (next.waits !== undefined) waiting = setTimeout(() => ask("delay-ends"), delay);
-  };
-
-  const member = { close: () => ask("group-moves-on") };
-
-  const land = (next: TooltipState, touch = false, afterItsDelay = false) => {
-    const before = now;
-    if (next === before) return;
-    now = next;
-    if (next.waits !== before.waits) {
-      waitFor(next, next.waits === undefined ? 0 : delayFor(next.waits, touch));
-      if (next.waits === "open") group?.waits(member);
-    }
-    if (next.opened === before.opened) return;
-    if (next.opened) group?.opened(member, afterItsDelay);
-    else group?.closed(member);
-  };
-
-  const ask = (what: TooltipAsk, touch = false) => {
-    if (disposed) return;
-    const next = untrack(() =>
-      tooltipAfter(what, now, {
-        controlled: controlled(),
-        disabled: isOff(),
-        ...tooltipEvents(props.events ?? {}),
-        openDelays: delayFor("open", touch) > 0,
-        closeDelays: delayFor("close", touch) > 0,
-        closeOnEscape: props.closeOnEscape,
-        closeOnClickOutside: props.closeOnClickOutside,
-      }),
-    );
-    if (next.opened !== now.opened) {
-      setMovesOn(next.opened ? (group?.isWarm() ?? false) : what === "group-moves-on");
-      setOwnOpened(next.opened);
-    }
-    untrack(() => land(next, touch, what === "delay-ends"));
-  };
-
-  onCleanup(() => {
-    disposed = true;
-    clearTimeout(waiting);
-    group?.closed(member);
-  });
-
-  createEffect(keepsNothing, (rests) => {
-    if (rests) land(restingTooltip);
-  });
   createEffect(floating.target, (target, before) => {
     if (before !== undefined && before !== target) ask("target-goes");
-  });
-  onSettled(() => {
-    if (now.opened) group?.opened(member, false);
   });
 
   createTooltipHover({
     floating,
     shown,
     interactive: () => props.interactive,
+    holdsOnThePanel: () => props.interactive,
+    leavesThePanelToTheFocus: true,
     heedsTouch: () => props.events?.touch ?? false,
-    closesSoon: () => now.waits === "close",
+    closesSoon: () => opener.now().waits === "close",
     entered: (touch) => ask("pointer-enters", touch),
-    moved: (touch, event) => {
-      const hears = untrack(
-        () => !controlled() && !isOff() && tooltipEvents(props.events ?? {}).opensOnHover,
-      );
-      if (hears && group?.isFirstToHear(event) !== false) ask("pointer-moves", touch);
-    },
+    moved: opener.moved,
     left: (touch) => ask("pointer-leaves", touch),
   });
   createTooltipFocus({

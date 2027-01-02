@@ -60,7 +60,7 @@ export function createRadioGroup(props: RadioGroupState) {
     disabled: () => props.disabled === true,
     name: () => props.name ?? generatedName,
     size: () => props.size,
-    press: (item: RadioValue) =>
+    press: (item: RadioValue | undefined) =>
       untrack(() => {
         const asked = valueAsked(item, { readOnly: props.readOnly === true });
         if (asked === undefined) return;

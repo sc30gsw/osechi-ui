@@ -41,6 +41,10 @@ function naturalWidths(
     for (const cell of row.cells) {
       const isCounted = isFitted(cell);
       const copiedCell = withoutNames(cell.cloneNode(isCounted) as HTMLTableCellElement);
+      if (cell.matches("[data-pinned]")) {
+        copiedCell.style.minWidth = "0";
+        copiedCell.style.maxWidth = "none";
+      }
       copiedRow.append(copiedCell);
       if (isCounted) fitted.set(cell.dataset.columnId ?? "", copiedCell);
     }

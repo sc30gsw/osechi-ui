@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Button, Input, InputBase, Modal, Popover } from "@osechi/core";
 import {
   callHandler,
+  createLoaderBesideClear,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -135,6 +136,11 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
     if (isByKeyboard && isLost) input?.focus({ preventScroll: true });
     untrack(() => props.onDropdownClose)?.();
   });
+  const showsClear = () =>
+    Boolean(props.clearable && props.shouldClear) &&
+    !isOff() &&
+    props.clearSectionMode !== "rightSection";
+  const besideClear = createLoaderBesideClear(props, showsClear);
   const clearButton = () => (
     <Input.ClearButton
       size={props.size}
@@ -197,6 +203,7 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
               opensAModal() && isOpen() ? `${modalId()}-body` : target["aria-controls"]
             }
             {...root}
+            {...besideClear.input}
             component="button"
             aria-labelledby={labelledBy()}
             id={id()}
@@ -210,11 +217,13 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
             rightSection={
               <ClearSection
                 mode={props.clearSectionMode}
-                clears={Boolean(props.clearable && props.shouldClear) && !isOff()}
+                clears={showsClear()}
+                loader={besideClear.loader()}
                 button={clearButton()}
                 rightSection={props.rightSection}
               />
             }
+            rightSectionWidth={props.rightSectionWidth ?? besideClear.width()}
             ref={untrack(() => [
               target.ref,
               (element: HTMLButtonElement) => {

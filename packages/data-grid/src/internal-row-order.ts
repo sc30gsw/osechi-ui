@@ -9,6 +9,7 @@ const rowHandle = "[data-row-handle]";
 
 type RowOrderParts<Data extends RowData> = {
   readonly store: Accessor<DataGridStore<Data>>;
+  readonly rows: Accessor<readonly DataGridRow<Data>[]>;
   readonly region: () => HTMLElement | undefined;
   readonly labels: () => Partial<DataGridLabels> | undefined;
 };
@@ -39,21 +40,19 @@ function nameOf<Data extends RowData>(row: DataGridRow<Data> | undefined): strin
 }
 
 export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>) {
-  const rows = () => parts.store().table.getRowModel().rows;
-  const canMove = () =>
-    parts.store().withRowReorder && parts.store().onRowOrderChange !== undefined;
+  const isOn = () => parts.store().withRowReorder && parts.store().onRowOrderChange !== undefined;
   let kept: KeptRow<Data> | undefined;
   let isStep = false;
   const focusedRow = (order: readonly string[]): KeptRow<Data> | undefined => {
     const table = parts.region();
     const element = table && deepestFocusIn(table);
     const id = element?.closest<HTMLElement>("[data-row-id]")?.dataset["rowId"];
-    const row = rows().find((each) => each.id === id);
+    const row = parts.rows().find((each) => each.id === id);
     if (!element?.matches(`[data-row-id], ${rowHandle}`) || !row) return undefined;
     return { element, record: row.original, index: order.indexOf(row.id), isStep };
   };
   const items = createReorderItems({
-    keys: () => (canMove() ? rows().map(({ id }) => id) : []),
+    keys: () => (isOn() ? parts.rows().map(({ id }) => id) : []),
     onMove: (order) => {
       kept = untrack(() => focusedRow(order));
       const inOrder = untrack(() =>
@@ -61,18 +60,18 @@ export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>)
       );
       parts.store().onRowOrderChange?.(inOrder.map(({ original }) => original));
     },
-    label: (key) => untrack(() => nameOf(rows().find(({ id }) => id === key))),
+    label: (key) => untrack(() => nameOf(parts.rows().find(({ id }) => id === key))),
     message: () => parts.labels()?.rowMoved,
   });
   createRenderEffect(
-    rows,
+    parts.rows,
     () => {
       const table = parts.region();
       if (table && deepestFocusIn(table) !== kept?.element) kept = undefined;
     },
     { ssrSource: "client" },
   );
-  createEffect(rows, (now) => {
+  createEffect(parts.rows, (now) => {
     const before = kept;
     kept = undefined;
     const table = parts.region();
@@ -88,9 +87,10 @@ export function createRowOrder<Data extends RowData>(parts: RowOrderParts<Data>)
     if (before.isStep) element?.scrollIntoView({ block: "nearest" });
   });
   return {
-    canMove,
+    canMove: (row: DataGridRow<Data>) =>
+      isOn() && !(parts.store().withRowPinning && row.getIsPinned()),
     items,
-    rows: createMemo(() => (canMove() ? placedInOrder(rows(), items.order()) : rows())),
+    rows: createMemo(() => (isOn() ? placedInOrder(parts.rows(), items.order()) : parts.rows())),
     step: (row: DataGridRow<Data>, by: 1 | -1) => {
       const index = items.order().indexOf(row.id) + by;
       if (!(index in items.order())) return;

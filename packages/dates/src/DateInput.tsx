@@ -3,6 +3,7 @@ import { Input, InputBase, Popover } from "@osechi/core";
 import {
   answerEscape,
   callHandler,
+  createLoaderBesideClear,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -183,6 +184,9 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
     if (to instanceof Node && (to === input || dropdown?.contains(to))) return;
     take({ kind: "blur" });
   };
+  const showsClear = () =>
+    Boolean(props.clearable && value()) && !isOff() && props.clearSectionMode !== "rightSection";
+  const besideClear = createLoaderBesideClear(props, showsClear);
   const clearButton = () => (
     <Input.ClearButton
       size={props.size}
@@ -218,16 +222,19 @@ export function DateInput(rawProps: DateInputProps): JSX.Element {
             data-dates-input=""
             autocomplete="off"
             {...root}
+            {...besideClear.input}
             size={props.size}
             variant={props.variant}
             rightSection={
               <ClearSection
                 mode={props.clearSectionMode}
-                clears={Boolean(props.clearable && value()) && !isOff()}
+                clears={showsClear()}
+                loader={besideClear.loader()}
                 button={clearButton()}
                 rightSection={rightSection()}
               />
             }
+            rightSectionWidth={props.rightSectionWidth ?? besideClear.width()}
             value={text()}
             ref={untrack(() => [
               target.ref,

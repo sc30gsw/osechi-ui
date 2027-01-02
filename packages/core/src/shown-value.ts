@@ -17,7 +17,7 @@ type ShownValue<T> = [
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
 const pressedForTheUser = new WeakSet<Event>();
-const landing = new WeakSet<Event>();
+const flushes = new Set<() => unknown>();
 
 const isPressOfTheUser = (event: Event) =>
   (event.isTrusted && presses.has(event.type)) || pressedForTheUser.has(event);
@@ -35,15 +35,21 @@ export function clickForTheUser(element: HTMLElement): void {
   element.removeEventListener("click", mark, { capture: true });
 }
 
+export const isFlushing = () => flushes.size > 0;
+
+export function whileFlushing<T>(run: () => T): T {
+  flushes.add(run);
+  try {
+    return run();
+  } finally {
+    flushes.delete(run);
+  }
+}
+
 export function landUserPress(): void {
   const { event } = window;
-  if (event === undefined || !isPressOfTheUser(event) || landing.has(event)) return;
-  landing.add(event);
-  try {
-    flush();
-  } finally {
-    landing.delete(event);
-  }
+  if (isFlushing() || event === undefined || !isPressOfTheUser(event)) return;
+  whileFlushing(flush);
 }
 
 type Press = {

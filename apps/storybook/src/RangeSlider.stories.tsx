@@ -3,6 +3,7 @@ import { For } from "solid-js";
 import { expect, fireEvent, fn, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 type Canvas = ReturnType<typeof within>;
@@ -144,7 +145,7 @@ export const LabelOnFocusOnly: Story = {
     await userEvent.hover(lower as HTMLElement);
     await expect(lower).toHaveTextContent("");
     await userEvent.tab();
-    await expect(await canvas.findByText("20")).toBeInTheDocument();
+    await drawnUntil(() => lower?.textContent === "20", "the thumb with the focus shows no label");
     await expect(upper).toHaveTextContent("");
   },
 };

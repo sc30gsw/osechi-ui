@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const dropzoneFixtures = {
   Dropzone: {
+    outOfAnAgentsReach: "a file",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

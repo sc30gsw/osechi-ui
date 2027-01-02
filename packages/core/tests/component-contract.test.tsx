@@ -91,6 +91,7 @@ import {
 import {
   classesOf,
   declarationsIn,
+  depthsOf,
   type Element,
   elementsOf,
   elementCarrying,
@@ -1784,17 +1785,24 @@ const ringAroundAFocusedButton = classesOfRule(
   /\.([\w-]+):has\(> button:focus-visible\)\{outline-style:solid\}/g,
 );
 
-const passesTheFocusOn = classesOfRule(
-  /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
-);
+const ruleMatches = (rule: RegExp): readonly (readonly string[])[] =>
+  libraryOutputs.flatMap(({ stylesheet }) => [...stylesheet.matchAll(rule)]);
+
+const passesTheFocusOn = ruleMatches(
+  /\.([\w-]+):has\(((?:> \* )?)> :focus-visible\)\{(--[\w-]+-outline):solid\}/g,
+).map(([, className, between, outline]) => ({
+  className,
+  below: between === "" ? 1 : 2,
+  outline,
+}));
+const takesTheFocus = ruleMatches(
+  /\.([\w-]+)(?:::after)?\{outline-style:var\((--[\w-]+-outline)\)\}/g,
+).map(([, className, outline]) => ({ className, outline }));
 const givesItsFocusToItsThumb = classesOfRule(
   /\.([\w-]+):focus-visible\{--color-slider-outline:solid\}/g,
 );
 const takesTheFocusOfItsRoot = classesOfRule(
   /\.([\w-]+)::?after\{outline-style:var\(--color-slider-outline\)\}/g,
-);
-const takesTheFocus = classesOfRule(
-  /\.([\w-]+)(?:::after)?\{outline-style:var\(--(?:chip|rating|sc|switch)-outline\)\}/g,
 );
 
 const rowRingOnFocus = classesOfRule(
@@ -1810,11 +1818,6 @@ const drawsTheRing = (element: Element, next: Element | undefined) =>
   (next !== undefined &&
     valuesOf(element, "role").includes("treeitem") &&
     carries(next, rowRingOnFocus));
-
-const drawsTheRingOfItsInput = (elements: readonly Element[]) =>
-  [passesTheFocusOn, takesTheFocus].every((rule) =>
-    elements.some((element) => carries(element, rule)),
-  );
 
 const isDisplayNone = ([property, value]: readonly [string, string]) =>
   property === "display" && value === "none";
@@ -1833,18 +1836,43 @@ function tabReaches(element: Element): boolean {
   );
 }
 
+function inputsWithARingAround(html: string): ReadonlySet<number> {
+  const elements = elementsOf(html);
+  const depths = depthsOf(html);
+  return new Set(
+    elements.flatMap((holder, at) => {
+      const after = depths.findIndex((depth, later) => later > at && depth <= depths[at]);
+      const end = after === -1 ? elements.length : after;
+      const drawn = takesTheFocus.filter(({ className }) =>
+        elements.slice(at, end).some((element) => classesOf(element).includes(className)),
+      );
+      return passesTheFocusOn
+        .filter(
+          ({ className, outline }) =>
+            classesOf(holder).includes(className) && drawn.some((ring) => ring.outline === outline),
+        )
+        .flatMap(({ below }) =>
+          [...depths.keys()].filter(
+            (inside) => inside > at && inside < end && depths[inside] === depths[at] + below,
+          ),
+        );
+    }),
+  );
+}
+
 test.each(playedComponents)(
   "%s draws the focus ring on each element that Tab reaches in the server's markup",
   (name) => {
-    const elements = elementsOf(render(name));
+    const html = render(name);
+    const elements = elementsOf(html);
     const { ringDrawnBy } = fixtureOf(name) ?? {};
     const drawsTheRingAroundIt = (element: Element) =>
       valuesOf(element, "data-field-box").length > 0 &&
       carries(element, alwaysSolid) &&
       carries(element, wideAroundAFocusedField);
+    const ringedInputs = inputsWithARingAround(html);
     const ringed =
-      drawsTheRingOfItsInput(elements) ||
-      (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+      ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt);
     const buttonRinged =
       ringDrawnBy !== undefined &&
       elementsOf(render(ringDrawnBy)).some((element) => carries(element, ringAroundAFocusedButton));
@@ -1854,7 +1882,7 @@ test.each(playedComponents)(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input") &&
+          !(element.tag === "input" && (ringed || ringedInputs.has(at))) &&
           !(buttonRinged && element.tag === "button"),
       )
       .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))

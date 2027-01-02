@@ -39,6 +39,8 @@ import {
   unwrapped,
   virtualFile,
 } from "#/scripts/syntax.ts";
+import { merged, tablesIn } from "#/packages/core/spec/collected.ts";
+import type { OtherOutline } from "#/tests/rules/other-outline.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import {
@@ -109,6 +111,7 @@ const fixturesFile = "packages/core/tests/fixtures.ts";
 const collectedTableFolders = [
   "packages/core/tests/fixtures",
   "packages/core/tests/font-family",
+  "packages/core/tests/input-status",
   "packages/core/tests/shown-value",
   "tests/rules/shown-defaults",
 ];
@@ -507,6 +510,7 @@ test.for([
   }
 });
 
+const layoutReadsFolder = "tests/rules/layout-reads";
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/animated/src/internal-expanding-status-place.ts",
@@ -678,11 +682,6 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
   },
   {
-    file: "packages/data-grid/src/autosize-columns.ts",
-    reason:
-      "it reads how wide the content of the columns is when the app or a double press asks to fit them",
-  },
-  {
     file: "packages/data-grid/src/internal-column-resize.ts",
     reason:
       "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
@@ -692,6 +691,15 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     reason:
       "it reads how far the columns are scrolled at each scroll and each change of size, to tell which pinned side has columns under it",
   },
+  ...Object.entries(
+    merged(
+      tablesIn<Readonly<Record<string, string>>>(
+        layoutReadsFolder,
+        "LayoutReads",
+        import.meta.glob("./layout-reads/*.ts", { eager: true }),
+      ),
+    ),
+  ).map(([file, reason]) => ({ file, reason })),
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];
@@ -714,7 +722,7 @@ function layoutReadsIn(file: string): string[] {
     )
     .map(
       (node) =>
-        `${relativePath(file)}:${lineOf(node)}: ${firstLine(node)} reads layout, and keeps what it read when a stylesheet or a resize changes the layout later. Read it at the event that needs it, in a module of layoutReadsAtTheEvent with its reason.`,
+        `${relativePath(file)}:${lineOf(node)}: ${firstLine(node)} reads layout, and keeps what it read when a stylesheet or a resize changes the layout later. Read it at the event that needs it, in a module that a file of ${layoutReadsFolder} names with its reason.`,
     );
 }
 
@@ -1058,15 +1066,7 @@ function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression
   );
 }
 
-type OtherOutline = {
-  readonly file: string;
-  readonly property: string;
-  readonly value: string;
-  readonly color?: string;
-  readonly alone: boolean;
-  readonly reason: string;
-};
-
+const otherOutlinesFolder = "tests/rules/other-outlines";
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
     file: "packages/core/src/AngleSlider.tsx",
@@ -1075,20 +1075,6 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: true,
     reason:
       "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
-  },
-  {
-    file: "packages/animated/src/DeviceFrame.tsx",
-    property: "outlineStyle",
-    value: '"none"',
-    alone: true,
-    reason: "what is in the screen would cover a ring on it",
-  },
-  {
-    file: "packages/animated/src/DeviceFrame.tsx",
-    property: "outlineStyle",
-    value: '{default:"none",":has(>:focus-visible)":"solid"}',
-    alone: false,
-    reason: "the frame draws the ring while its screen holds the keyboard's focus",
   },
   {
     file: "packages/core/src/Chip.tsx",
@@ -1280,6 +1266,11 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     reason:
       "a field of the time shows its focus by the colours of its text and background, and a ring around each two digits would cover the separators",
   },
+  ...tablesIn<readonly OtherOutline[]>(
+    otherOutlinesFolder,
+    "Outlines",
+    import.meta.glob("./other-outlines/*.ts", { eager: true }),
+  ).flatMap(([, outlines]) => outlines),
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
@@ -1318,7 +1309,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
     return [
-      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Input.tsx does, so it never shows two.`,
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts. A field that can have an error draws its error line and its focus ring as one outline, as packages/core/src/Input.tsx does, so it never shows two. An outline that must differ goes in a file of ${otherOutlinesFolder}, with its reason.`,
     ];
   });
 }

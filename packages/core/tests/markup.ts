@@ -47,7 +47,7 @@ export function elementCarrying(html: string, className: string): Element {
   return carrying[0];
 }
 
-const tag = /<(\/?)([a-z][a-z0-9-]*)(?:\s[^>]*?)?(\/?)>/g;
+const tag = /<(\/?)([a-z][a-z0-9-]*)(?:\s(?:"[^"]*"|[^">])*?)?(\/?)>/g;
 const voidElements = new Set([
   "area",
   "base",
@@ -63,6 +63,19 @@ const voidElements = new Set([
   "track",
   "wbr",
 ]);
+
+export function depthsOf(html: string): number[] {
+  let depth = 0;
+  return [...html.matchAll(tag)].flatMap(([, closing, name, selfClosing]) => {
+    if (closing) {
+      depth -= 1;
+      return [];
+    }
+    const here = depth;
+    if (!selfClosing && !voidElements.has(name)) depth += 1;
+    return [here];
+  });
+}
 
 export function topLevelTags(html: string): string[] {
   let depth = 0;

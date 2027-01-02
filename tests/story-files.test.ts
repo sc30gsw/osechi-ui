@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import {
   chromiumStoryRuns,
+  darkChromiumStoryRuns,
   everyStoryRuns,
   firefoxStoryRuns,
   mostStoryFilesInOneChromium,
@@ -12,11 +13,11 @@ import {
   partsOf,
   storyFiles,
   storyFilesOf,
-  storyNameOf,
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
 import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -91,6 +92,11 @@ test.each([
   {
     engine: "Chromium",
     runs: chromiumStoryRuns.map(({ playedStories }) => ({ files: playedStories })),
+    most: mostStoryFilesInOneChromium,
+  },
+  {
+    engine: "Chromium in the dark scheme",
+    runs: darkChromiumStoryRuns,
     most: mostStoryFilesInOneChromium,
   },
   { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },

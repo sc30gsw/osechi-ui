@@ -3,17 +3,22 @@ import { createSignal, For } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  AlphaSlider,
   Cascader,
   Checkbox,
   Chip,
   Combobox,
   createCombobox,
+  HueSlider,
   Menu,
+  Menubar,
   Modal,
   Popover,
   Radio,
@@ -21,8 +26,11 @@ const {
   Slider,
   Switch,
   Tabs,
+  Toolbar,
   Tree,
+  Tour,
 } = library;
+const { ExpandingStatus } = await builtLibraries<LibraryExports>();
 
 type Case = {
   readonly builtBy: readonly string[];
@@ -47,6 +55,14 @@ const tabs = (orientation: "horizontal" | "vertical") => () => (
     </Tabs.List>
     <For each={names}>{(name) => <Tabs.Panel value={name}>{name}</Tabs.Panel>}</For>
   </Tabs>
+);
+
+const toolbar = (orientation: "horizontal" | "vertical") => () => (
+  <Toolbar aria-label="Pages" orientation={orientation}>
+    <For each={names}>
+      {(name) => <Toolbar.Toggle disabled={name === "two"}>{name}</Toolbar.Toggle>}
+    </For>
+  </Toolbar>
 );
 
 const accordion = (multiple: boolean) => () => (
@@ -99,6 +115,20 @@ const modal = () => {
   );
 };
 
+const tour = () => {
+  const [active, setActive] = createSignal(false);
+  return (
+    <>
+      <button data-testid="opener" type="button" onClick={() => setActive(true)}>
+        Open
+      </button>
+      <Tour active={active()} transitionProps={{ duration: 0 }} onClose={() => setActive(false)}>
+        <Tour.Step title="Profile" />
+      </Tour>
+    </>
+  );
+};
+
 const combobox = (targetType: "input" | "button") => () => {
   const store = createCombobox();
   return (
@@ -139,6 +169,38 @@ const menu = () => (
     </Menu.Dropdown>
   </Menu>
 );
+
+const menubar = () => (
+  <Menubar aria-label="Document">
+    <For each={names}>
+      {(name) => (
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target disabled={name === "two"}>{name}</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Item>{name}</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      )}
+    </For>
+  </Menubar>
+);
+
+const hueSlider = () => {
+  const [value, setValue] = createSignal(180);
+  return <HueSlider aria-label="Hue" value={value()} onChange={(hue) => setValue(hue)} />;
+};
+
+const alphaSlider = () => {
+  const [value, setValue] = createSignal(0.5);
+  return (
+    <AlphaSlider
+      aria-label="Opacity"
+      color="red"
+      value={value()}
+      onChange={(alpha) => setValue(alpha)}
+    />
+  );
+};
 
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
@@ -223,16 +285,32 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
   },
   dialog: {
     Modal: { builtBy: ["packages/core/src/modal-base.ts"], view: modal, opensFirst: true },
+    Tour: { builtBy: ["packages/core/src/TourTooltip.tsx"], view: tour, opensFirst: true },
     "Popover with trapFocus": {
       builtBy: ["packages/core/src/popover-base.ts"],
       view: popover(true),
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
+  disclosure: {
+    ExpandingStatus: {
+      builtBy: ["packages/animated/src/ExpandingStatus.tsx"],
+      view: () => (
+        <ExpandingStatus>
+          <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+          <ExpandingStatus.Details>
+            <button type="button">Hang up</button>
+          </ExpandingStatus.Details>
+        </ExpandingStatus>
+      ),
+    },
+    Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) },
+  },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
-  menubar: noComponentYet,
+  menubar: {
+    "Menubar with a disabled menu": { builtBy: ["packages/core/src/Menubar.tsx"], view: menubar },
+  },
   "radio-group": {
     "Radio.Group": {
       builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],
@@ -268,6 +346,8 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       builtBy: ["packages/core/src/slider-thumb.tsx"],
       view: () => <Slider defaultValue={40} orientation="vertical" thumbLabel="Volume" />,
     },
+    HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
+    AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
   },
   switch: {
     "Switch with a label": {
@@ -279,7 +359,16 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     Tabs: { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("horizontal") },
     "vertical Tabs": { builtBy: ["packages/core/src/Tabs.tsx"], view: tabs("vertical") },
   },
-  toolbar: noComponentYet,
+  toolbar: {
+    Toolbar: {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("horizontal"),
+    },
+    "vertical Toolbar": {
+      builtBy: ["packages/core/src/Toolbar.tsx", "packages/core/src/toolbar-fieldset.ts"],
+      view: toolbar("vertical"),
+    },
+  },
   tree: {
     "Tree of files": {
       builtBy: ["packages/core/src/Tree.tsx", "packages/core/src/tree-item.ts"],

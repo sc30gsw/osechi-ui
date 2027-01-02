@@ -23,6 +23,8 @@ type CellEvents = {
   readonly onComposed: (text: string) => void;
   readonly onKey: (event: KeyboardEvent) => void;
   readonly onPasted: (text: string) => void;
+  readonly onFocused: (focused: boolean) => void;
+  readonly onElement: (element: HTMLInputElement) => void;
 };
 
 type CellProps = Pick<
@@ -47,8 +49,6 @@ type CellProps = Pick<
   readonly takesTheField: boolean;
   readonly given: PinInputCellProps | undefined;
   readonly events: CellEvents;
-  readonly onFocused: (focused: boolean) => void;
-  readonly onElement: (element: HTMLInputElement) => void;
 };
 
 type HandlerName = "onBlur" | "onCompositionEnd" | "onFocus" | "onInput" | "onKeyDown" | "onPaste";
@@ -69,31 +69,21 @@ export function PinInputCell(props: CellProps): JSX.Element {
     <InputWrapperContext value={props.takesTheField ? wrapper : null}>
       <InputStylingContext value={props.styling}>
         <Input
-          {...omit(
-            props,
-            "events",
-            "given",
-            "label",
-            "onElement",
-            "onFocused",
-            "styling",
-            "takesTheField",
-            "text",
-          )}
+          {...omit(props, "events", "given", "label", "styling", "takesTheField", "text")}
           aria-label={props.label}
           {...(isServer ? { value: props.text } : {})}
           {...props.given}
           ref={(element: HTMLInputElement) => {
-            props.onElement(element);
+            props.events.onElement(element);
             giveRef(props.given?.ref, element);
           }}
-          onBlur={after("onBlur", () => props.onFocused(false))}
+          onBlur={after("onBlur", () => props.events.onFocused(false))}
           onCompositionEnd={after("onCompositionEnd", (event) =>
             props.events.onComposed(event.currentTarget.value),
           )}
           onFocus={after("onFocus", (event) => {
             event.currentTarget.select();
-            props.onFocused(true);
+            props.events.onFocused(true);
           })}
           onInput={after("onInput", (event) =>
             props.events.onText({

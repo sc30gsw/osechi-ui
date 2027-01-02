@@ -126,6 +126,92 @@ function AccountMenu() {
   );
 }
 
+function ViewMenu() {
+  const [shown, setShown] = createSignal<readonly string[]>(["grid"]);
+  const [size, setSize] = createSignal<string | null>("small");
+  const [wraps, setWraps] = createSignal(false);
+  return (
+    <div data-testid="menu-view" style={{ padding: "1rem 1rem 20rem" }}>
+      <Menu position="bottom-start" withinPortal={false} alignItemsLabels="all">
+        <Menu.Target>
+          <Button>Change the view</Button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-view-dropdown">
+          <Menu.Item>Reload</Menu.Item>
+          <Menu.CheckboxItem checked={wraps()} onChange={(next) => setWraps(next)}>
+            Wrap the lines
+          </Menu.CheckboxItem>
+          <Menu.Divider />
+          <Menu.CheckboxGroup value={shown()} onChange={(next) => setShown(next)}>
+            <Menu.CheckboxItem value="grid" rightSection="⌘G">
+              Show the grid
+            </Menu.CheckboxItem>
+            <Menu.CheckboxItem value="rulers">Show the rulers</Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+          <Menu.Divider />
+          <Menu.RadioGroup value={size()} onChange={(next) => setSize(next)}>
+            <Menu.RadioItem value="small">Small</Menu.RadioItem>
+            <Menu.RadioItem value="large">Large</Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Dropdown>
+      </Menu>
+      <output data-testid="menu-view-state">
+        {[...shown(), size(), wraps() ? "wrapped" : "not wrapped"].join(" ")}
+      </output>
+    </div>
+  );
+}
+
+function SortMenu() {
+  const [newestFirst, setNewestFirst] = createSignal(true);
+  return (
+    <div data-testid="menu-sort" style={{ padding: "1rem 1rem 18rem" }}>
+      <Menu position="bottom-start" withinPortal={false} keepMounted checkIcon="●">
+        <Menu.Target>
+          <Button>Sort the list</Button>
+        </Menu.Target>
+        <Menu.Dropdown data-testid="menu-sort-dropdown">
+          <Menu.RadioItem
+            ref={refOf("MenuRadioItem")}
+            value="newest"
+            checked={newestFirst()}
+            onChange={() => setNewestFirst(true)}
+          >
+            Newest first
+          </Menu.RadioItem>
+          <Menu.RadioItem
+            value="oldest"
+            checked={!newestFirst()}
+            onChange={() => setNewestFirst(false)}
+          >
+            Oldest first
+          </Menu.RadioItem>
+          <Menu.Divider />
+          <Menu.RadioGroup defaultValue="all">
+            <Menu.RadioItem value="all">Every file</Menu.RadioItem>
+            <Menu.RadioItem value="mine" color="indigo" closeMenuOnClick>
+              My files, and close
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+          <Menu.Divider />
+          <Menu.CheckboxGroup defaultValue={["size"]}>
+            <Menu.CheckboxItem value="size" checkIcon="✓">
+              Size
+            </Menu.CheckboxItem>
+            <Menu.CheckboxItem value="owner" disabled>
+              Owner
+            </Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+          <Menu.CheckboxItem ref={refOf("MenuCheckboxItem")} defaultChecked color="red">
+            Deleted files
+          </Menu.CheckboxItem>
+        </Menu.Dropdown>
+      </Menu>
+      <output data-testid="menu-sort-state">{newestFirst() ? "newest" : "oldest"}</output>
+    </div>
+  );
+}
+
 export function MenuSection() {
   return (
     <section id="menu" aria-label="Menu">
@@ -133,6 +219,8 @@ export function MenuSection() {
       <FileMenu />
       <HoverMenus />
       <AccountMenu />
+      <ViewMenu />
+      <SortMenu />
     </section>
   );
 }

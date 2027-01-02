@@ -72,9 +72,9 @@ export type FloatingWindowReturn<E extends HTMLElement> = {
   /** `left`, `top`, `right` and `bottom` of the window, and nothing before it is placed. */
   style: BrowserValue<JSX.CSSProperties>;
   /**
-   * Moves the window. An edge left out keeps its place. A call while the page already shows the
-   * element and the window has no place yet, as in an effect of the update that rendered it, waits
-   * until it has one.
+   * Moves the window. An edge left out keeps its place. A call before the window has its first
+   * place waits until it has one, also when the ref has no element yet. So does a call for an
+   * element that takes the place of another, once the page shows it.
    */
   setPosition: (position: FloatingWindowEdges) => void;
   isDragging: BrowserValue<boolean>;
@@ -199,6 +199,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     bounds: Bounds;
     given?: E;
     asked: FloatingWindowEdges[];
+    wasPlaced?: true;
     borrowsPlace: boolean;
     window?: {
       element: E;
@@ -338,6 +339,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     };
     const tellPlace = () => moveTo(state.position);
     const keepWhileOwned = () => whileOwned(keep);
+    placement.wasPlaced = true;
     placement.window = { element, tellPlace, keep, move, endLater };
     return disposeAll([
       watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
@@ -360,6 +362,10 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
         endLater();
       },
     ]);
+  };
+  const waitsForAPlace = () => {
+    const { given, window, wasPlaced } = placement;
+    return !wasPlaced || (given?.isConnected && given !== window?.element);
   };
   const tellAndMoveAsAsked = () => {
     placement.window?.tellPlace();
@@ -392,7 +398,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
   return {
     ref: (element) => {
       if (placement.given !== element) {
-        placement.asked = [];
+        if (placement.wasPlaced) placement.asked = [];
         placement.borrowsPlace = untrack(placed).position !== undefined;
       }
       placement.given = element;
@@ -401,9 +407,8 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     style: mapBrowserValue(placed, styleOf),
     setPosition: (edges) =>
       whileOwned(() => {
-        const { given, window } = placement;
-        if (given?.isConnected && given !== window?.element) placement.asked.push(edges);
-        else window?.move(edges);
+        if (waitsForAPlace()) placement.asked.push(edges);
+        else placement.window?.move(edges);
       }),
     isDragging: branded(() => placed().dragging),
   };

@@ -13,7 +13,7 @@ import { stableClass, stableClassPrefix } from "#/packages/core/src/stable-class
 
 export const contrastFolder = "tests/support/contrast-exceptions";
 
-export type Scheme = "light" | "dark";
+type Scheme = "light" | "dark";
 export type ContrastKind = "text" | "edge";
 
 type ContrastException = {
@@ -74,10 +74,14 @@ export function excused(
   }));
 }
 
-export const mutedTextOf = (component: string): ContrastException[] =>
-  excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], rootOf(component)).map(
-    (exception) => ({ ...exception, checkedByAxe: true as const }),
-  );
+export const mutedTextOf = (component: string, part: string = rootPart): ContrastException[] =>
+  excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart(component, part, "default"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const }));
 
 export function inVariant(
   palette: Palette,
@@ -97,6 +101,13 @@ export function inVariant(
 }
 
 export const border = "--osechi-color-border";
+
+export const filledEdgesOnThePage: readonly (readonly [Palette, readonly Scheme[]])[] = [
+  ["gray", bothSchemes],
+  ["green", ["light"]],
+  ["lime", ["light"]],
+  ["yellow", ["light"]],
+];
 
 export type PartContrast = {
   readonly exceptions?: readonly ContrastException[];

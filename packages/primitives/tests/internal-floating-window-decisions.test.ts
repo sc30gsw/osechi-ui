@@ -31,6 +31,9 @@ test("positionAsked takes left and top before right and bottom, and what it is n
 
   expect(positionAsked({ left: 5, right: 6 }, before, free)).toEqual({ x: 5, y: 2 });
   expect(positionAsked({ right: 6, bottom: 7 }, before, free)).toEqual({ x: 694, y: 543 });
+
+  const withNull: { bottom?: number } = JSON.parse('{ "bottom": null }');
+  expect(positionAsked({ left: 5, ...withNull }, before, free), "null").toEqual({ x: 5, y: 2 });
 });
 
 test("movedTo moves along its axis alone", () => {

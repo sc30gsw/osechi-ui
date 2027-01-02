@@ -21,11 +21,23 @@ function at(
 
 const { salmon } = testColours;
 const navy = "rgb(0, 0, 128)";
+const white = "rgb(255, 255, 255)";
 const resting = everyPart({}, { closeOnItemClick: false });
 const oneLine = everyPart({ MenuItem: { description: undefined } });
 const disabled = everyPart({ MenuItem: { disabled: true } });
 const coloured = everyPart({ MenuItem: { color: salmon } });
-const filled = everyPart({ MenuItem: { color: navy } }, { variant: "filled" });
+const filled = everyPart(
+  {
+    MenuItem: { color: navy },
+    MenuCheckboxItem: { color: navy },
+    MenuRadioItem: { color: navy },
+  },
+  { variant: "filled" },
+);
+const filledAndOff = everyPart(
+  { MenuCheckboxItem: { disabled: true }, MenuRadioItem: { disabled: true } },
+  { variant: "filled" },
+);
 const clear = "rgba(0, 0, 0, 0)";
 const separator = {
   light: "oklch(92% 0.004 286.32)",
@@ -40,6 +52,20 @@ const colours = schemes.flatMap((scheme) => {
     at(resting, "MenuItem", "background-color", clear, { scheme }),
     at(resting, "MenuItem", "color", foreground, { scheme }),
     at(resting, "MenuItem", "color", muted, { scheme, part: "description" }),
+    at(resting, "MenuCheckboxItem", "color", foreground, { scheme }),
+    at(resting, "MenuCheckboxItem", "color", muted, { scheme, part: "indicator" }),
+    at(resting, "MenuRadioItem", "color", muted, { scheme, part: "indicator" }),
+    at(filledAndOff, "MenuCheckboxItem", "color", muted, {
+      scheme,
+      part: "indicator",
+      state: "hover",
+    }),
+    at(filledAndOff, "MenuRadioItem", "color", muted, {
+      scheme,
+      part: "indicator",
+      state: "hover",
+    }),
+    at(resting, "MenuCheckboxItem", "background-color", neutral, { scheme, state: "hover" }),
     at(resting, "MenuItem", "background-color", neutral, { scheme, state: "hover" }),
     at(resting, "MenuItem", "background-color", neutral, { scheme, state: "pressed" }),
     at(disabled, "MenuItem", "background-color", clear, { scheme, state: "hover" }),
@@ -70,6 +96,19 @@ export const menuLook: LookSpec = [
   at(coloured, "MenuItem", "color", salmon),
   at(filled, "MenuItem", "background-color", navy, { state: "hover" }),
   at(filled, "MenuItem", "outline-offset", statuses.focusRingOffset),
+  ...(["MenuCheckboxItem", "MenuRadioItem"] as const).flatMap((of) => [
+    at(filled, of, "color", white, { part: "indicator", state: "hover" }),
+    at(resting, of, "height", "36px"),
+    at(resting, of, "border-top-left-radius", "16px"),
+    at(resting, of, "transform", "matrix(0.98, 0, 0, 0.98, 0, 0)", { state: "pressed" }),
+    at(resting, of, "width", "16px", { part: "indicator" }),
+    at(resting, of, "height", "16px", { part: "indicator" }),
+    at(resting, of, "transition-duration", "250ms", { part: "indicator" }),
+    at(resting, of, "transition-property", "none", {
+      part: "indicator",
+      media: { reducedMotion: true },
+    }),
+  ]),
   at(resting, "MenuLabel", "font-size", "12px"),
   at(resting, "MenuLabel", "font-weight", "500"),
   at(resting, "MenuDivider", "height", "1px"),

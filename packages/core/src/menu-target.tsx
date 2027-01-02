@@ -1,8 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { latest, merge } from "solid-js";
+import { merge } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { useMenu } from "#/src/menu-context.ts";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { usePopover } from "#/src/popover-context.ts";
 import {
   PopoverTarget,
   type PopoverTargetChildProps,
@@ -29,6 +30,7 @@ const defaults = defaultsOf<MenuTargetProps>("MenuTarget")({});
 export function MenuTarget(rawProps: MenuTargetProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const menu = useMenu("Menu.Target");
+  const popover = usePopover("Menu.Target");
   const given = merge(props, {
     onClick: (event: MouseEvent) => {
       callHandler(props.onClick, event);
@@ -43,7 +45,7 @@ export function MenuTarget(rawProps: MenuTargetProps): JSX.Element {
       menu.ask("target-leave");
     },
     get "data-expanded"() {
-      return latest(menu.opened) && menu.opened() ? "true" : undefined;
+      return popover.opened() ? "true" : undefined;
     },
   });
   return <PopoverTarget {...(given as PopoverTargetProps)} popupType="menu" />;

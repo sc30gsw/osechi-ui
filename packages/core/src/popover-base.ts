@@ -131,7 +131,7 @@ export type PopoverOwnProps = {
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was, each time the dropdown closes. */
+  /** Gives focus back to where it was when the dropdown closes. Focus that the user or a handler has moved to another element outside the dropdown stays there. */
   returnFocus?: boolean;
   /** Keeps the dropdown in the document while it is closed. */
   keepMounted?: boolean;
@@ -216,9 +216,8 @@ export type PopoverBase = {
 const innermostDropdown = new WeakMap<Event, HTMLElement>();
 
 function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  const modal = target.closest('[aria-modal="true"]');
-  return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
+  const modal = target instanceof Element && target.closest('[aria-modal="true"]');
+  return modal instanceof Element && !modal.contains(dropdown ?? null);
 }
 
 const isFocusLost = () =>
@@ -301,11 +300,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   let answered: ((what: PopoverAsk) => void) | undefined;
 
   const ask = (what: PopoverAsk): boolean => {
-    if (disposed) return false;
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
       answerTo(what, latest(openedOnceLoaded), {
         controlled: controlled(),
-        disabled: props.disabled,
+        disabled: disposed || props.disabled,
         closeOnEscape: props.closeOnEscape,
         closeOnClickOutside: props.closeOnClickOutside,
       }),
@@ -314,11 +312,15 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     const outer = toldAfterTheRequest;
     const later = outer ?? [];
     toldAfterTheRequest = later;
+    const focused = document.activeElement;
+    const returnFocus = () => {
+      if (document.activeElement === focused || isFocusLost()) giveFocusBack();
+    };
     callEach([
       () => setOpened(asksFor),
       () => answered?.(what),
       dismisses ? untrack(() => props.onDismiss) : undefined,
-      returnsFocus ? giveFocusBack : undefined,
+      returnsFocus ? returnFocus : undefined,
       () => {
         toldAfterTheRequest = outer;
         if (outer === undefined) callEach(later);
@@ -361,8 +363,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     (hears) => {
       if (!hears) return;
       return hearSwallowedPresses((press) => {
-        const path = press.composedPath();
-        const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
+        const path: readonly unknown[] = press.composedPath();
+        const isInside = untrack(inside).some((node) => path.includes(node));
         if (isInside) return;
         const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
         const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
@@ -404,10 +406,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const keyPressed = (event: KeyboardEvent) => {
     if (disposed || event.key !== "Escape" || event.isComposing || isEscapeAnswered(event)) return;
-    const dropdown = untrack(floating.dropdown);
-    if (isInAModalInside(dropdown, event.target)) return;
-    if (!ask("escape-inside")) return;
-    if (event.target instanceof Node && dropdown?.contains(event.target)) answerEscape(event);
+    if (isInAModalInside(untrack(floating.dropdown), event.target)) return;
+    if (ask("escape-inside")) answerEscape(event);
   };
 
   const contentProps = () =>

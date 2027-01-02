@@ -1,5 +1,14 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  For,
+  Loading,
+  onSettled,
+  Show,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -16,13 +25,16 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
+const { createShownValue } = await import("#/dist/authoring.js");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Autocomplete,
   Checkbox,
+  createStepper,
   Editable,
   Cascader,
   FileInput,
@@ -32,6 +44,7 @@ const {
   createAutocomplete,
   createCombobox,
   createImageCropper,
+  createMenubar,
   createMultiSelect,
   createSelect,
   createVirtualizedCombobox,
@@ -41,6 +54,7 @@ const {
   InputBase,
   MaskInput,
   Menu,
+  Menubar,
   JsonInput,
   NativeSelect,
   createPinInput,
@@ -50,17 +64,21 @@ const {
   Popover,
   Chip,
   Radio,
+  RangeSlider,
   Rating,
   SegmentedControl,
   Select,
   MultiSelect,
   Slider,
+  Stepper,
   Switch,
   Tabs,
   Textarea,
   TextInput,
   Toggle,
+  Toolbar,
   Tooltip,
+  Tour,
 } = library;
 const { TimeGrid } = await builtLibraries<LibraryExports>();
 
@@ -86,8 +104,10 @@ type ValueHolder =
   | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
   | "TimeGrid";
 
+const upToHundred = (from: number | undefined): [number, number] | undefined =>
+  from === undefined ? undefined : [from, 100];
+
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
@@ -173,6 +193,44 @@ const menuOf = (act: Case["act"]): Case => ({
     open: shownPopover(),
   }),
 });
+
+const menubarOf = (barOf: (held: Held<number | null>) => Library.MenubarProps): Case => ({
+  view: holding<number | null>(null, (held) => (
+    <Menubar {...barOf(held)}>
+      <Menubar.Menu transitionProps={{ duration: 0 }}>
+        <Menubar.Target data-testid="target">Target</Menubar.Target>
+        <Menubar.Dropdown>
+          <Menu.Item>Item</Menu.Item>
+        </Menubar.Dropdown>
+      </Menubar.Menu>
+    </Menubar>
+  )),
+  act: press,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: shownPopover(),
+  }),
+});
+
+const inAnOpenMenu = (children: () => JSX.Element) => (
+  <Menu defaultOpened transitionProps={{ duration: 0 }} withinPortal={false}>
+    <Menu.Target>
+      <button type="button">Open</button>
+    </Menu.Target>
+    <Menu.Dropdown data-testid="target">{children()}</Menu.Dropdown>
+  </Menu>
+);
+
+const checkedOf: Pick<Case, "act" | "state"> = {
+  act: (target, round) => {
+    const items = target.querySelectorAll<HTMLElement>("[data-menu-item]");
+    return userEvent.click(items[round % items.length]);
+  },
+  state: (target) =>
+    [...target.querySelectorAll("[data-menu-item]")].map((each) =>
+      each.getAttribute("aria-checked"),
+    ),
+};
 
 type HeldDropdown = Pick<Library.ComboboxStoreOptions, "opened" | "onOpenedChange">;
 
@@ -269,6 +327,22 @@ const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
     [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
 });
 
+const stepShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    said: target.querySelector('[aria-current="step"]')?.textContent,
+    content: target.lastElementChild?.textContent,
+  }),
+  last: { said: "1A", content: "Content A" },
+};
+
+const twoSteps = () => (
+  <>
+    <Stepper.Step label="A">Content A</Stepper.Step>
+    <Stepper.Step label="B">Content B</Stepper.Step>
+  </>
+);
+
 const item = () => (
   <Accordion.Item value="a">
     <Accordion.Control data-testid="target">A</Accordion.Control>
@@ -292,6 +366,21 @@ const pinInputOf = (view: Case["view"]): Case => ({
       focused: cells.findIndex((cell) => cell === document.activeElement),
     };
   },
+});
+
+const tourSteps = ["Next", "Back"] as const;
+
+const tourOf = (view: Case["view"]): Case => ({
+  view,
+  act: (target, round) => {
+    const named = tourSteps[(round + 1) % 2];
+    const button = [...target.querySelectorAll("button")].find(
+      ({ textContent }) => textContent === named,
+    );
+    if (button === undefined) throw new Error(`the tour has no button ${named}.`);
+    return userEvent.click(button);
+  },
+  state: (target) => target.querySelector('[aria-live="polite"]')?.textContent,
 });
 
 const cases: Readonly<Record<ValueHolder, Cases>> = {
@@ -544,6 +633,19 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         : userEvent.click(document.querySelectorAll('[role="menuitem"]')[0]),
     ),
   },
+  Menubar: {
+    "pressed on its target": menubarOf(({ given, changed }) => ({
+      get openIndex() {
+        return given();
+      },
+      onOpenChange: changed,
+    })),
+  },
+  createMenubar: {
+    "pressed on its target": menubarOf(({ given, changed }) => ({
+      controller: createMenubar({ openIndex: given, onOpenChange: changed }),
+    })),
+  },
   NativeSelect: {
     alone: {
       view: holding("a", ({ given, changed }) => (
@@ -658,6 +760,44 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       ...chosenOf(":checked"),
     },
   },
+  MenuCheckboxGroup: {
+    "of two items": {
+      view: holding<readonly string[]>([], ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxGroup value={given()} onChange={changed}>
+            <Menu.CheckboxItem value="a">A</Menu.CheckboxItem>
+            <Menu.CheckboxItem value="b">B</Menu.CheckboxItem>
+          </Menu.CheckboxGroup>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuCheckboxItem: {
+    alone: {
+      view: holding(false, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.CheckboxItem checked={given()} onChange={changed}>
+            A
+          </Menu.CheckboxItem>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
+  MenuRadioGroup: {
+    "of two items": {
+      view: holding<string | null>(null, ({ given, changed }) =>
+        inAnOpenMenu(() => (
+          <Menu.RadioGroup value={given()} onChange={changed}>
+            <Menu.RadioItem value="a">A</Menu.RadioItem>
+            <Menu.RadioItem value="b">B</Menu.RadioItem>
+          </Menu.RadioGroup>
+        )),
+      ),
+      ...checkedOf,
+    },
+  },
   RadioGroup: {
     "of radios": {
       view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
@@ -689,6 +829,46 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  RangeSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <RangeSlider
+          thumbLabel="Slider"
+          thumbProps={(index) => (index === 0 ? { "data-testid": "target" } : {})}
+          value={upToHundred(given())}
+          onChange={([from]) => changed(from)}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
+  },
+  Stepper: {
+    "pressed on its steps": {
+      view: holding(0, ({ given, changed }) => (
+        <Stepper data-testid="target" active={given()} onActiveChange={changed}>
+          {twoSteps()}
+        </Stepper>
+      )),
+      ...stepShown,
+    },
+  },
+  createStepper: {
+    "pressed on the steps of its Stepper": {
+      view: holding(0, ({ given, changed }) => {
+        const controller = createStepper({ active: given, onActiveChange: changed });
+        return (
+          <Stepper data-testid="target" controller={controller}>
+            {twoSteps()}
+          </Stepper>
+        );
+      }),
+      ...stepShown,
     },
   },
   Rating: {
@@ -933,6 +1113,34 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       state: attribute("aria-pressed"),
     },
   },
+  ToolbarToggleGroup: {
+    "of one": {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <Toolbar>
+          <Toolbar.ToggleGroup type="single" value={given()} onChange={changed}>
+            <Toolbar.ToggleItem data-testid="target" value="a">
+              A
+            </Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+        </Toolbar>
+      )),
+      act: press,
+      state: attribute("aria-pressed"),
+    },
+    "of several": {
+      view: holding<string[]>([], ({ given, changed }) => (
+        <Toolbar>
+          <Toolbar.ToggleGroup type="multiple" value={given()} onChange={changed}>
+            <Toolbar.ToggleItem data-testid="target" value="a">
+              A
+            </Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+        </Toolbar>
+      )),
+      act: press,
+      state: attribute("aria-pressed"),
+    },
+  },
   Tooltip: {
     "pressed on its target": {
       view: holding(false, ({ given, changed }) => (
@@ -973,6 +1181,40 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       },
       state: shownPopover,
     },
+  },
+  Tour: {
+    "moved by its buttons": tourOf(
+      holding(0, ({ given, changed }) => (
+        <Tour
+          active
+          data-testid="target"
+          onStepChange={changed}
+          step={given()}
+          transitionProps={{ duration: 0 }}
+        >
+          <Tour.Step title="First" />
+          <Tour.Step title="Second" />
+        </Tour>
+      )),
+    ),
+  },
+  TourRoot: {
+    "moved by its buttons": tourOf(
+      holding(0, ({ given, changed }) => (
+        <Tour.Root
+          active
+          data-testid="target"
+          onStepChange={changed}
+          step={given()}
+          stepsCount={2}
+          transitionProps={{ duration: 0 }}
+        >
+          <Tour.Tooltip mounted>
+            <Tour.Navigation />
+          </Tour.Tooltip>
+        </Tour.Root>
+      )),
+    ),
   },
   createPinInput: {
     "in a PinInput": pinInputOf(
@@ -1242,4 +1484,86 @@ test("an agent that opens an item inside a click of the user outlives an onChang
   await userEvent.click(page.get("target"));
   await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("false");
   expect(heard).toEqual(["a", null]);
+});
+
+test("one press that turns a Toggle on and opens a Popover shows both at once while the load that the second started goes on", async () => {
+  const load = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const Page = () => {
+    const data = createMemo(() => (asked() ? load.promise : "before"));
+    return (
+      <>
+        <Popover transitionProps={{ duration: 0 }} onChange={() => setAsked(true)}>
+          <Popover.Target>
+            {(given) => (
+              <Toggle {...given} data-testid="target">
+                Toggle
+              </Toggle>
+            )}
+          </Popover.Target>
+          <Popover.Dropdown>Dropdown</Popover.Dropdown>
+        </Popover>
+        <Loading fallback="...">
+          <output data-testid="data">{data()}</output>
+        </Loading>
+      </>
+    );
+  };
+  using page = shown(() => <Page />);
+  await userEvent.click(page.get("target"));
+  await frames(3);
+  const says = ["aria-pressed", "aria-expanded"].map((name) =>
+    page.get("target").getAttribute(name),
+  );
+  expect(says).toEqual(["true", "true"]);
+  load.resolve("after");
+  await expect.poll(() => page.get("data").textContent).toBe("after");
+});
+
+test("what an app writes as it hears a key and as it hears the value it holds lands in one go", async () => {
+  const [keys, setKeys] = createSignal(0);
+  const [value, setValue] = createSignal(10);
+  const seen: (readonly number[])[] = [];
+  using page = shown(() => {
+    createEffect(
+      () => [keys(), value()] as const,
+      (now) => void seen.push(now),
+    );
+    return (
+      <Slider
+        thumbProps={{ "data-testid": "target" }}
+        value={value()}
+        onChange={(next) => setValue(next)}
+        onKeyDown={() => setKeys((count) => count + 1)}
+      />
+    );
+  });
+  page.get("target").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await frames(2);
+  expect(seen).toEqual([
+    [0, 10],
+    [1, 11],
+  ]);
+});
+
+test("what a press brings to the page can change another value once it settles", async () => {
+  const [second, setSecond] = createShownValue({ finalValue: false });
+  const Brought = () => {
+    onSettled(() => setSecond(true));
+    return "brought";
+  };
+  using page = shown(() => {
+    const [first, setFirst] = createShownValue({ finalValue: false });
+    return (
+      <button data-testid="target" type="button" onClick={() => setFirst(true)}>
+        <Show when={first()}>
+          <Brought />
+        </Show>
+        <Show when={second()}> and settled</Show>
+      </button>
+    );
+  });
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => page.get("target").textContent).toBe("brought and settled");
 });

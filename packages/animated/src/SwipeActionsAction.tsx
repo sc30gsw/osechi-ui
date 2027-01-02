@@ -6,7 +6,6 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  isUnstyled,
   rendersSomething,
   stableClass,
   withDefaults,
@@ -53,7 +52,6 @@ const styles = stylex.create({
     minWidth: "4.5rem",
     outlineColor: "var(--swipe-action-text)",
     outlineOffset: focusRing.inside,
-    paddingBlock: 0,
     paddingInline: tokens["--osechi-spacing-md"],
     position: "relative",
     textAlign: "center",
@@ -119,7 +117,6 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
   const { side } = useSwipeSide("SwipeActions.Action");
   const left = children(() => props.leftSection);
   const label = children(() => props.children);
-  const carried = list.carried({ root: "action" });
   const { root, part } = createParts("SwipeActionsAction", styles, props, {
     keep: ["children", "leftSection", "color", "type"],
     color: {
@@ -127,13 +124,12 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
       orPrimary: true,
     },
     mod: () => ({ side: side() }),
-    carried,
+    carried: list.carried({ root: "action" }),
     wraps: [],
   });
   return (
     <UnstyledButton
       {...root}
-      unstyled={isUnstyled(props, carried)}
       onClick={(event) => {
         callHandler(props.onClick, event);
         if (!event.defaultPrevented) list.close();

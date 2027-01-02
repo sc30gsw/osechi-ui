@@ -19,6 +19,21 @@ function placeOf(shared: string, commit: string, review: ReviewName): string {
   return join(shared, "reviews", commit, `${review}.md`);
 }
 
+function rulesPassedPlace(cwd: string): string {
+  const commit = git(["rev-parse", "HEAD"], { cwd }).trim();
+  return join(sharedGitFolder(cwd), "reviews", commit, "rules-passed");
+}
+
+export function keepRulesPassed(cwd: string): void {
+  const place = rulesPassedPlace(cwd);
+  mkdirSync(dirname(place), { recursive: true });
+  writeFileSync(place, "");
+}
+
+export function rulesHavePassed(cwd: string): boolean {
+  return existsSync(rulesPassedPlace(cwd));
+}
+
 export function reviewCheckoutRefusals(cwd: string): string[] {
   const onABranch = gitRun(["symbolic-ref", "--quiet", "HEAD"], { cwd }).status === 0;
   const changed = git(["status", "--porcelain"], { cwd }).trim() !== "";
@@ -31,6 +46,11 @@ export function reviewCheckoutRefusals(cwd: string): string[] {
     ...(changed
       ? ["This checkout holds changes that are in no commit, so no commit says what was reviewed."]
       : []),
+    ...(rulesHavePassed(cwd)
+      ? []
+      : [
+          "The rules tests have not passed on this commit, and a fix for one of them would need another review. Run node scripts/review-checkout.ts <head> with this commit: it runs them. Then record this review again.",
+        ]),
   ];
 }
 

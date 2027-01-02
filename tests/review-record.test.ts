@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { git as gitIn } from "#/scripts/git.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
-import { recordedReviewLines } from "#/scripts/review-record.ts";
+import { keepRulesPassed, recordedReviewLines } from "#/scripts/review-record.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -51,12 +51,19 @@ async function inReviewedRepository(
   });
 }
 
-test("the body names the commit that the review's checkout held, also after later commits, and the newest review once it is recorded", async () => {
+test("the body names the commit that the review's checkout held, also after later commits, and the newest review once it is recorded, which needs the rules tests to have passed on that commit", async () => {
   await inReviewedRepository(async ({ root, checkout, commit, verification }) => {
     const reviewed = gitIn(["rev-parse", "HEAD"], { cwd: checkout }).slice(0, 9);
     const later = commit("later");
     expect(await verification()).toBe("Ran.\n");
 
+    expect(record(checkout, "comment-sicko")).toMatchObject({
+      status: 1,
+      stderr: expect.stringContaining("The rules tests have not passed on this commit"),
+    });
+    expect(await verification()).toBe("Ran.\n");
+
+    keepRulesPassed(checkout);
     expect(record(checkout, "comment-sicko").status).toBe(0);
     expect(record(checkout, "Thermos", ...counts).status).toBe(0);
     expect(await verification()).toBe(
@@ -64,6 +71,8 @@ test("the body names the commit that the review's checkout held, also after late
     );
 
     gitIn(["checkout", "-q", "--detach", later], { cwd: checkout });
+    expect(record(checkout, "comment-sicko").status).toBe(1);
+    keepRulesPassed(checkout);
     record(checkout, "comment-sicko");
     expect(await verification()).toContain(`comment-sicko: clean at ${later.slice(0, 9)}\n`);
     expect(await verification()).toContain(`Medium or higher at ${reviewed} `);
@@ -86,6 +95,7 @@ test("a review is recorded only in a checkout that holds one commit and nothing 
       status: 2,
       stderr: expect.stringContaining("--dismissed <n>"),
     });
+    keepRulesPassed(checkout);
     writeFileSync(join(checkout, "a.ts"), "edited");
     expect(record(checkout, "comment-sicko")).toMatchObject({
       status: 1,

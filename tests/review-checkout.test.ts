@@ -1,9 +1,12 @@
 import { expect, test } from "vite-plus/test";
+import type { Execute } from "#/scripts/pull-request-check/execute.ts";
 import {
   formatReviewCheckoutReport,
   reviewCheckoutProblems,
   type ReviewCheckoutProbe,
+  rulesProblemsIn,
 } from "#/scripts/review-checkout.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const healthy: ReviewCheckoutProbe = {
   worktree: "/tmp/osechi-review-abc",
@@ -59,4 +62,26 @@ test("formatReviewCheckoutReport prints worktree, Node version and installed and
   expect(report).toContain("node: 26.15.0 (requires ^26.15.0)");
   expect(report).toContain("engines installed: chromium");
   expect(report).toContain("engines missing: firefox, webkit");
+});
+
+test("a rules test that fails is a problem of the checkout, unless it fails on the base in the same way", async () => {
+  const file = "tests/rules/names.test.ts";
+  const red = { file, name: "names", why: "expected" };
+  const ending =
+    (state: "passed" | "failed"): Execute =>
+    async (check) => ({
+      check,
+      exit: state === "passed" ? 0 : 1,
+      tests: [state === "passed" ? { file, name: "names", state } : { ...red, state }],
+    });
+  const greenOnBase = async () => [];
+  const redOnBase = async () => [{ check: "rules", ...red } as const];
+
+  await inTemporaryTree({ [file]: "", "tests/rules/cases.ts": "" }, async (tree) => {
+    expect(await rulesProblemsIn(tree, ending("passed"), greenOnBase)).toEqual([]);
+    expect(await rulesProblemsIn(tree, ending("failed"), greenOnBase)).toEqual([
+      `rules: ${file} failed.`,
+    ]);
+    expect(await rulesProblemsIn(tree, ending("failed"), redOnBase)).toEqual([]);
+  });
 });

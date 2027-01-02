@@ -32,6 +32,7 @@ const { createShownValue } = await import("#/dist/authoring.js");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  AngleSlider,
   Autocomplete,
   Checkbox,
   createStepper,
@@ -353,6 +354,23 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         </Accordion>
       )),
     ),
+  },
+  AngleSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <AngleSlider
+          aria-label="Angle"
+          attributes={{ thumb: { "data-testid": "target" } }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
   },
   createAccordion: {
     "one item": accordionOf(

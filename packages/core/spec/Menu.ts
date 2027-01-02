@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, staticOf, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  givesBackItsEntry,
+  staticOf,
+  testColours,
+  unbuilt,
+  soon,
+} from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec } from "#/spec/format.ts";
 import { menuBehaviour } from "#/spec/menu-behaviour.ts";
 import { menuMembers } from "#/spec/menu-members.ts";
@@ -15,7 +22,6 @@ import {
   menuReference as reference,
   openedMenu,
 } from "#/spec/menu-reference.ts";
-import { soon } from "#/spec/popover-reference.ts";
 
 const { salmon, olive } = testColours;
 const navy = "rgb(0, 0, 128)";

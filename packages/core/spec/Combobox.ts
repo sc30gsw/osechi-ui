@@ -20,7 +20,6 @@ import {
   optionsOf,
   page,
   shows,
-  soon,
   targetOf,
   withStore,
 } from "#/spec/combobox-reference.ts";
@@ -33,6 +32,7 @@ import {
   staticOf,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, Rendered } from "#/spec/format.ts";
 

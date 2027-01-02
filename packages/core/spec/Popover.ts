@@ -6,6 +6,7 @@ import {
   staticOf,
   testColours,
   systemColor,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, Rendered } from "#/spec/format.ts";
 import { popoverBehaviour } from "#/spec/popover-behaviour.ts";
@@ -22,7 +23,6 @@ import {
   type PopoverEntry,
   popoverReference as reference,
   shows,
-  soon,
 } from "#/spec/popover-reference.ts";
 
 function hasLayerTwentyAndItsOwnRadius(rendered: Rendered) {

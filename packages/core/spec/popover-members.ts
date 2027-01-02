@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
-import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
+import { opened, popover, type PopoverEntry } from "#/spec/popover-reference.ts";
 import { popoverContextMenus } from "#/spec/popover-context-menu.ts";
 import { refusedChildren } from "#/spec/refused-children.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";

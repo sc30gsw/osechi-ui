@@ -213,8 +213,6 @@ export const isShown = (rendered: Pick<Rendered, "all">): boolean =>
     .all({ of: "ComboboxDropdown", part: "root" })
     .some((dropdown) => dropdown.matches(":popover-open") && dropdown.checkVisibility());
 
-export { soon } from "#/spec/fixtures.ts";
-
 export const shows = (rendered: Pick<Rendered, "all">, is = true) =>
   soon(() => expect(isShown(rendered), "the dropdown is shown").toBe(is));
 

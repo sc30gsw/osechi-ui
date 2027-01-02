@@ -14,7 +14,9 @@ export async function drawnUntil(holds: () => boolean, what: string): Promise<vo
   }
 }
 
-export async function soon<Value>(check: () => Value): Promise<Value> {
+type Settled<Value> = Value extends PromiseLike<unknown> ? never : Value;
+
+export async function soon<Value>(check: () => Settled<Value>): Promise<Settled<Value>> {
   let last = check;
   const passes = (): boolean => {
     try {

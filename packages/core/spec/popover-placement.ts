@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, framesDrawn, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, framesDrawn, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
 import {
   arrowOf,
@@ -11,7 +11,6 @@ import {
   type PopoverEntry,
   shows,
   sized,
-  soon,
 } from "#/spec/popover-reference.ts";
 import type { FloatingRoom } from "#/src/floating-middlewares.ts";
 

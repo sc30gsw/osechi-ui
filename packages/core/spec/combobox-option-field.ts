@@ -8,9 +8,8 @@ import {
   optionAt,
   optionsOf,
   shows,
-  soon,
 } from "#/spec/combobox-reference.ts";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import type { IdOf, MemberEntry } from "#/spec/system-props.ts";
 

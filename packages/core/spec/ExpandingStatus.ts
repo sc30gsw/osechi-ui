@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -223,6 +223,7 @@ const own: readonly Entry[] = [
       target.click();
       await becomes(rendered, "true");
       await soon(() => expect(details.inert).toBe(false));
+      await atRest();
       expect(await rendered.axe()).toEqual([]);
     },
     status: "holds",

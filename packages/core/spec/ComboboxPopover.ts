@@ -9,10 +9,9 @@ import {
   optionAt,
   optionsOf,
   shows,
-  soon,
   targetOf,
 } from "#/spec/combobox-reference.ts";
-import { computed } from "#/spec/fixtures.ts";
+import { computed, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {

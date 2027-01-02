@@ -1,6 +1,6 @@
 import type { Rendered } from "#/spec/format.ts";
 import { expect } from "vite-plus/test";
-import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, fixture, unbuilt, soon } from "#/spec/fixtures.ts";
 import { escape, focused } from "#/spec/modal-actions.ts";
 import {
   dropdownOf,
@@ -9,7 +9,6 @@ import {
   popover,
   type PopoverEntry,
   shows,
-  soon,
 } from "#/spec/popover-reference.ts";
 
 const heard: string[] = [];

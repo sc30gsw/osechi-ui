@@ -105,8 +105,6 @@ export const isShown = (tooltipShown: HTMLElement): boolean =>
 export const shows = ({ root }: Pick<Rendered, "root">, is = true) =>
   soon(() => expect(isShown(root), "the tooltip is shown").toBe(is));
 
-export { soon } from "#/spec/fixtures.ts";
-
 export const boxOf = (element: Element) => element.getBoundingClientRect();
 
 export const near = (pixels: number) => expect.closeTo(pixels, -0.08);

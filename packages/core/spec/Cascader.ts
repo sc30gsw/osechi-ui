@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { isShown, key, optionAt, page, shows, soon } from "#/spec/combobox-reference.ts";
+import { isShown, key, optionAt, page, shows } from "#/spec/combobox-reference.ts";
 import {
   clearOf,
   fieldOf,
@@ -11,7 +11,7 @@ import {
   write,
 } from "#/spec/combobox-option-field.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
-import { computed } from "#/spec/fixtures.ts";
+import { computed, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {

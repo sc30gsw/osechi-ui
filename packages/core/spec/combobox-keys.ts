@@ -15,11 +15,10 @@ import {
   page,
   type Shown,
   shows,
-  soon,
   targetOf,
   withStore,
 } from "#/spec/combobox-reference.ts";
-import { unbuilt } from "#/spec/fixtures.ts";
+import { unbuilt, soon } from "#/spec/fixtures.ts";
 import type { Fixture, Node, Props, Rendered } from "#/spec/format.ts";
 import type * as Library from "#/src/index.ts";
 

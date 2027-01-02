@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, framesDrawn, soon, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, soon, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Props, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -131,12 +131,22 @@ async function pressesThenDrags(
   pointer("pointerup", track, moved);
 }
 
-const hasRoomForTheCorner = async (rendered: Pick<Rendered, "root" | "all">) => {
-  await soon(() =>
-    expect(insetsOf(rendered.root, barsOf(rendered).vertical).bottom, "above the corner").toBe(12),
-  );
-  await framesDrawn();
+const shareOfItsTrack = (each: HTMLElement) => {
+  const { width, height } = each.getBoundingClientRect();
+  const { width: trackWidth, height: trackHeight } =
+    each.parentElement?.getBoundingClientRect() ?? new DOMRect();
+  return each.dataset.orientation === "horizontal"
+    ? width / (trackWidth - 4.8)
+    : height / (trackHeight - 4.8);
 };
+
+const isMeasuredBesideTheCorner = ({ root, all, at }: Pick<Rendered, "root" | "all" | "at">) =>
+  soon(() => {
+    expect(insetsOf(root, barsOf({ all }).vertical).bottom, "above the corner").toBe(12);
+    const { clientWidth, scrollWidth } = at(viewport);
+    const [across] = all(thumb).map(shareOfItsTrack);
+    expect(across, "the horizontal thumb").toBeCloseTo(clientWidth / scrollWidth, 2);
+  });
 
 const fadedEdges = (element: HTMLElement) =>
   ["top", "bottom", "left", "right"].filter((edge) => element.hasAttribute(`data-fade-${edge}`));
@@ -258,14 +268,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area({}, 400, 400),
       assert: async ({ all, at }) => {
         await soon(() => {
-          const [across, down] = all(thumb).map((each) => {
-            const { width, height } = each.getBoundingClientRect();
-            const { width: trackWidth, height: trackHeight } =
-              each.parentElement?.getBoundingClientRect() ?? new DOMRect();
-            return each.dataset.orientation === "horizontal"
-              ? width / (trackWidth - 4.8)
-              : height / (trackHeight - 4.8);
-          });
+          const [across, down] = all(thumb).map(shareOfItsTrack);
           expect(across, "horizontal").toBeCloseTo(at(viewport).clientWidth / 400, 1);
           expect(down, "vertical").toBeCloseTo(at(viewport).clientHeight / 400, 1);
         });
@@ -388,7 +391,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         for (const init of [{}, { altKey: true }]) {
           await pressesThenDrags(rendered, "vertical", [0.8, 0.4], init);
           await pressesThenDrags(rendered, "horizontal", [0.8, 0.4], init);
@@ -402,7 +405,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({ dir: "rtl" }, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         await pressesThenDrags(rendered, "horizontal", [0.2, 0.6]);
         expect(rendered.at(viewport).scrollLeft, "scrolled").toBeLessThan(0);
       },
@@ -482,7 +485,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         const viewportElement = rendered.at(viewport);
         const { horizontal, vertical } = barsOf(rendered);
         const wheel = (scrollbar: Element | null | undefined, deltaX: number, deltaY: number) => {

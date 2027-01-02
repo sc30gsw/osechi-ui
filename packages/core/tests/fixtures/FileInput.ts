@@ -14,7 +14,7 @@ export const fileInputFixtures = {
       label: true,
       leftSection: true,
       placeholder: true,
-      rightSection: true,
+      rightSection: "removable",
       success: "flag",
     },
     props: {

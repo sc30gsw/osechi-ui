@@ -125,6 +125,7 @@ export function CollapsedPath(props: {
       linksOf(content).map((entry) => ({ ...entry, key: entry.link ?? key })),
     );
   };
+  const pressAnchor = () => (shown() === 0 ? "start" : props.settings.collapseFrom);
   const button = (): IconButtonProps => {
     const given: IconButtonProps = props.settings.overflowButtonProps ?? {};
     const unstyled = given.unstyled ?? props.settings.unstyled;
@@ -136,9 +137,7 @@ export function CollapsedPath(props: {
     return {
       "aria-label": given["aria-label"] ?? "Show collapsed breadcrumbs",
       bd: given.bd ?? border,
-      ...(isPlain && given.color === undefined
-        ? { color: "currentColor" }
-        : { color: given.color }),
+      ...(isPlain && given.color === undefined && { color: "currentColor" }),
       h: given.h ?? (isPill ? 16 : undefined),
       mih: given.mih ?? (isPill ? 0 : undefined),
       size: given.size ?? 24,
@@ -159,7 +158,7 @@ export function CollapsedPath(props: {
           {...props.settings.menuProps}
         >
           <div
-            data-breadcrumbs-rest={shown() === 0 ? "start" : props.settings.collapseFrom}
+            data-breadcrumbs-rest={pressAnchor()}
             data-styled={button().unstyled ? undefined : ""}
             style={{ display: "flex", flex: "none" }}
           >

@@ -56,28 +56,24 @@ export const FillsToAValue: Story = {
   },
 };
 
-const colours = {
-  waiting: "var(--osechi-color-muted)",
-  running: "blue",
-  done: "green",
-  failed: "red",
-  cancelled: "var(--osechi-color-muted)",
-} as const satisfies Record<WorkStatus, string>;
-
 const statuses = ["waiting", "running", "done", "failed", "cancelled"] as const;
 
-export const AColourForEachStatus: Story = {
+export const OneColourForEveryStatus: Story = {
+  args: { color: "violet" },
   render: (args) => (
     <Group>
       <For each={statuses}>
-        {(status) => (
-          <StatusIcon {...args} status={status} label={status} color={colours[status]} />
-        )}
+        {(status) => <StatusIcon {...args} status={status} label={status} />}
       </For>
     </Group>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("img")).toHaveLength(statuses.length);
+    const fills = canvas
+      .getAllByRole("img")
+      .map((icon) => getComputedStyle(icon).getPropertyValue("--status-icon-color"));
+    await expect(fills).toHaveLength(statuses.length);
+    await expect(new Set(fills).size).toBe(1);
+    await expect(fills).not.toContain("");
   },
 };
 

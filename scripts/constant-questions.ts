@@ -1,5 +1,9 @@
 const question = /\b(stry(?:MutAct|Cov)_\w+)\(("\d+"(?:, "\d+")*)\)(?!;)/g;
-const listOfRefs = /\bref=\{(?=stryMutAct_\w+\("\d+"\) \? \[\] : )/g;
+const refInACondition = /\bref=\{(?=stryMutAct_\w+\("\d+"\) \? (\[\]|\(\) => undefined) : )/g;
+const formOfRef: Readonly<Record<string, readonly [before: string, after: string]>> = {
+  "[]": ["[", "]"],
+  "() => undefined": ["(elementOfStryker) => (", ")(elementOfStryker)"],
+};
 
 function endOfBraces(code: string, start: number): number {
   let depth = 1;
@@ -16,19 +20,19 @@ function endOfBraces(code: string, start: number): number {
   return at - 1;
 }
 
-function withListsOfRefsAsLists(instrumented: string): string {
-  const starts = [...instrumented.matchAll(listOfRefs)].map(
-    ({ 0: text, index }) => index + text.length,
-  );
-  return starts.reduceRight((code, start) => {
+function withRefsInTheFormTheyHad(instrumented: string): string {
+  const refs = [...instrumented.matchAll(refInACondition)];
+  return refs.reduceRight((code, { 0: text, 1: changed, index }) => {
+    const start = index + text.length;
     const end = endOfBraces(code, start);
-    return `${code.slice(0, start)}[${code.slice(start, end)}]${code.slice(end)}`;
+    const [before, after] = formOfRef[changed];
+    return `${code.slice(0, start)}${before}${code.slice(start, end)}${after}${code.slice(end)}`;
   }, instrumented);
 }
 
 export function withQuestionsThatNeverChange(instrumented: string): string {
   const asked = new Map<string, string>();
-  const code = withListsOfRefsAsLists(instrumented).replace(
+  const code = withRefsInTheFormTheyHad(instrumented).replace(
     question,
     (call, ask: string, ids: string) => {
       const name = `${ask}_${ids.replaceAll(/\D+/g, "_")}`;

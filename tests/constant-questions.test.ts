@@ -56,6 +56,31 @@ test("a list of refs that StrykerJS put in a condition is still read where a cha
   expect(await compiled(withQuestionsThatNeverChange(wrapped))).not.toMatch(readInTheComponent);
 });
 
+test("a ref of a component that StrykerJS put in a condition still gives the element to a variable outside it, beside props given together", async () => {
+  const wrapped = `import { Box } from "./box.js";
+let element;
+export const Part = () => <Box {...given} ref={stryMutAct_9("1") ? () => undefined : (stryCov_9("1"), (given) => (element = given))} />;
+Part();
+read = () => element;`;
+  const elementAfterRendering = async (source: string) => {
+    const context = {
+      given: {},
+      read: (): unknown => undefined,
+      stryMutAct_9: () => false,
+      stryCov_9: () => undefined,
+      Box: undefined,
+      mergeProps: Object.assign.bind(Object, {}),
+      createComponent: (_: unknown, props: { ref?: (element: string) => void }) =>
+        props.ref?.("the element"),
+    };
+    runInNewContext((await compiled(source)).replaceAll(/^(?:import|export) .*$/gm, ""), context);
+    return context.read();
+  };
+
+  expect(await elementAfterRendering(wrapped), "as StrykerJS leaves it").toBeUndefined();
+  expect(await elementAfterRendering(withQuestionsThatNeverChange(wrapped))).toBe("the element");
+});
+
 test("each question still reaches StrykerJS each time the code runs, and gets its answer", () => {
   const code = withQuestionsThatNeverChange(
     `read = () => {
@@ -77,7 +102,7 @@ test("each question still reaches StrykerJS each time the code runs, and gets it
   expect(run()).toBe("changed");
 });
 
-test("a list of refs whose braces do not close raises an error that names its question", () => {
+test("a ref whose braces do not close raises an error that names its question", () => {
   const cut = `<p ref={stryMutAct_9("1") ? [] : (stryCov_9("1"), [(element) => { keep(element);`;
   expect(() => withQuestionsThatNeverChange(cut)).toThrow('ref={stryMutAct_9("1") do not close');
 });

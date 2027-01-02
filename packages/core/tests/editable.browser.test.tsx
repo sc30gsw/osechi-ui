@@ -299,7 +299,7 @@ test.each([
   },
 );
 
-test("the edit button of an Editable leaves the form around it unsent", async () => {
+test("an edit that the app refuses leaves the form around the Editable unsent", async () => {
   const sent: string[] = [];
   using page = shown(() => (
     <form
@@ -308,7 +308,7 @@ test("the edit button of an Editable leaves the form around it unsent", async ()
         sent.push("sent");
       }}
     >
-      <Editable aria-label="Drink" defaultValue="Tea">
+      <Editable aria-label="Drink" defaultValue="Tea" editing={false}>
         <Editable.Preview />
         <Editable.Input />
         <Editable.EditTrigger data-testid="edit">Edit</Editable.EditTrigger>
@@ -316,7 +316,7 @@ test("the edit button of an Editable leaves the form around it unsent", async ()
     </form>
   ));
   await userEvent.click(page.get("edit"));
-  await expect.poll(field).not.toBeNull();
+  expect(field()).toBeNull();
   expect(sent).toEqual([]);
 });
 

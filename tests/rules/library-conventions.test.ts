@@ -215,6 +215,7 @@ const placements = [
   "InTheGrid",
   "OptionalPortal",
   "Panel",
+  "PlacedInEmptyState",
   "PlacedInPersona",
   "PlacedInSplitter",
   "Show",
@@ -278,9 +279,10 @@ function inItsPlacement(returned: ts.Node): ts.Node {
     : inItsPlacement(drawnByACallback(only) ?? only);
 }
 
-function isInACallbackOfFor(returned: ts.Node): boolean {
+function isInACallbackOfJsx(returned: ts.Node): boolean {
   const drawing = returned.parent.parent;
   if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  if (ts.isJsxAttribute(drawing.parent.parent)) return true;
   const owner = tagOf(drawing.parent.parent);
   return owner?.tagName.getText() === "For";
 }
@@ -292,7 +294,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    const isAnotherPart = isInACallbackOfJsx(node) && tag !== undefined && !takesTheRoot(tag);
     return tag && !isAnotherPart ? [tag] : [];
   });
 }
@@ -312,11 +314,18 @@ function spreadsOn(tag: JsxTag): string[] {
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
+  ["EmptyStateTitle", "TitleRoot"],
+  ["DatePickerInput", "PickerInputRoot"],
+  ["MonthPickerInput", "PickerInputRoot"],
+  ["QuarterPickerInput", "PickerInputRoot"],
+  ["WeekPickerInput", "PickerInputRoot"],
+  ["YearPickerInput", "PickerInputRoot"],
   ["List", "ListRoot"],
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
+  ["StatIcon", "StatIconRoot"],
   ["QuarterPicker", "PickerRoot"],
   ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],

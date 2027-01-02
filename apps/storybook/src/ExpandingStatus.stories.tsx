@@ -25,7 +25,7 @@ function CallCard() {
 const meta = {
   component: ExpandingStatus,
   argTypes: argTypesOf(ExpandingStatus),
-  args: { onOpenedChange: fn() },
+  args: { onChange: fn() },
   render: (args) => (
     <div style={stage}>
       <ExpandingStatus {...args}>
@@ -66,7 +66,7 @@ export const Default: Story = {
     await expect(target(canvas)).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(target(canvas));
     await expect(await card(canvas)).toBeVisible();
-    await expect(args.onOpenedChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onChange).toHaveBeenLastCalledWith(true);
   },
 };
 
@@ -194,7 +194,7 @@ export const AnUpload: Story = {
     const [opened, setOpened] = createSignal(false);
     return (
       <div style={stage}>
-        <ExpandingStatus {...args} opened={opened()} onOpenedChange={(next) => setOpened(next)}>
+        <ExpandingStatus {...args} opened={opened()} onChange={(next) => setOpened(next)}>
           <ExpandingStatus.Target>
             <Loader size="xs" aria-hidden="true" /> 3 of 8 photos
           </ExpandingStatus.Target>

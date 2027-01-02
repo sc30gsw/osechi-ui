@@ -24,6 +24,12 @@ export const switchFixtures = {
       thumbIcon: "Icon",
     },
     controlPart: "input",
+    keptOff: {
+      autoContrast: true,
+      labelPosition: "left",
+      withThumbIndicator: true,
+      wrapperProps: {},
+    },
   },
   SwitchGroup: {
     tag: "div",
@@ -48,6 +54,15 @@ export const switchFixtures = {
     hiddenBy: { success: "error" },
     rootTakesNoId: true,
     standalone: true,
+    keptOff: {
+      defaultValue: ["a"],
+      disabled: true,
+      hiddenInputProps: {},
+      hiddenInputValuesSeparator: ";",
+      maxSelectedValues: 1,
+      readOnly: true,
+      withAsterisk: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -16,6 +16,14 @@ export const tableOfContentsFixtures = {
     },
     drawnBy: { control: "UnstyledButton" },
     behaviourWrites: { control: ["--toc-level"] },
+    keptOff: {
+      getControlProps: () => ({}),
+      initialData: [],
+      minDepthToOffset: 1,
+      reinitializeRef: () => {},
+      scrollSpyOptions: {},
+      withGuideline: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

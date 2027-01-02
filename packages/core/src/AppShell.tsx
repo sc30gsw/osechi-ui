@@ -56,6 +56,8 @@ const overTheEdge = `calc(${handleSize} / -2)`;
 const beyondTheHandle = `min(0px, calc((${handleSize} - ${targetSize.minimum}) / 2))`;
 const inPage = '[data-mode="static"]';
 const alt = '[data-layout="alt"]';
+const focusInABar = ":has(> :is(header, footer):focus-within)";
+const focusInASide = ":has(> :is(nav, aside):focus-within)";
 
 const styles = stylex.create({
   root: {
@@ -78,12 +80,12 @@ const styles = stylex.create({
       [inPage]: `calc(50% - ${barLength} / 2 + (var(--app-shell-header-offset) - var(--app-shell-footer-space)) / 2)`,
       [alt]: { default: "0", [inPage]: `calc(50% - ${barLength} / 2)` },
     },
+    "--app-shell-covered": "env(safe-area-inset-bottom, 0px)",
     "--app-shell-footer-height": "auto",
     "--app-shell-footer-offset": "0rem",
     "--app-shell-footer-space": {
       default: "var(--app-shell-footer-offset)",
-      "[data-offset-footer]":
-        "calc(var(--app-shell-footer-offset) + env(safe-area-inset-bottom, 0px))",
+      "[data-offset-footer]": "calc(var(--app-shell-footer-offset) + var(--app-shell-covered))",
     },
     "--app-shell-footer-transform": "none",
     "--app-shell-footer-visibility": "inherit",
@@ -122,6 +124,22 @@ const styles = stylex.create({
     height: { default: null, [inPage]: "100%" },
     overflow: { default: null, [inPage]: "auto" },
     position: { default: null, [inPage]: "relative" },
+    scrollPaddingBlockEnd: {
+      default: null,
+      [inPage]: {
+        default: "var(--app-shell-footer-space)",
+        [focusInABar]: 0,
+        [alt]: { default: "var(--app-shell-footer-space)", [focusInABar]: 0, [focusInASide]: 0 },
+      },
+    },
+    scrollPaddingBlockStart: {
+      default: null,
+      [inPage]: {
+        default: "var(--app-shell-header-offset)",
+        [focusInABar]: 0,
+        [alt]: { default: "var(--app-shell-header-offset)", [focusInABar]: 0, [focusInASide]: 0 },
+      },
+    },
   },
   resizeHandle: {
     WebkitTapHighlightColor: "transparent",
@@ -228,7 +246,7 @@ export type AppShellProps = ElementProps<
     /** Milliseconds for a section to come and go, 200 unless given. Under `prefers-reduced-motion: reduce` it does so at once. */
     transitionDuration?: number;
     transitionTimingFunction?: JSX.CSSProperties["transition-timing-function"];
-    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. Give at least 1 there. */
+    /** The `z-index` of the header and the footer, 100 unless given. The navbar and the aside are one above it, or one below it beside the content with `mode="static"` and `layout="default"`, where they scroll under the header and the footer. With `mode="static"` a number below 1 counts as 1. */
     zIndex?: VariableProp<typeof appShellVariables, "app-shell-z-index", number | string>;
     /** Leaves out every section but `AppShell.Main`, and the room for them, at once. */
     disabled?: boolean;
@@ -354,7 +372,7 @@ export function AppShell(rawProps: AppShellProps) {
     mod: () => ({
       ...placing(),
       disabled: props.disabled,
-      offsetFooter: props.mode === "fixed" && props.footer !== undefined && hasRoom(props.footer),
+      offsetFooter: props.footer !== undefined && hasRoom(props.footer),
       resizing: isStill(),
     }),
   });

@@ -785,3 +785,27 @@ test("a Checkbox.Card in a Card keeps its own corner, whatever --card-radius is 
   expect(cornerOf(first.firstElementChild)).toBe(card);
   expect(cornerOf(second.firstElementChild)).toBe("5px");
 });
+
+test("a Checkbox.Card with no value in a group is pressed without the group hearing of it", () => {
+  const heard: unknown[] = [];
+  const { host } = mounted(() => (
+    <Checkbox.Group onChange={(values) => heard.push(values)}>
+      <Checkbox.Card>Tokyo</Checkbox.Card>
+    </Checkbox.Group>
+  ));
+  host.querySelector("button")?.click();
+  flush();
+  expect(heard).toEqual([]);
+});
+
+test("a Checkbox.Card with a value and no group around it takes a press", () => {
+  const heard: boolean[] = [];
+  const { host } = mounted(() => (
+    <Checkbox.Card value="tokyo" onChange={(checked) => heard.push(checked)}>
+      Tokyo
+    </Checkbox.Card>
+  ));
+  host.querySelector("button")?.click();
+  flush();
+  expect(heard).toEqual([true]);
+});

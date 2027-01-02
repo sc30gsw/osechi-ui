@@ -9,6 +9,7 @@ export const blockquoteFixtures = {
     polymorphic: false,
     elementProps: { children: true, icon: true, cite: true },
     props: { children: "Content", icon: "i", cite: "Source" },
+    keptOff: { color: "blue", iconPosition: "start" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

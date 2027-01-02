@@ -194,6 +194,18 @@ test("a checked and a group's value that arrive later turn the chips on, with no
   for (const spy of warned) expect(spy.mock.calls).toEqual([]);
 });
 
+test("a named chip of type checkbox that the app holds off is off again after a press", async () => {
+  const host = mounted(() => (
+    <Chip name="drink" checked={false}>
+      Tea
+    </Chip>
+  ));
+  const [tea] = inputsIn(host);
+  tea.click();
+  await inTheNextTask();
+  expect([tea.checked, shownIn(host)]).toEqual([false, []]);
+});
+
 test("a group that turns to several while it holds null has nothing chosen, and a press chooses that chip alone", async () => {
   const asked = vi.fn();
   const [several, setSeveral] = createSignal(false);

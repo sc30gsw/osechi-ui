@@ -161,7 +161,6 @@ const styles = stylex.create({
   },
 });
 
-const actionPositions = ["auto", "right", "bottom"] as const;
 const variantsOfNotification = ["filled", "light", "transparent"] as const;
 
 export type NotificationProps = ElementProps<
@@ -186,7 +185,7 @@ export type NotificationProps = ElementProps<
     /** What the user can do about the message, such as a `Button` of size `sm`, drawn after the text. On a touch screen a small `Button` or `IconButton` in it is easier to press: its press area grows to 40 pixels, or to the room between two. A press does not call `onClose`. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     action?: JSX.Element;
     /** Where the action stands. `auto` puts it after the text, and under it on a phone or with little room. `right` keeps it after the text at every width, and `bottom` under it. */
-    actionPosition?: (typeof actionPositions)[number];
+    actionPosition?: "auto" | "right" | "bottom";
     /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
   }

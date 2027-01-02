@@ -8,6 +8,7 @@ export type AllowedRuntimeDependency = {
   library: string;
   dependency: string;
   seam: string;
+  handedOnBy?: string;
   reason: string;
 };
 

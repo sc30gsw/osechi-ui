@@ -9,6 +9,7 @@ export const pinInputFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { length: 1 },
+    handlersHeardOffItsRef: ["onMouseEnter", "onMouseLeave", "onFocus", "onBlur"],
     drawnBy: { pinInput: "Input", input: "Input" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

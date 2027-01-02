@@ -9,6 +9,19 @@ export const tabsFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: {
+      activateTabWithKeyboard: true,
+      allowTabDeactivation: true,
+      autoContrast: true,
+      defaultValue: "a",
+      inverted: true,
+      keepMounted: true,
+      keepMountedMode: "display-none",
+      loop: true,
+      orientation: "horizontal",
+      placement: "left",
+      value: "a",
+    },
   },
   TabsIndicator: {
     tag: "span",
@@ -25,6 +38,7 @@ export const tabsFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { grow: true },
   },
   TabsPanel: {
     tag: "div",

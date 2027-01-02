@@ -329,8 +329,23 @@ function blocksWrittenIn(written: ts.Node): Block[] {
   return blocks;
 }
 
+function importedStyles(source: ts.SourceFile): string | undefined {
+  const written = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => [...declarationList.declarations])
+    .find(({ name }) => ts.isIdentifier(name) && name.text === "styles")?.initializer;
+  const [first] = written && ts.isObjectLiteralExpression(written) ? written.properties : [];
+  const look = first && ts.isPropertyAssignment(first) ? first.initializer : undefined;
+  return look && ts.isPropertyAccessExpression(look) && ts.isIdentifier(look.expression)
+    ? importedFrom(look.expression)
+    : undefined;
+}
+
 function stylexBlocks(source: ts.SourceFile): Block[] {
-  return withTheSharedLook(source, blocksWrittenIn(source));
+  const elsewhere = importedStyles(source);
+  const imported =
+    elsewhere && looksOfOneComponent.has(elsewhere) ? stylexBlocks(parse(elsewhere)) : [];
+  return [...imported, ...withTheSharedLook(source, blocksWrittenIn(source))];
 }
 
 function minimumFor(property: string): Minimum | undefined {
@@ -737,10 +752,12 @@ function orThePage(background: Side): Side {
 
 const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
 
+const forcedColors = "@media (forced-colors: active)";
+
 const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
-  const written = values.get(condition);
+  const written = values.get(condition) ?? values.get(forcedColors);
   return (
-    condition.startsWith("@media (forced-colors: active)") &&
+    condition.startsWith(forcedColors) &&
     written !== undefined &&
     ts.isStringLiteral(written) &&
     systemColours.has(written.text)
@@ -946,8 +963,15 @@ const componentFiles = componentPackages.flatMap(({ directory }) =>
     .map((entry) => join(directory, "src", entry)),
 );
 
+const importedLooks = componentFiles.map((file) => importedStyles(parse(file)));
+const looksOfOneComponent = new Set(
+  importedLooks.filter((file) => importedLooks.indexOf(file) === importedLooks.lastIndexOf(file)),
+);
+
 const pairings = [
-  ...componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
+  ...componentFiles
+    .filter((file) => !looksOfOneComponent.has(file))
+    .flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
   ...typographyPairings(),
 ];
 
@@ -1186,6 +1210,14 @@ test.for(["inherit", "var(--set-by-an-app, inherit)"])(
   },
 );
 
+test("the contrast check leaves out a system colour that stays while another part of the block changes with a state", () => {
+  const forced = "@media (forced-colors: active)";
+  const border = `borderColor: { default: ${text}, "${forced}": "CanvasText" }`;
+  const background = `backgroundColor: { default: ${body}, '${forced}[data-x]': "Canvas" }`;
+
+  expect(violationsOf(`${border}, ${background}`)).toEqual([]);
+});
+
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
 });
@@ -1251,7 +1283,7 @@ test("axe compares an element with the exceptions of a class only when the eleme
   }));
 
   expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
-    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) > bdi, :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
   );
 });
 

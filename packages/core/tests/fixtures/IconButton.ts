@@ -9,7 +9,9 @@ export const iconButtonFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "★", loading: true },
+    keptOff: { loaderProps: {} },
     drawings: [{ loading: true }],
+    paintsAColor: true,
   },
   IconButtonGroup: {
     tag: "div",
@@ -18,6 +20,7 @@ export const iconButtonFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Group" },
+    keptOff: { orientation: "vertical" },
     standalone: true,
   },
   IconButtonGroupSection: {

@@ -41,7 +41,7 @@ export function ExpandingStatusSection() {
         <ExpandingStatus
           ref={refOf("ExpandingStatus")}
           defaultOpened={false}
-          onOpenedChange={() => setAsked((count) => count + 1)}
+          onChange={() => setAsked((count) => count + 1)}
           {...look()}
         >
           <ExpandingStatus.Target ref={refOf("ExpandingStatusTarget")}>
@@ -68,7 +68,7 @@ export function ExpandingStatusSection() {
       <div style={{ "min-height": "12rem", "text-align": "center" }}>
         <ExpandingStatus
           opened={uploadOpened()}
-          onOpenedChange={(next) => setUploadOpened(next)}
+          onChange={(next) => setUploadOpened(next)}
           position={edges[edge()]}
         >
           <ExpandingStatus.Target>

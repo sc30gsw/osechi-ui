@@ -15,7 +15,11 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
-import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
+import {
+  type Execute,
+  executeIn,
+  type FailedOnBase,
+} from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import { type Check, type CheckId, playsStories } from "#/scripts/pull-request-check/plan.ts";
@@ -217,6 +221,19 @@ function withCheck(id: CheckId, change: object): PullRequestRecord {
   };
 }
 
+const keysWith = (...keys: string[]) => {
+  const all = [...keys, "label"];
+  return [
+    "export type Key =",
+    ...all.map((key) => `  | "${key}"`),
+    "  | never;",
+    "export const unfilled = {",
+    ...all.map((key) => `  ${key}: true,`),
+    "};",
+    "",
+  ].join("\n");
+};
+
 describe("the check of a pull request", () => {
   test(
     "Source repeats the static, structure and changed checks of a passed record",
@@ -406,7 +423,8 @@ describe("the check of a pull request", () => {
         [`${core}/src/index.ts`]: `export { Alone } from "#/src/Alone.tsx";`,
         [`${core}/src/Alone.tsx`]: "export const Alone = 1;",
         [`${core}/src/Inner.tsx`]: `import "#/src/size.ts";`,
-        [`${core}/src/Outer.tsx`]: "export const Outer = 1;",
+        [`${core}/src/Outer.tsx`]: `import "#/src/defaults.ts";\nexport const Outer = 1;`,
+        [`${core}/src/defaults.ts`]: keysWith(),
         [`${core}/src/Unused.tsx`]: `import "#/src/size.ts";\nimport { Alone } from "#/src/index.ts";`,
         [`${core}/src/size.ts`]: "export const size = 1;",
         [`${core}/src/unread.ts`]: "export const unread = 1;",
@@ -449,6 +467,16 @@ describe("the check of a pull request", () => {
       expect(await leftOutBy(`${core}/tests/fixtures/Inner.ts`)).toEqual(["Alone", "Unused"]);
       expect(await leftOutBy(`${core}/tests/fixtures.ts`)).toBeUndefined();
       expect(await leftOutBy(`${core}/src/index.ts`)).toBeUndefined();
+      git("switch", "--quiet", "--create", "a-new-part", start);
+      const entry = `${core}/src/index.ts`;
+      commit({
+        [entry]: `${files[entry]}\nexport { Added } from "#/src/Added.tsx";`,
+        [`${core}/src/Added.tsx`]: "export const Added = { logo: 1 };",
+        [`${core}/src/defaults.ts`]: keysWith("logo"),
+        "tests/support/contrast-exceptions/Added.ts": `export const addedContrast = rootOf("Added");`,
+      });
+      expect(await leftOut()).toEqual(["Alone", "Inner", "Outer", "Unused"]);
+      expect(await leftOutBy("tests/support/contrast-exceptions/Alone.ts")).toBeUndefined();
       expect(await leftOutBy(`${core}/src/Alone.tsx`, `${core}/src/unread.ts`)).toBeUndefined();
       const again = await relatedFiles();
       expect(again).not.toContain(contract);
@@ -1115,6 +1143,37 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a command that never ended is refused even when the base explains every red it reported, and the files that had passed run again",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 2;" });
+      const frozen: Execute = async (check) => ({
+        ...(await executing([everyPartTest]).execute(check)),
+        exit: check.id === "related tests" ? undefined : 0,
+      });
+      expect(await related("main", frozen, [everyPartTest])).toEqual([
+        "related tests: the command ended with no exit code.",
+      ]);
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["related tests"]).toEqual([otherTest, everyPartTest]);
+    },
+  );
+
+  test(
+    "a command that never ended is not hidden by a later one that did",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      write({
+        "scripts/check-raised-timeouts.ts": `process.kill(process.pid, "SIGKILL");`,
+        "scripts/check-fails-first.ts": "process.exit(1);",
+      });
+      const { exit } = await executeIn(cwd, "main")({ id: "fix proofs", files: [] });
+      expect(exit).toBeUndefined();
+    },
+  );
+
+  test(
     "a listed file that passed beside a red file outside the list is run again",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
@@ -1344,6 +1403,87 @@ describe("the check of a pull request", () => {
         expect(existsSync(join(recordsHereOf(story), "old.json"))).toBe(
           !(played as readonly string[]).includes(story),
         );
+    },
+  );
+
+  test.for([
+    {
+      what: "gains a key that only files of the branch name",
+      after: keysWith("logo"),
+      all: false,
+    },
+    { what: "gains a key that another file names", after: keysWith("icon"), all: true },
+    { what: "loses a key", after: keysWith("logo").replaceAll(/.*label.*\n/g, ""), all: true },
+    {
+      what: "gains a statement too",
+      after: `${keysWith("logo")}throw new Error("broken");\n`,
+      all: true,
+    },
+    { what: "gains a line of one shape only", after: `${keysWith()}  logo: true,\n`, all: true },
+  ])(
+    "a list of element keys that $what makes every reader of the library run: $all",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ({ after, all }) => {
+      const keys = "packages/core/src/defaults.ts";
+      const reader = "tests/reads-the-keys.test.ts";
+      const added = "tests/reads-the-new-part.test.ts";
+      commitOnBase("main", "origin", {
+        [keys]: keysWith(),
+        [reader]: `import "../${keys}";`,
+        "packages/core/src/Shown.ts": "export const shown = { icon: 1 };",
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({
+        [keys]: after,
+        "packages/core/src/Added.ts": `import "#/src/defaults.ts";\nexport const added = { logo: 1, icon: 1 };`,
+        [added]: 'import "../packages/core/src/Added.ts";',
+      });
+      const { files, execute } = running();
+      expect(await related("main", execute)).toEqual([]);
+      expect(files["changed tests"]).toEqual([added]);
+      expect((files["related tests"] ?? []).includes(reader)).toBe(all);
+    },
+  );
+
+  test(
+    "the scene and the contrast exceptions of a new part play no story of another part, and those of an old part, added or edited, play every story",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const exceptions = (name: string) => `tests/support/contrast-exceptions/${name}.ts`;
+      const scene = (name: string) => `apps/configurator/scenes/${name}.tsx`;
+      commitOnBase("main", "origin", {
+        [storySpec]: "",
+        [cardStory]: "",
+        [otherStory]: "",
+        [exceptions("Other")]: "export const other = 1;",
+        [scene("Other")]: "export const other = 1;",
+        "packages/sample/src/Old.tsx": "export const Old = 1;",
+        [`${storybook}/.storybook/preview.ts`]: `import.meta.glob("../../../tests/support/contrast-exceptions/*.ts");\nimport.meta.glob("../../configurator/scenes/*.tsx");`,
+      });
+      git("merge", "--quiet", "--no-edit", "main");
+      const start = git("rev-parse", "HEAD");
+      const addedStory = `${storybook}/src/Added.stories.tsx`;
+      const played = async (files: Record<string, string>) => {
+        git("reset", "--quiet", "--hard", start);
+        commit(files);
+        const { files: ran, execute } = running();
+        expect(await related("main", execute)).toEqual([]);
+        return ran["story spec"];
+      };
+      const added = {
+        [addedStory]: "",
+        [exceptions("Added")]: "export const added = 1;",
+        [scene("Added")]: "export const added = 1;",
+        "packages/sample/src/Added.tsx": "export const Added = 1;",
+      };
+      expect(await played(added)).toEqual([addedStory, storySpec]);
+      for (const old of [exceptions("Other"), scene("Other"), exceptions("Old"), scene("Old")])
+        expect(await played({ ...added, [old]: "export const other = 2;" })).toEqual([
+          addedStory,
+          cardStory,
+          otherStory,
+          storySpec,
+        ]);
     },
   );
 

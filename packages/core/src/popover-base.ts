@@ -18,9 +18,9 @@ import {
   createLayerMotion,
   createLayerTiming,
   createOpenSinceMount,
+  createSettled,
   enterFromWhereItIs,
   layerTransitionWith,
-  whenSettled,
 } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -373,7 +373,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ownedWrite: true,
   });
 
-  const ended = whenSettled(shown, (open) => {
+  const ended = createSettled(shown, (open) => {
+    if (!open) setHasLeft(true);
     const isAwaited = awaitsTheEndOf === open;
     awaitsTheEndOf = undefined;
     if (isAwaited) callEach(transitionEnds(open));
@@ -382,11 +383,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
-      if (disposed) return;
-      if (!open) {
-        reopening.hasLeft();
-        setHasLeft(!untrack(shown));
-      }
+      if (!open) reopening.hasLeft();
       ended(open);
     },
     onOpenChange: (open, details) => {

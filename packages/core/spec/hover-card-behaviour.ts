@@ -8,13 +8,12 @@ import {
   openCard,
   openCards,
   opensUnderThePointer,
-  shows,
+  showsCard,
   staysClosed,
   staysOpen,
 } from "#/spec/hover-card-reference.ts";
 import { escape, press } from "#/spec/modal-actions.ts";
-import { soon } from "#/spec/popover-reference.ts";
-import { pointerEnters, pointerLeaves } from "#/spec/tooltip-reference.ts";
+import { pointerEnters, pointerLeaves, soon } from "#/spec/tooltip-reference.ts";
 
 const heard: string[] = [];
 
@@ -54,25 +53,25 @@ const opening: readonly HoverCardEntry[] = [
     assert: async (rendered) => {
       await opensUnderThePointer(rendered);
       pointerLeaves(rendered.root);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       expect(heard).toEqual(["open", "close"]);
     },
   }),
   holds({
     id: "HoverCard.state.initially-opened",
-    says: "initiallyOpened shows the card at first with no call, and Escape closes it",
+    says: "initiallyOpened showsCard the card at first with no call, and Escape closes it",
     about: "prop initiallyOpened",
     fixture: openCard({ onOpen: listeners.onOpen }),
     assert: async (rendered) => {
-      await shows(rendered);
+      await showsCard(rendered);
       expect(heard).toEqual([]);
       escape();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
     },
   }),
   holds({
     id: "HoverCard.state.disabled",
-    says: "disabled shows no card",
+    says: "disabled showsCard no card",
     about: "prop disabled",
     fixture: hoverCard({ disabled: true }),
     assert: async (rendered) => {
@@ -105,7 +104,7 @@ const opening: readonly HoverCardEntry[] = [
       rendered.update({ closeDelay: 0 });
       pointerEnters(rendered.root);
       pointerLeaves(rendered.root);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
     },
   }),
   holds({
@@ -118,9 +117,9 @@ const opening: readonly HoverCardEntry[] = [
       pointerEnters(root);
       await staysClosed(rendered);
       root.focus({ focusVisible: true });
-      await shows(rendered);
+      await showsCard(rendered);
       root.blur();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       update({ events: { focus: false } });
       root.focus({ focusVisible: true });
       pointerEnters(root, "touch");
@@ -149,7 +148,7 @@ const opening: readonly HoverCardEntry[] = [
       update({ interactive: false });
       pointerEnters(root);
       goesDown();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
     },
   }),
 ];
@@ -161,12 +160,12 @@ const closing: readonly HoverCardEntry[] = [
     about: "prop closeOnEscape",
     fixture: openCard({ closeOnEscape: false, onDismiss: listeners.onDismiss }),
     assert: async (rendered) => {
-      await shows(rendered);
+      await showsCard(rendered);
       escape();
       await staysOpen(rendered);
       rendered.update({ closeOnEscape: undefined });
       escape();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       expect(heard).toEqual(["dismiss"]);
     },
   }),
@@ -176,14 +175,14 @@ const closing: readonly HoverCardEntry[] = [
     about: "prop closeOnClickOutside",
     fixture: openCard({ closeOnClickOutside: false, onDismiss: listeners.onDismiss }),
     assert: async (rendered) => {
-      await shows(rendered);
+      await showsCard(rendered);
       pressOutside();
       await staysOpen(rendered);
       rendered.update({ closeOnClickOutside: undefined });
       press(buttonIn(rendered));
       await staysOpen(rendered);
       pressOutside();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       expect(heard).toEqual(["dismiss"]);
     },
   }),
@@ -195,7 +194,7 @@ const closing: readonly HoverCardEntry[] = [
     assert: async (rendered) => {
       await opensUnderThePointer(rendered);
       pointerLeaves(rendered.root);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       pressOutside();
       expect(heard).toEqual([]);
     },
@@ -208,14 +207,14 @@ const closing: readonly HoverCardEntry[] = [
     assert: async (rendered) => {
       const { root } = rendered;
       root.focus({ focusVisible: true });
-      await shows(rendered);
+      await showsCard(rendered);
       pointerEnters(root);
       pointerLeaves(root);
       await staysOpen(rendered);
       buttonIn(rendered).focus({ focusVisible: true });
       await staysOpen(rendered);
       buttonIn(rendered).blur();
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       expect(heard).toEqual(["close"]);
     },
   }),
@@ -230,7 +229,7 @@ const closing: readonly HoverCardEntry[] = [
       await opensUnderThePointer(rendered);
       buttonIn(rendered).focus();
       pointerLeaves(root);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       await soon(() => expect(document.activeElement).toBe(root));
     },
   }),
@@ -253,13 +252,13 @@ const grouped: readonly HoverCardEntry[] = [
       );
       if (hana === undefined || ren === undefined) throw new Error("A target is missing.");
       pointerEnters(hana);
-      await shows(rendered);
+      await showsCard(rendered);
       expect(hana.getAttribute("aria-expanded")).toBe("true");
       pointerEnters(ren);
       await soon(() => expect(ren.getAttribute("aria-expanded")).toBe("true"));
       await soon(() => expect(openCards(rendered)).toHaveLength(1));
       pointerLeaves(ren);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
     },
   }),
 ];

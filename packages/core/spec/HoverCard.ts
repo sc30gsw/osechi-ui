@@ -10,10 +10,9 @@ import {
   hoverCardReference as reference,
   openCard,
   opensUnderThePointer,
-  shows,
+  showsCard,
 } from "#/spec/hover-card-reference.ts";
-import { soon } from "#/spec/popover-reference.ts";
-import { pointerLeaves } from "#/spec/tooltip-reference.ts";
+import { pointerLeaves, soon } from "#/spec/tooltip-reference.ts";
 
 const { salmon, olive } = testColours;
 const { parts } = reference;
@@ -70,7 +69,7 @@ const accessible: readonly HoverCardEntry[] = [
       expect(card.getAttribute("role")).toBe("tooltip");
       await soon(() => expect(root.getAttribute("aria-describedby")).toBe(card.id));
       pointerLeaves(root);
-      await shows(rendered, false);
+      await showsCard(rendered, false);
       expect(said(root)).toEqual([]);
     },
   }),
@@ -90,7 +89,7 @@ const accessible: readonly HoverCardEntry[] = [
     about: "every part",
     fixture: whole(),
     assert: async (rendered) => {
-      await shows(rendered);
+      await showsCard(rendered);
       expect(await rendered.axe()).toEqual([]);
     },
   }),

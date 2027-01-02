@@ -1,8 +1,7 @@
 import { expect } from "vite-plus/test";
 import { atRest, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, FunctionEntry, Node, Props, Reference, Rendered } from "#/spec/format.ts";
-import { soon } from "#/spec/popover-reference.ts";
-import { pointerEnters } from "#/spec/tooltip-reference.ts";
+import { pointerEnters, soon } from "#/spec/tooltip-reference.ts";
 
 export const hoverCardReference = {
   props: [
@@ -97,7 +96,7 @@ export const cardOf = ({ at }: Pick<Rendered, "at">) =>
 export const openCards = (rendered: Pick<Rendered, "all">) =>
   cardsOf(rendered).filter((card) => card.matches(":popover-open") && card.checkVisibility());
 
-export const shows = (rendered: Pick<Rendered, "all">, is = true) =>
+export const showsCard = (rendered: Pick<Rendered, "all">, is = true) =>
   soon(() => expect(openCards(rendered), "the open cards").toHaveLength(is ? 1 : 0));
 
 export async function staysClosed(rendered: Shown): Promise<void> {
@@ -115,5 +114,5 @@ export async function opensUnderThePointer(
   pointerType?: string,
 ): Promise<void> {
   pointerEnters(rendered.root, pointerType);
-  await shows(rendered);
+  await showsCard(rendered);
 }

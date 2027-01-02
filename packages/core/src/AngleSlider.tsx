@@ -237,8 +237,9 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     onChange: (next) => props.onChange?.(next),
   });
   const step = () => usableStep(props.step);
-  const lastAngle = () => Math.max(lastStep(step()), withinATurn(value()));
   const stops = () => (props.restrictToMarks ? stopsOf(props.marks ?? []) : undefined);
+  const lastAngle = () =>
+    Math.max(lastStep(step()), withinATurn(value()), ...(stops() ?? []).map(withinATurn));
 
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
   const state: { drag: SliderDrag } = { drag: "resting" };
@@ -279,9 +280,11 @@ export function AngleSlider(rawProps: AngleSliderProps) {
     nearestTo: (asked) => {
       if (isOff()) return undefined;
       const among = stops();
-      return among === undefined ? normalizeRadialValue(asked, step()) : nearestStop(asked, among);
+      if (among === undefined) return normalizeRadialValue(asked, step());
+      const stop = nearestStop(asked, among);
+      return stop === undefined ? undefined : withinATurn(stop);
     },
-    move: (to) => take({ name: "key", to }),
+    move: (to) => take({ name: "key", to: nearestStop(to, stops() ?? []) ?? to }),
   });
   const handleKey = (event: KeyboardEvent) => {
     const move = moveOf(event, false);

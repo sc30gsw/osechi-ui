@@ -508,6 +508,30 @@ test("an agent turns an AngleSlider in its steps, or to its marks", async () => 
   expect(probe.seen("Wind")?.value).toBe("315");
 });
 
+test.each([
+  [[-45, 0, 90], 315, -45],
+  [[90, 360], 0, 360],
+  [[0, 315], 315, 315],
+])(
+  "an agent reaches each of the marks %j of an AngleSlider by its angle within a turn",
+  async (marks, asked, told) => {
+    const heard: number[] = [];
+    const probe = await mount(() => (
+      <AngleSlider
+        aria-label="Wind"
+        step={90}
+        defaultValue={90}
+        restrictToMarks
+        marks={marks.map((value) => ({ value }))}
+        onChange={(to) => heard.push(to)}
+      />
+    ));
+    expect((await probe.act("Wind", "setValue", asked)).ok).toBe(true);
+    expect(probe.seen("Wind")?.value).toBe(String(asked));
+    expect(heard).toEqual([told]);
+  },
+);
+
 test("an agent moves the divider of a CompareSlider to any place between its ends", async () => {
   const heard: number[] = [];
   const probe = await mount(() => (

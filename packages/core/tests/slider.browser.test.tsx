@@ -341,6 +341,30 @@ test("the label and the messages of an Input.Wrapper name and describe the thumb
   expect([textOf("aria-labelledby"), textOf("aria-describedby")]).toEqual(["Volume", "In percent"]);
 });
 
+test("in an Input.Wrapper, the thumb keeps the id of thumbProps and the label marks no required field", () => {
+  const { thumb, host } = mounted(() => (
+    <Input.Wrapper label="Volume" description="In percent">
+      <Slider thumbProps={{ id: "volume" }} />
+    </Input.Wrapper>
+  ));
+  expect(thumb.id).toBe("volume");
+  expect(host.querySelector(".osechi-InputWrapper-required")).toBeNull();
+});
+
+test("a press on a slider that is cut off by the area around it does not scroll that area", async () => {
+  const { press, release, one, now } = mounted(() => (
+    <div data-testid="area" style={{ height: "40px", overflow: "auto" }}>
+      <div style={{ height: "30px" }} />
+      <Slider label={null} />
+      <div style={{ height: "300px" }} />
+    </div>
+  ));
+  await nextFrame();
+  await press(0.5);
+  await release();
+  expect([now(), one('[data-testid="area"]').scrollTop]).toEqual(["50", 0]);
+});
+
 test("a click on the thumb reaches the thumb's own handler and nothing around the slider", async () => {
   const heard: string[] = [];
   const { thumb, host } = mounted(() => (
@@ -376,4 +400,13 @@ test("the thumb's own ref gets the thumb, and a key on the slider around it move
   await userEvent.keyboard("{ArrowRight}");
   flush();
   expect([now(), document.activeElement]).toEqual(["21", thumb]);
+});
+
+test("a slider tells its own changes only, and not those of a field inside its thumb", () => {
+  const heard: unknown[] = [];
+  const { one } = mounted(() => (
+    <Slider thumbLabel="Volume" thumbChildren={<input />} onChange={(value) => heard.push(value)} />
+  ));
+  one('[role="slider"] input').dispatchEvent(new Event("change", { bubbles: true }));
+  expect(heard).toEqual([]);
 });

@@ -219,6 +219,7 @@ const placements = [
   "PlacedInPersona",
   "PlacedInSplitter",
   "Show",
+  "WithCountries",
   "WithOptions",
 ];
 
@@ -324,6 +325,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["TableScrollContainer", "TableScroller"],
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
+  ["TagsInput", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
   ["StatIcon", "StatIconRoot"],
   ["QuarterPicker", "PickerRoot"],
@@ -690,7 +692,7 @@ function wrapsALibraryComponent(call: ts.CallExpression): boolean {
 }
 
 function isLibraryComponent(tag: string): boolean {
-  return builtComponents.includes(tag);
+  return builtComponents.includes(tag.replace(".", ""));
 }
 
 function drawsAPart(tag: JsxTag, spread: ts.Node): boolean {

@@ -13,7 +13,11 @@ const aMember = {
   takesDisplay: true,
   polymorphic: false,
   carrier: "DataGrid",
-  carrierProps: { store: twoSelected },
+  carrierProps: {
+    get store() {
+      return twoSelected();
+    },
+  },
 } as const;
 
 export const dataGridFixtures = {
@@ -25,6 +29,12 @@ export const dataGridFixtures = {
     polymorphic: false,
     partsMissingFromServerMarkup: [
       "dragHandle",
+      "expandIcon",
+      "expandedRow",
+      "treeIndent",
+      "treeGuide",
+      "treeToggle",
+      "treeLabel",
       "selectionCheckbox",
       "resizeHandle",
       "resizeGuide",

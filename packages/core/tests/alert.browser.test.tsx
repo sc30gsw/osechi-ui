@@ -24,3 +24,17 @@ test("an icon in closeButtonProps is created once, and a press on the close butt
   dispose();
   container.remove();
 });
+
+test("an icon in closeButtonProps is not created while there is no close button", () => {
+  let created = 0;
+  const Icon = () => {
+    created += 1;
+    return <i>x</i>;
+  };
+  const container = document.body.appendChild(document.createElement("div"));
+  const dispose = render(() => <Alert closeButtonProps={{ icon: <Icon /> }} />, container);
+  flush();
+  expect(created).toBe(0);
+  dispose();
+  container.remove();
+});

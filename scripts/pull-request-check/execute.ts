@@ -27,6 +27,7 @@ export type FailedOnBase = (
   check: Check,
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
+export type Machine = { readonly execute: Execute; readonly failedOnBase: FailedOnBase };
 
 const recordsOnBase = "node_modules/.cache/story-records";
 const playgroundConfig = "e2e.config.ts";
@@ -128,6 +129,10 @@ async function checkModels(root: string, check: Check): Promise<Seen> {
   return { check, exit: tests.some(({ state }) => state === "failed") ? 1 : 0, tests };
 }
 
+function exitOf(codes: readonly (number | undefined)[]): number | undefined {
+  return codes.includes(undefined) ? undefined : (codes.findLast((code) => code !== 0) ?? 0);
+}
+
 export function executeIn(root: string, base: string, storyRecords?: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
@@ -141,7 +146,7 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
       ...runsOf(check, storyRecords).map((run) => () => defaultExecute(run, root, env)),
     ];
     const seen: Seen["tests"][number][] = [];
-    let exit: number | undefined = 0;
+    const codes: (number | undefined)[] = [];
     for (const [at, step] of steps.entries()) {
       const started = Date.now();
       const { end, output, tests } = await step();
@@ -151,10 +156,8 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         if (state === "failed")
           process.stdout.write(`failed ${file} > ${test}\n${messages.join("\n").slice(0, 1500)}\n`);
       const code = end.kind === "exited" ? end.code : undefined;
-      if (code !== 0) {
-        process.stderr.write(output);
-        exit = code;
-      }
+      if (code !== 0) process.stderr.write(output);
+      codes.push(code);
       seen.push(
         ...tests.map(({ file, name, messages, state, besideAnError }) => ({
           file,
@@ -164,7 +167,7 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
         })),
       );
     }
-    return { check, exit, tests: seen };
+    return { check, exit: exitOf(codes), tests: seen };
   };
 }
 
@@ -187,4 +190,22 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
       removeWorktree(root, tree);
     }
   };
+}
+
+export async function judged(
+  check: Check,
+  { execute, failedOnBase }: Machine,
+  changed: readonly string[],
+): Promise<{ readonly seen: Seen; readonly known: readonly KnownRed[] }> {
+  process.stdout.write(
+    `running ${check.id}${check.files.length === 0 ? "" : `, ${check.files.length} files`}\n`,
+  );
+  const seen = await execute(check);
+  const failed = [
+    ...new Set(seen.tests.filter(({ state }) => state === "failed").map(({ file }) => file)),
+  ];
+  if (failed.length === 0 || failed.some((file) => changed.includes(file)))
+    return { seen, known: [] };
+  process.stdout.write(`running ${failed.length} failed files again on the base\n`);
+  return { seen, known: await failedOnBase(check, failed) };
 }

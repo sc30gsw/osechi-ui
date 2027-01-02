@@ -138,7 +138,7 @@ function modelledDrawer(start: Vars) {
       said,
       ...(opened()
         ? {
-            dragging: content().hasAttribute("data-dragging"),
+            dragging: content().querySelector('[data-handle-position][data-dragging=""]') !== null,
             offset: Math.round(content().getBoundingClientRect().top / unit()),
           }
         : {}),

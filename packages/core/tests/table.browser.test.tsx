@@ -133,3 +133,19 @@ test("one element in data is made once and shows once", () => {
   flush();
   expect([made, host.querySelectorAll("b").length]).toEqual([4, 4]);
 });
+
+test("only a native container scrolls its root, for a ScrollArea scrolls its own viewport", () => {
+  const overflowOf = (type?: "native" | "scrollarea") => {
+    const host = mounted(() => (
+      <Table.ScrollContainer minWidth={500} type={type}>
+        <Table>{crops()}</Table>
+      </Table.ScrollContainer>
+    ));
+    return getComputedStyle(host.firstElementChild as Element).overflowX;
+  };
+  expect([overflowOf(), overflowOf("scrollarea"), overflowOf("native")]).toEqual([
+    "hidden",
+    "hidden",
+    "auto",
+  ]);
+});

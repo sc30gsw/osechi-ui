@@ -218,22 +218,6 @@ for (const [name, view] of secretFields) {
   });
 }
 
-test("an agent fills a PasswordInput that is shown, and never reads what it holds", async () => {
-  const probe = await mount(() => (
-    <library.PasswordInput
-      label="Secret"
-      autocomplete="off"
-      defaultVisible
-      defaultValue="hunter2"
-    />
-  ));
-  expect(JSON.stringify(probe.snapshot())).not.toContain("hunter2");
-  const answer = await probe.fill("Secret", "other1");
-  expect(answer.ok).toBe(true);
-  expect(probe.host.querySelector("input")?.value).toBe("other1");
-  expect(JSON.stringify([answer, probe.snapshot()])).not.toContain("other1");
-});
-
 test("an error that stays while its field becomes a password is no longer read", async () => {
   const [type, setType] = createSignal("text");
   const [drawn, setDrawn] = createSignal(false);

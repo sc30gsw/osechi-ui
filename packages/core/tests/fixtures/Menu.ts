@@ -14,6 +14,7 @@ const inAMenu = {
 } as const;
 
 const checkedInAMenu = {
+  outOfAnAgentsReach: "told by its parent",
   tag: "button",
   booleanAttribute: "disabled",
   takesDisplay: true,

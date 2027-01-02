@@ -203,6 +203,7 @@ export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
+export { SkipLink, type SkipLinkProps } from "#/src/SkipLink.tsx";
 export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";

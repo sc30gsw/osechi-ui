@@ -109,6 +109,7 @@ The package exports each component below with its props type, such as `Accordion
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`
+- `SkipLink`, with `SkipLinkProps`
 - `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
 - `Splitter`, with `SplitterProps`, carries `Splitter.Pane`

@@ -283,3 +283,55 @@ test("the label never shows a new amount while onConfirm still reads the old one
   await payWhatItShows();
   expect(paid).toHaveBeenLastCalledWith(6);
 });
+
+test.for(["doneLabel", "failedLabel"] as const)(
+  "a %s that gets its words while another part of the page still loads leaves no moment without words",
+  async (prop) => {
+    const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+    const [version, setVersion] = createSignal<0 | 1>(0);
+    const List = () => {
+      const items = createMemo(() => loads[version()].promise);
+      return <p>{items()}</p>;
+    };
+    const words = () => (version() === 1 ? "The words" : undefined);
+    using page = shown(() => (
+      <>
+        <SlideConfirm
+          data-testid="button"
+          label={label}
+          hint={hint}
+          doneLabel={prop === "doneLabel" ? words() : undefined}
+          failedLabel={prop === "failedLabel" ? words() : undefined}
+          resetAfter={Infinity}
+          onConfirm={() => {
+            setVersion(1);
+            if (prop === "failedLabel") throw new Error("refused");
+          }}
+          onError={() => undefined}
+        />
+        <Loading fallback="Loading">
+          <List />
+        </Loading>
+      </>
+    ));
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    loads[0].resolve("the first list");
+    await pass(0);
+    const button = page.get("button");
+    const wordsOfTheButton = () =>
+      [...button.querySelectorAll("[data-shown], [data-named]")]
+        .map(({ textContent }) => textContent)
+        .join("");
+    button.click();
+    await pass(600);
+    button.click();
+    await pass(0);
+    expect([button.dataset.status, wordsOfTheButton()], "while it loads").toEqual([
+      prop === "doneLabel" ? "done" : "failed",
+      label,
+    ]);
+    loads[1].resolve("the second list");
+    await pass(0);
+    expect(wordsOfTheButton(), "once it has loaded").toBe("The words");
+  },
+);

@@ -506,9 +506,8 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
               <span {...part("icon")} aria-hidden="true">
                 <CrossIcon />
               </span>
-              <Show when={isBesideTheCross()} fallback={given.failed()}>
-                {label()}
-              </Show>
+              <Show when={isBesideTheCross()}>{label()}</Show>
+              {given.failed()}
             </>
           ))}
         </span>

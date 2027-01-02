@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { announce, rendersSomething } from "@osechi/core/authoring";
-import { type Accessor, children, createEffect, latest } from "solid-js";
+import { type Accessor, children, createEffect, createMemo, isPending } from "solid-js";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 
 type Outcome = Exclude<ActionStatus, "idle">;
@@ -16,6 +16,11 @@ export type ActionWords = {
   readonly keep: (message: Message, element: HTMLElement) => void;
 };
 
+function drawnWords(content: Accessor<JSX.Element>): Accessor<boolean> {
+  const hasWords = () => rendersSomething(content());
+  return createMemo<boolean>((before = false) => (isPending(hasWords) ? before : hasWords()));
+}
+
 export function createActionWords(of: {
   readonly status: Accessor<ActionStatus>;
   readonly isArmed: Accessor<boolean>;
@@ -30,8 +35,13 @@ export function createActionWords(of: {
     done: children(of.doneLabel),
     failed: children(of.failedLabel),
   };
-  const hasWords = (message: Message) =>
-    message === "label" || latest(() => rendersSomething(given[message]()));
+  const hasDrawnWords = {
+    hint: drawnWords(given.hint),
+    pending: drawnWords(given.pending),
+    done: drawnWords(given.done),
+    failed: drawnWords(given.failed),
+  };
+  const hasWords = (message: Message) => message === "label" || hasDrawnWords[message]();
   const shown = (): Message => {
     const status = of.status();
     if (of.isArmed() && hasWords("hint") && takesAPress(status)) return "hint";

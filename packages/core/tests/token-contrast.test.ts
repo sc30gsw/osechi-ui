@@ -329,8 +329,23 @@ function blocksWrittenIn(written: ts.Node): Block[] {
   return blocks;
 }
 
+function importedStyles(source: ts.SourceFile): string | undefined {
+  const written = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => [...declarationList.declarations])
+    .find(({ name }) => ts.isIdentifier(name) && name.text === "styles")?.initializer;
+  const [first] = written && ts.isObjectLiteralExpression(written) ? written.properties : [];
+  const look = first && ts.isPropertyAssignment(first) ? first.initializer : undefined;
+  return look && ts.isPropertyAccessExpression(look) && ts.isIdentifier(look.expression)
+    ? importedFrom(look.expression)
+    : undefined;
+}
+
 function stylexBlocks(source: ts.SourceFile): Block[] {
-  return withTheSharedLook(source, blocksWrittenIn(source));
+  const elsewhere = importedStyles(source);
+  const imported =
+    elsewhere && looksOfOneComponent.has(elsewhere) ? stylexBlocks(parse(elsewhere)) : [];
+  return [...imported, ...withTheSharedLook(source, blocksWrittenIn(source))];
 }
 
 function minimumFor(property: string): Minimum | undefined {
@@ -948,8 +963,15 @@ const componentFiles = componentPackages.flatMap(({ directory }) =>
     .map((entry) => join(directory, "src", entry)),
 );
 
+const importedLooks = componentFiles.map((file) => importedStyles(parse(file)));
+const looksOfOneComponent = new Set(
+  importedLooks.filter((file) => importedLooks.indexOf(file) === importedLooks.lastIndexOf(file)),
+);
+
 const pairings = [
-  ...componentFiles.flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
+  ...componentFiles
+    .filter((file) => !looksOfOneComponent.has(file))
+    .flatMap((file) => pairingsIn(relative(repositoryRoot, file))),
   ...typographyPairings(),
 ];
 
@@ -1261,7 +1283,7 @@ test("axe compares an element with the exceptions of a class only when the eleme
   }));
 
   expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
-    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) > bdi, :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
   );
 });
 

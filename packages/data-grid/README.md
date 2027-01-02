@@ -163,6 +163,27 @@ Put `DataGrid.Toolbar` in the grid for a row of controls over the header. `DataG
 
 With `floating` the bar is a card under the grid and the toolbar stays. `floatingPosition="viewport"` keeps it at the bottom of the window. `DataGrid.ClearSelection` is the button alone, for a place of your own in the grid. Any other child stands under the rows. Put the toolbar and the bar right in the grid, in a `Show` or `For`, or in a component of your own that returns them. `labels` holds every text.
 
+## Headers, columns and rows that stay in view
+
+Give `DataGrid` a `height` and `stickyHeader`, and the header stays while the rows scroll. `columnPinning` keeps columns at a side, and `rowPinning` keeps rows over or under the others.
+
+```tsx
+const store = createDataGrid({
+  data: parts,
+  columns,
+  getRowId: (part) => part.id,
+  columnPinning: { start: ["name"], end: ["stock"] },
+  rowPinning: { top: ["part-1"], bottom: [] },
+});
+
+<DataGrid<Part> store={store} height={320} stickyHeader />;
+```
+
+- With `withColumnPinning` or `withRowPinning` alone the grid holds what is pinned. `column.pin("start")` and `row.pin("top")` change it, and `false` takes it back.
+- The boxes and the row numbers stand before the pinned columns.
+- Give each pinned column a `size`, since the next one stands where its width ends.
+- A pinned row shows on every page, unless `keepPinnedRows` is `false`. It has no row number.
+
 ## A footer for the pages
 
 `DataGrid.Footer` stands under the rows. It tells which rows are on show, lets the user choose how many a page holds, and goes to the other pages.

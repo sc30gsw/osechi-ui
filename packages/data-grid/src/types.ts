@@ -4,6 +4,7 @@ import type {
   ColumnFiltersState,
   ColumnHelper,
   FilterFn,
+  ColumnPinningState,
   ColumnResizeDirection,
   ColumnResizeMode,
   ColumnSizingState,
@@ -11,6 +12,7 @@ import type {
   OnChangeFn,
   Row,
   RowData,
+  RowPinningState,
   PaginationState,
   RowSelectionState,
   SortFn,
@@ -130,6 +132,12 @@ export type DataGridColumnResizeMode = ColumnResizeMode;
 /** The direction in which dragging a column edge grows the column. */
 export type DataGridColumnResizeDirection = ColumnResizeDirection;
 
+/** The ids of the columns that stay in view at each side, from the start of the line to its end. */
+export type DataGridColumnPinning = ColumnPinningState;
+
+/** The ids of the rows that stay in view over and under the others. */
+export type DataGridRowPinning = RowPinningState;
+
 /** The ids of the selected rows, each with the value `true`. */
 export type DataGridRowSelection = RowSelectionState;
 
@@ -167,9 +175,11 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "enableColumnFilters"
     | "enableFilters"
     | "enableGlobalFilter"
+    | "enableColumnPinning"
     | "enableColumnResizing"
     | "enableMultiRowSelection"
     | "enableMultiSort"
+    | "enableRowPinning"
     | "enableRowSelection"
     | "enableSorting"
     | "enableSortingRemoval"
@@ -179,6 +189,7 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "getRowId"
     | "globalFilterFn"
     | "manualFiltering"
+    | "keepPinnedRows"
     | "manualPagination"
     | "manualSorting"
     | "maxLeafRowFilterDepth"
@@ -186,8 +197,10 @@ export type DataGridTableOptions<Data extends RowData> = Partial<
     | "mergeOptions"
     | "onColumnFiltersChange"
     | "onGlobalFilterChange"
+    | "onColumnPinningChange"
     | "onColumnSizingChange"
     | "onPaginationChange"
+    | "onRowPinningChange"
     | "onRowSelectionChange"
     | "onSortingChange"
     | "pageCount"
@@ -213,6 +226,22 @@ export type DataGridOptions<Data extends RowData> = {
   columnSizing?: DataGridColumnSizing | undefined;
   /** Receives each change of the column widths, as a new value or as a function of the old one. Give `columnSizing` too, or a drag changes nothing. */
   onColumnSizingChange?: OnChangeFn<DataGridColumnSizing> | undefined;
+  /** Lets columns stay in view at a side while the others scroll. The boxes and the row numbers then stay at the start. Default: `true` when `columnPinning` or `onColumnPinningChange` is given. */
+  withColumnPinning?: boolean | undefined;
+  /** The ids of the columns that stay in view, when the app holds them. */
+  columnPinning?: DataGridColumnPinning | undefined;
+  /** Receives each change of the pinned columns, as a new value or as a function of the old one. Give `columnPinning` too, or a change is lost. */
+  onColumnPinningChange?: OnChangeFn<DataGridColumnPinning> | undefined;
+  /** Lets rows stay in view over or under the others. Default: `true` when `rowPinning`, `onRowPinningChange` or `enableRowPinning` is given. */
+  withRowPinning?: boolean | undefined;
+  /** The ids of the rows that stay in view, when the app holds them. Give `getRowId` too, or the ids are places and not records. */
+  rowPinning?: DataGridRowPinning | undefined;
+  /** Receives each change of the pinned rows, as a new value or as a function of the old one. Give `rowPinning` too, or a change is lost. */
+  onRowPinningChange?: OnChangeFn<DataGridRowPinning> | undefined;
+  /** Which rows can be pinned: every row unless `false`, or those that the function says. */
+  enableRowPinning?: boolean | ((row: DataGridRow<Data>) => boolean) | undefined;
+  /** Keeps a pinned row in view on every page, unless `false`. */
+  keepPinnedRows?: boolean | undefined;
   /** Turns sorting off with `false`. A column sorts the rows only when it, or `tableOptions.defaultColumn`, has `enableSorting: true`. */
   withSorting?: boolean | undefined;
   /** The columns to sort by, when the app holds them. */
@@ -319,6 +348,14 @@ export type DataGridStore<Data extends RowData> = {
   readonly withRowReorder: boolean;
   /** Receives every record in the new order when the user moves a row. */
   readonly onRowOrderChange: ((records: Data[]) => void) | undefined;
+  /** Whether columns can be pinned. */
+  readonly withColumnPinning: boolean;
+  /** The ids of the pinned columns, with the ones of the boxes and the row numbers. Reads of it are tracked. */
+  readonly columnPinning: DataGridColumnPinning;
+  /** Whether rows can be pinned. */
+  readonly withRowPinning: boolean;
+  /** The ids of the pinned rows. Reads of it are tracked. */
+  readonly rowPinning: DataGridRowPinning;
   /** Whether the rows are shown in pages. */
   readonly withPagination: boolean;
   /** The page on show and its size. Reads of it are tracked. */

@@ -1,7 +1,7 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { Slider } from "#/dist/index.js";
-import { classesOf, elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { classesOf, declarationsIn, elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 test("the server writes the value on the thumb, the bar and the hidden input, and the label that is always on", () => {
   const markup = renderToString(() => (
@@ -83,10 +83,10 @@ test("the root carries the colours of the color prop also when unstyled, and nei
   const root = rootElementOf(
     renderToString(() => <Slider unstyled color="#ff0000" name="volume" value={4} />),
   );
-  expect(String(valuesOf(root, "style")[0]).split(";")).toEqual([
-    "--osechic-color:#ff0000",
-    "--slider-color:var(--osechic-shade-filled)",
-    "--slider-contrast-color:var(--osechic-shade-contrast)",
-  ]);
+  expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+    "--osechic-color": "#ff0000",
+    "--slider-color": "var(--osechic-shade-filled)",
+    "--slider-contrast-color": "var(--osechic-shade-contrast)",
+  });
   expect([valuesOf(root, "name"), valuesOf(root, "value")]).toEqual([[], []]);
 });

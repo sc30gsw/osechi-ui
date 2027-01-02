@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page as browserPage } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
+import { framesDrawn } from "#/tests/moments.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -340,7 +341,7 @@ test("an Autosize area tells an overflow only once there is one, and needs no ha
         expect(viewport.hasAttribute("data-overflow-y")).toBe(overflows);
       }
     });
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await framesDrawn(2);
   await isMeasured(false);
   expect(told, "content that fits").toEqual([]);
   setHeight(300);
@@ -351,6 +352,18 @@ test("an Autosize area tells an overflow only once there is one, and needs no ha
   flush();
   await isMeasured(false);
   await vi.waitFor(() => expect(told).toEqual([true, false]));
+});
+
+test("an Autosize area that overflows from the start tells it once", async () => {
+  const told: boolean[] = [];
+  using page = mounted(() => (
+    <ScrollArea.Autosize mah={100} w={200} onOverflowChange={(overflows) => told.push(overflows)}>
+      {content()}
+    </ScrollArea.Autosize>
+  ));
+  await vi.waitFor(() => expect(viewportIn(page.host).hasAttribute("data-overflow-y")).toBe(true));
+  await framesDrawn(2);
+  expect(told).toEqual([true]);
 });
 
 test("the corner stays hovered with one scrollbar while the other leaves", async () => {

@@ -1,7 +1,7 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { Switch, SwitchGroup, type SwitchGroupProps, type SwitchProps } from "#/dist/index.js";
-import { elementsOf, type Element, valuesOf } from "#/tests/markup.ts";
+import { elementsOf, partElementOf, valuesOf } from "#/tests/markup.ts";
 
 function switches(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -44,12 +44,11 @@ test("the server writes both labels of the track and hides the one of the other 
   }
 });
 
-const inputOf = (props: object): Element => {
-  const [input] = elementsOf(renderToString(() => <Switch {...props} />)).filter(
-    ({ tag }) => tag === "input",
+const inputOf = (props: object) =>
+  partElementOf(
+    renderToString(() => <Switch {...props} />),
+    "osechi-Switch-input",
   );
-  return input;
-};
 
 test("the server writes the value of a switch as text, and none for a switch that has no value", () => {
   const written = (value: unknown) => valuesOf(inputOf({ value }), "value");

@@ -455,25 +455,39 @@ test("a slide starts on the old tab after the app made its tabs again", async ()
   expect(Math.min(...lefts)).toBeLessThan(to - 1);
 });
 
-test("the mark still slides and a Tabs.Indicator keeps the colour of its tab once another tab has left", async () => {
+function leavingTab() {
   const [shown, setShown] = createSignal(true);
-  const third = () => (
-    <Show when={shown()}>
-      <library.Tabs.Tab value="three">Three</library.Tabs.Tab>
-    </Show>
-  );
+  return {
+    third: () => (
+      <Show when={shown()}>
+        <library.Tabs.Tab value="three">Three</library.Tabs.Tab>
+      </Show>
+    ),
+    leave: () => {
+      setShown(false);
+      flush();
+    },
+  };
+}
+
+test("the mark still slides once another tab has left", async () => {
+  const { third, leave } = leavingTab();
   const page = plainTabs({}, third);
-  const indicated = plainTabs({ defaultValue: "two" }, () => [third(), <library.Tabs.Indicator />]);
   slow(page.host);
-  const colour = () => indicated.marks()[0]?.style.getPropertyValue("--tabs-color");
-  const before = colour();
-  expect(before).not.toBe("");
-  setShown(false);
-  flush();
-  expect(colour()).toBe(before);
+  leave();
   page.two.click();
   flush();
   await expect.poll(() => page.marks().length).toBe(1);
+});
+
+test("a Tabs.Indicator keeps the colour of its tab once another tab has left", () => {
+  const { third, leave } = leavingTab();
+  const page = plainTabs({ defaultValue: "two" }, () => [third(), <library.Tabs.Indicator />]);
+  const colour = () => page.marks()[0]?.style.getPropertyValue("--tabs-color");
+  const before = colour();
+  expect(before).toBeTruthy();
+  leave();
+  expect(colour()).toBe(before);
 });
 
 test("nothing slides to the tab selected after none was", async () => {

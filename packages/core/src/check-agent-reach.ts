@@ -53,28 +53,31 @@ function nameOf(control: Element): string {
   return texts.find((each) => each !== "") ?? "";
 }
 
+const takesAValue = ({ disabled, actions }: Seen) =>
+  disabled === true || actions.some((action) => !opensOnly.has(action));
+
+const isOperable = (seen: Seen, control: Element) =>
+  control.matches(pressable) || control.matches(links) || takesAValue(seen);
+
+const isLinkPart = ({ component }: Seen, control: Element) =>
+  control.matches(links) && control.getAttribute("data-slot") === `${component}-link`;
+
 function canUse(seen: Seen, control: Element): boolean {
   const { component, label, actions } = seen;
   const element = elementOf(seen.ref);
+  if (element === control) return isOperable(seen, control);
   const slot = control.getAttribute("data-slot") ?? "";
-  const isPressable = control.matches(pressable);
-  const takesAValue = seen.disabled === true || actions.some((action) => !opensOnly.has(action));
   const isInside = element.contains(control);
-  const isPart = (slot === component && isInside) || slot.startsWith(`${component}-`);
-  if (element === control || isPart) {
-    return control.matches(links)
-      ? element === control || slot !== `${component}-link`
-      : isPressable || takesAValue;
+  if (slot.startsWith(`${component}-`) || (slot === component && isInside)) {
+    return isOperable(seen, control) && !isLinkPart(seen, control);
   }
-  if (isPressable && actions.includes("press")) {
+  if (control.matches(pressable) && actions.includes("press")) {
     return isInside || control.closest(`[data-slot^="${component}-"]`) !== null;
   }
+  if (!isInside) return false;
   const own = ownControls.get(component);
-  return (
-    isInside &&
-    ((own !== undefined && control.matches(own)) ||
-      (slot !== "" && takesAValue && label === nameOf(control)))
-  );
+  if (own !== undefined && control.matches(own)) return true;
+  return slot !== "" && takesAValue(seen) && label === nameOf(control);
 }
 
 function described(control: Element): string {

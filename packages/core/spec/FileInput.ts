@@ -345,6 +345,35 @@ const clearEntries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: id("icon.place"),
+    says: "a paper clip that no screen reader reads stands at the end of the field, and the clear button, a rightSection, null or readOnly takes its place",
+    about: "prop rightSection",
+    fixture: fileInput({ clearable: true }),
+    assert: (field) => {
+      const read = () =>
+        field
+          .all({ part: "section" })
+          .map((section) => [
+            section.textContent,
+            section.querySelector("[data-file-input-icon]")?.getAttribute("aria-hidden"),
+            clearIn(field) !== undefined,
+          ]);
+      const clip = [["", "true", false]];
+      expect(read(), "empty").toEqual(clip);
+      field.update({ value: tea });
+      expect(read(), "filled").toEqual([["", undefined, true]]);
+      field.update({ clearable: false });
+      expect(read(), "not clearable").toEqual(clip);
+      field.update({ rightSection: "R" });
+      expect(read(), "given").toEqual([["R", undefined, false]]);
+      field.update({ rightSection: null });
+      expect(read(), "null").toEqual([]);
+      field.update({ rightSection: undefined, readOnly: true });
+      expect(read(), "readOnly").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
     id: id("clear.right-section"),
     says: "rightSection stands alone while there is nothing to clear, and a mode of clear leaves it out",
     about: "prop rightSection",

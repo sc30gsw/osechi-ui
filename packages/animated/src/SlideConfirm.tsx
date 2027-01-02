@@ -167,7 +167,7 @@ const styles = stylex.create({
     },
   },
   handle: {
-    "--slide-confirm-onward": { default: "1px", [onRightToLeft]: "-1px" },
+    "--slide-confirm-onward": { default: "0.0625rem", [onRightToLeft]: "-0.0625rem" },
     alignItems: "center",
     animationDelay: "250ms",
     animationDuration: "400ms",

@@ -983,6 +983,27 @@ const propEntries: readonly SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.status.failed-shakes-in-rem",
+    says: "on a page with text twice as large the handle shakes twice as far",
+    about: "prop status",
+    fixture: button({ status: "pending" }),
+    assert: ({ root, update }) => {
+      update({ status: "failed" });
+      const handle = partOf(root, "handle");
+      const [shake] = handle.getAnimations().filter((each) => each instanceof CSSAnimation);
+      shake.pause();
+      shake.currentTime = 250 + 400 / 5;
+      const reach = () => Number.parseFloat(getComputedStyle(handle).translate);
+      const before = reach();
+      expect(Math.abs(before)).toBeGreaterThan(0.5);
+      document.documentElement.style.fontSize = "200%";
+      const after = reach();
+      document.documentElement.style.removeProperty("font-size");
+      expect(after).toBeCloseTo(2 * before, 1);
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.auto-contrast.handle",
     says: "autoContrast gives a light colour dark words and a dark handle",
     about: "prop autoContrast",

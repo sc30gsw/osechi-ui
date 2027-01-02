@@ -630,3 +630,36 @@ test("an agent presses a ColorSwatch that is a button, and sees none that is not
   expect(heard).toEqual(["red"]);
   expect(probe.seen("Blue")).toBeUndefined();
 });
+
+test("an agent sets an empty ColorPicker to the white that it shows", async () => {
+  const heard: string[] = [];
+  const probe = await mount(() => (
+    <ColorPicker
+      defaultValue=""
+      saturationLabel="Colour"
+      onChange={(color) => heard.push(`change ${color}`)}
+      onChangeEnd={(color) => heard.push(`end ${color}`)}
+    />
+  ));
+  expect((await probe.act("Colour", "setValue", "#ffffff")).ok).toBe(true);
+  expect(heard).toEqual(["change #ffffff", "end #ffffff"]);
+});
+
+test("an agent presses a ColorSwatch that was disabled at first", async () => {
+  const heard: string[] = [];
+  const [disabled, setDisabled] = createSignal(true);
+  const probe = await mount(() => (
+    <ColorSwatch
+      component="button"
+      color="red"
+      aria-label="Red"
+      disabled={disabled()}
+      onClick={() => heard.push("red")}
+    />
+  ));
+  expect((await probe.act("Red", "press")).ok).toBe(false);
+  setDisabled(false);
+  flush();
+  expect((await probe.act("Red", "press")).ok).toBe(true);
+  expect(heard).toEqual(["red"]);
+});

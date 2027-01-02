@@ -15,6 +15,7 @@ import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
+import { iconBox } from "#/src/headless-look.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
@@ -103,7 +104,7 @@ function OptionContent<Value extends ComboboxOptionValue>(props: {
           </Show>
         }
       >
-        <CheckIcon class={looksLike("check")} />
+        <CheckIcon {...iconBox(undefined)} class={looksLike("check")} />
       </Show>
     </Show>
   );

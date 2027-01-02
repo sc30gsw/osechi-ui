@@ -12,13 +12,13 @@ export type RadioSize = "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {}
 export type RadioValue = string | number | boolean;
 
 /**
- * What `icon` is given. `width` and `height` fill the room of the dot: spread them on the `svg`, or size it yourself.
+ * What `icon` is given. `width` and `height` fill the room of the dot, and are `1em` under a `HeadlessOsechiProvider`, where the dot has no size: spread them on the `svg`, or size it yourself.
  *
  * @public
  */
 export type RadioIconComponentProps = {
-  readonly width: "100%";
-  readonly height: "100%";
+  readonly width: "100%" | "1em";
+  readonly height: "100%" | "1em";
 };
 
 /** @public */

@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { latest, merge } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { useMenu } from "#/src/menu-context.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import {
   PopoverTarget,
   type PopoverTargetChildProps,
@@ -23,7 +23,7 @@ export type MenuTargetProps = Omit<PopoverTargetProps, "children" | "popupType">
   children: JSX.Element | ((props: MenuTargetChildProps) => JSX.Element);
 };
 
-const defaults = defaultsOf<MenuTargetProps>("MenuTarget")({});
+const defaults = defaultsWithoutLook<MenuTargetProps>("MenuTarget")({});
 
 /** @public */
 export function MenuTarget(rawProps: MenuTargetProps): JSX.Element {

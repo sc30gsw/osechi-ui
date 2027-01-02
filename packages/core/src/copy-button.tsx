@@ -2,7 +2,7 @@ import { createClipboard } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { merge, omit, onCleanup, untrack } from "solid-js";
 import { ifLoaded } from "#/src/if-loaded.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type CopyButtonProps = {
@@ -20,7 +20,7 @@ export type CopyButtonProps = {
 
 const defaultTimeout = 1000;
 
-const defaults = defaultsOf<CopyButtonProps>("CopyButton")({ timeout: defaultTimeout });
+const defaults = defaultsWithoutLook<CopyButtonProps>("CopyButton")({ timeout: defaultTimeout });
 
 /** @public */
 export function CopyButton(rawProps: CopyButtonProps): JSX.Element {

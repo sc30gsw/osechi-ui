@@ -63,8 +63,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/parts.ts",
-          replace: "options?.motion === undefined ? undefined",
-          with: "options?.motion === undefined || props.unstyled ? undefined",
+          replace: "options?.motion === undefined || isHeadless",
+          with: "options?.motion === undefined || isHeadless || props.unstyled",
         },
       ],
       steps: [

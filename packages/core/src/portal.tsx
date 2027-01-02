@@ -2,7 +2,7 @@ import { createMutationObserverTarget } from "@osechi/primitives";
 import { Portal as Mounted, type JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import { mountFor, type PortalNodeOptions } from "#/src/portal-node.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type PortalProps = PortalNodeOptions & {
@@ -15,7 +15,7 @@ export type PortalProps = PortalNodeOptions & {
   children: JSX.Element;
 };
 
-const defaults = defaultsOf<PortalProps>("Portal")({ reuseTargetNode: true });
+const defaults = defaultsWithoutLook<PortalProps>("Portal")({ reuseTargetNode: true });
 
 /** @public */
 export function Portal(rawProps: PortalProps): JSX.Element {

@@ -4,7 +4,7 @@ import { useCombobox } from "#/src/combobox-context.ts";
 import { ComboboxTarget, type ComboboxTargetProps } from "#/src/combobox-targets.tsx";
 import { callHandler } from "#/src/call-handler.ts";
 import { useComboboxPopover } from "#/src/combobox-popover-context.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type ComboboxPopoverTargetProps = Omit<
@@ -20,7 +20,7 @@ export type ComboboxPopoverTargetProps = Omit<
   children: ComboboxTargetProps["children"];
 };
 
-const defaults = defaultsOf<ComboboxPopoverTargetProps>("ComboboxPopoverTarget")({});
+const defaults = defaultsWithoutLook<ComboboxPopoverTargetProps>("ComboboxPopoverTarget")({});
 
 /** @public */
 export function ComboboxPopoverTarget(rawProps: ComboboxPopoverTargetProps): JSX.Element {

@@ -509,7 +509,12 @@ export { deepMerge, type FilteredProps, filterProps, keys } from "#/src/object-f
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { type RenderedOption } from "#/src/options-dropdown.tsx";
 export { type OptionsFilter, type OptionsFilterInput } from "#/src/options-filter.ts";
-export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export {
+  HeadlessOsechiProvider,
+  type HeadlessOsechiProviderProps,
+  OsechiProvider,
+  type OsechiProviderProps,
+} from "#/src/osechi-provider.tsx";
 export { type PaginationController, type PaginationFormatLabel } from "#/src/pagination-props.ts";
 export {
   type PersonaPresenceConfig,

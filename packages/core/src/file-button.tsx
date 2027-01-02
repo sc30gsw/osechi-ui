@@ -1,7 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createEffect, merge, omit, onCleanup, untrack } from "solid-js";
 import { ifLoaded } from "#/src/if-loaded.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type FileButtonProps<Multiple extends boolean = false> = {
@@ -29,7 +29,7 @@ export type FileButtonProps<Multiple extends boolean = false> = {
   ref?: ComponentProps<"input">["ref"];
 };
 
-const defaults = defaultsOf<FileButtonProps<boolean>>("FileButton")({
+const defaults = defaultsWithoutLook<FileButtonProps<boolean>>("FileButton")({
   disabled: false,
   multiple: false,
 });

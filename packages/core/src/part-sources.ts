@@ -23,6 +23,7 @@ export type PartStyling = {
   readonly context: ReadContext;
   readonly carried: () => CarriedStyling | undefined;
   readonly staticClasses: () => StaticClasses;
+  readonly isHeadless: boolean;
   readonly ring: Interaction["ring"];
 };
 
@@ -149,9 +150,10 @@ export function isUnstyled(
 }
 
 export function staticPartClasses(
-  { component, carried, staticClasses }: PartStyling,
+  { component, carried, staticClasses, isHeadless }: PartStyling,
   name: string,
 ): JSX.ClassValue {
+  if (isHeadless) return undefined;
   return staticClassesOf(staticClasses(), [
     [component, name],
     ...carriersOf(carried(), name).map((as) => [as.component, as.as] as const),

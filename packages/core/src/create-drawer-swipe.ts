@@ -202,7 +202,7 @@ export function createDrawerSwipe({ props, edge, swipedAway }: DrawerSwipeInput)
   const rest = () => {
     const point = active();
     const rests = (point === undefined ? points() : [point]).map((each) =>
-      cssRestOf(each, "var(--drawer-extent)"),
+      cssRestOf(each, "var(--drawer-extent, 100%)"),
     );
     return rests.length === 1 ? rests[0] : `min(${rests.join(", ")})`;
   };

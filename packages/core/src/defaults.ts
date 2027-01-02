@@ -4,6 +4,7 @@ import { isRecord } from "#/src/box-mod.ts";
 import { isWrapped, type WrappedTheme, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { ThemeComponent } from "#/src/create-theme.ts";
 import { joinedAttributes } from "#/src/part-attributes.ts";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
@@ -171,18 +172,38 @@ export type Family = readonly {
 type DefaultsGiven = {
   readonly component: string | undefined;
   readonly family: Family;
+  readonly takesUnstyled: boolean;
   readonly values: Readonly<Record<string, unknown>>;
 };
 
-export function defaultsOf<P extends object>(component?: string | Variables, family: Family = []) {
+function defaultsFrom<P>(
+  component: string | Variables | undefined,
+  family: Family,
+  takesUnstyled: boolean,
+) {
   return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
     const given: DefaultsGiven = {
       component: typeof component === "object" ? component.component : component,
       family,
+      takesUnstyled,
       values,
     };
     return given as unknown as Defaults<P, D>;
   };
+}
+
+type Named<P> = "unstyled" extends keyof P
+  ? string | Variables
+  : "Use defaultsWithoutLook for a component that takes no unstyled.";
+
+export function defaultsOf<P extends object>(component?: Named<P>, family: Family = []) {
+  return defaultsFrom<P>(component, family, true);
+}
+
+export function defaultsWithoutLook<P extends object>(
+  component: "unstyled" extends keyof P ? never : string,
+) {
+  return defaultsFrom<P>(component, [], false);
 }
 
 export type DefaultValues<T> = T extends Defaults<unknown, infer D> ? D : never;
@@ -233,13 +254,14 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
           merged,
           filled(props, new Set(Object.keys(inherited)), () => [inherited, merged as Layer]),
         )) as WithDefaults<P, D>;
-  const { component, family, values } = defaults as unknown as DefaultsGiven;
+  const { component, family, takesUnstyled, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
     filled(props, new Set(Object.keys(values)), () => [values]),
   );
   if (component === undefined) return complete(own);
+  const isWithoutLook = takesUnstyled && isHeadlessLook();
   const theme = useTheme();
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
   const familyEntryOf = (member: Family[number]) =>
@@ -282,7 +304,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
       },
     );
   };
-  return complete(merge(own, themed));
+  return complete(isWithoutLook ? merge(own, themed, { unstyled: true }) : merge(own, themed));
 }
 
 export type FixedComponent<P> = ((props: P) => JSX.Element) & {

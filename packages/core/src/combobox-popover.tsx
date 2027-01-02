@@ -21,6 +21,7 @@ import {
 import { OptionsDropdown, type RenderedOption } from "#/src/options-dropdown.tsx";
 import { assertDistinctValues, filteredByLabel, type OptionsFilter } from "#/src/options-filter.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import { partClass, type PartStyling, partStyle } from "#/src/part-sources.ts";
 import { useStaticClasses } from "#/src/static-classes.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -135,6 +136,7 @@ export function ComboboxPopover<
     context: () => undefined,
     carried: () => undefined,
     staticClasses: useStaticClasses(),
+    isHeadless: isHeadlessLook(),
     ring: undefined,
   };
   const dropdown = createDropdownStore(props);

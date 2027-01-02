@@ -1,7 +1,7 @@
 import { createLongPress } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, merge, omit, untrack } from "solid-js";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 
@@ -54,7 +54,7 @@ export type PopoverContextMenuProps = Omit<
   longPressDelay?: number;
 };
 
-const defaults = defaultsOf<PopoverContextMenuProps>("PopoverContextMenu")({
+const defaults = defaultsWithoutLook<PopoverContextMenuProps>("PopoverContextMenu")({
   disabled: false,
   longPressDelay: 500,
 });

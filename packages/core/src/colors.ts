@@ -18,11 +18,11 @@ import {
   whiteTextClass,
 } from "#/src/color-table.ts";
 import { gradientOf } from "#/src/color-functions.ts";
-import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { shadeCountsOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
 import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
+import { createResolved, nothingResolved } from "#/src/headless-look.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
 type ShadeOf = {
@@ -152,8 +152,6 @@ const filledKeys = ["color", "autoContrast"] as const satisfies readonly ColorPr
 
 export type FilledColorKey = (typeof filledKeys)[number];
 
-const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
-
 function resolveFilled(
   option: FilledColorOption,
   props: Readonly<Record<string, unknown>>,
@@ -192,11 +190,11 @@ export function colorResolver(
   if ("filled" in option) {
     return {
       keys: filledKeys,
-      resolved: createMemo(() => resolveFilled(option, props, theme())),
+      resolved: createResolved(() => resolveFilled(option, props, theme())),
     };
   }
   return {
     keys: colorPropKeys,
-    resolved: createMemo(() => resolveColor(option, option.painted?.() ?? props, theme())),
+    resolved: createResolved(() => resolveColor(option, option.painted?.() ?? props, theme())),
   };
 }

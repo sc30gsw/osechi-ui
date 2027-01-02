@@ -254,6 +254,20 @@ export function renderBuiltUnder(
   );
 }
 
+export function renderBuiltHeadless(
+  name: string,
+  props: ConsumerProps,
+  around: Around | undefined,
+): string {
+  return renderToString(() =>
+    createComponent(builtNamed("HeadlessOsechiProvider"), {
+      get children() {
+        return created(name, props, around);
+      },
+    }),
+  );
+}
+
 export function renderBuiltTwice(
   name: string,
   props: ConsumerProps,

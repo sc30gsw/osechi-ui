@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { isHeadlessLook } from "#/src/headless-look.ts";
 import {
   createParts,
   defaultsOf,
@@ -24,13 +25,25 @@ const styles = stylex.create({
   },
 });
 
+const hiddenWithoutLook = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+  "clip-path": "inset(50%)",
+  "white-space": "nowrap",
+} as const;
+
 export type VisuallyHiddenProps = ElementProps<"span", typeof styles>;
 
 const defaults = defaultsOf<VisuallyHiddenProps>("VisuallyHidden")({});
 
 export function VisuallyHidden(rawProps: VisuallyHiddenProps) {
   const props = withDefaults(defaults, rawProps);
-  const { root } = createParts("VisuallyHidden", styles, props);
+  const isHeadless = isHeadlessLook();
+  const { root } = createParts("VisuallyHidden", styles, props, {
+    keptStyle: () => (isHeadless ? hiddenWithoutLook : {}),
+  });
   return <span {...root} />;
 }
 

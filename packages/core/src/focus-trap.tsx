@@ -1,7 +1,7 @@
 import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
 import { children, createEffect, createMemo, createRenderEffect, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { Styling } from "#/src/part-props.ts";
 import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
 
@@ -18,7 +18,7 @@ export type FocusTrapProps = {
 const isElement = (node: unknown): node is HTMLElement =>
   typeof HTMLElement !== "undefined" && node instanceof HTMLElement;
 
-const defaults = defaultsOf<FocusTrapProps>("FocusTrap")({ active: true });
+const defaults = defaultsWithoutLook<FocusTrapProps>("FocusTrap")({ active: true });
 
 /** @public */
 export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {

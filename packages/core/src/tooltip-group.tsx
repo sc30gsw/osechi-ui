@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createContext, onCleanup, untrack, useContext } from "solid-js";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import {
   groupAfterClose,
   groupAfterOpen,
@@ -37,7 +37,10 @@ export function useTooltipGroup(): TooltipGroupValue | null {
   return useContext(TooltipGroupContext);
 }
 
-const defaults = defaultsOf<TooltipGroupProps>("TooltipGroup")({ openDelay: 0, closeDelay: 0 });
+const defaults = defaultsWithoutLook<TooltipGroupProps>("TooltipGroup")({
+  openDelay: 0,
+  closeDelay: 0,
+});
 
 /** @public */
 export function TooltipGroup(rawProps: TooltipGroupProps): JSX.Element {

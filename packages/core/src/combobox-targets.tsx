@@ -6,7 +6,7 @@ import {
   type ComboboxTargetOptions,
   createComboboxTargetProps,
 } from "#/src/create-combobox-target-props.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsWithoutLook, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 
@@ -77,7 +77,7 @@ function targetGiven(
   }) as ComboboxTargetChildProps;
 }
 
-const targetDefaults = defaultsOf<ComboboxTargetProps>("ComboboxTarget")(answersKeys);
+const targetDefaults = defaultsWithoutLook<ComboboxTargetProps>("ComboboxTarget")(answersKeys);
 
 /** @public */
 export function ComboboxTarget(rawProps: ComboboxTargetProps): JSX.Element {
@@ -100,7 +100,7 @@ ComboboxTarget.extend = extend<ComboboxTargetProps>;
 ComboboxTarget.withProps = withProps(ComboboxTarget);
 
 const eventsTargetDefaults =
-  defaultsOf<ComboboxEventsTargetProps>("ComboboxEventsTarget")(answersKeys);
+  defaultsWithoutLook<ComboboxEventsTargetProps>("ComboboxEventsTarget")(answersKeys);
 
 /** @public */
 export function ComboboxEventsTarget(rawProps: ComboboxEventsTargetProps): JSX.Element {
@@ -121,9 +121,9 @@ export function ComboboxEventsTarget(rawProps: ComboboxEventsTargetProps): JSX.E
 ComboboxEventsTarget.extend = extend<ComboboxEventsTargetProps>;
 ComboboxEventsTarget.withProps = withProps(ComboboxEventsTarget);
 
-const dropdownTargetDefaults = defaultsOf<ComboboxDropdownTargetProps>("ComboboxDropdownTarget")(
-  {},
-);
+const dropdownTargetDefaults = defaultsWithoutLook<ComboboxDropdownTargetProps>(
+  "ComboboxDropdownTarget",
+)({});
 
 /** @public */
 export function ComboboxDropdownTarget(rawProps: ComboboxDropdownTargetProps): JSX.Element {

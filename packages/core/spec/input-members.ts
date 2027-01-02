@@ -353,6 +353,7 @@ export function fieldPartProps(
     | "PasswordInput"
     | "PhoneInput"
     | "Select"
+    | "TagsInput"
     | "TextInput"
     | "Textarea"
     | "TimeInput"

@@ -7,6 +7,7 @@ import {
   table_getBottomRows,
   table_getTopRows,
 } from "#/src/internal-table-core.ts";
+import { countShown } from "#/src/internal-expansion.ts";
 import { utilityOf, widthOf, widthOfAll } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumnPinning,
@@ -186,12 +187,18 @@ export function rowSectionsOf<Data extends RowData>(store: DataGridStore<Data>):
     : { top: [], center: store.table.getRowModel().rows, bottom: [] };
 }
 
+function keepsTreesOnOnePage<Data extends RowData>(store: DataGridStore<Data>): boolean {
+  return store.withTreeData && store.table.options.paginateExpandedRows === false;
+}
+
 export function rowsOnEarlierPages<Data extends RowData>(store: DataGridStore<Data>): number {
   if (!store.withPagination || !Number.isFinite(store.pagination.pageSize)) return 0;
   const before = store.pagination.pageIndex * store.pagination.pageSize;
-  if (!store.withRowPinning || store.table.options.manualPagination) return before;
+  const isNested = keepsTreesOnOnePage(store);
+  if (store.table.options.manualPagination || !(store.withRowPinning || isNested)) return before;
   const earlier = store.table.getPrePaginatedRowModel().rows.slice(0, before);
-  return earlier.filter((row) => !row.getIsPinned()).length;
+  const isCounted = (row: DataGridRow<Data>) => !store.withRowPinning || !row.getIsPinned();
+  return isNested ? countShown(earlier, isCounted) : earlier.filter(isCounted).length;
 }
 
 function rowsAroundThePage<Data extends RowData>(
@@ -225,7 +232,8 @@ export function followRowsAsShown<Data extends RowData>(
     const rows = unpinned();
     const page = table.getRowModel().rows;
     const pinned = pinsRows() ? table.atoms.rowPinning.get() : undefined;
-    const now = [rows, page, pinned, table.options.keepPinnedRows];
+    const expanded = table.atoms.expanded.get();
+    const now = [rows, page, pinned, expanded, table.options.keepPinnedRows];
     if (now.every((each, index) => each === from[index])) return shown;
     from = now;
     shown = pinned === undefined ? rows : rowsAroundThePage(table, rows, page);

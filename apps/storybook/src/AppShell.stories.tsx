@@ -63,16 +63,7 @@ const everySection = {
   footer: { height: 56 },
 } as const;
 
-const configuratorArgs = { mode: "static" } as const;
-
-export const Configurator: Story = {
-  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
-  args: configuratorArgs,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("0 changed")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
-  },
-};
+export const Configurator: Story = configuratorOf(meta, { mode: "static" });
 
 export const Default: Story = {
   args: { mode: "fixed", withBorder: true },

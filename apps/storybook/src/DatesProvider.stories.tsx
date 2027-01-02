@@ -26,10 +26,7 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = {
-  ...configuratorOf(meta),
-  args: { settings: { locale: "ja" }, children: "Inside the provider" },
-};
+export const Configurator: Story = configuratorOf(meta, { children: "Inside the provider" });
 
 export const Locale: Story = {
   args: { settings: { locale: "ja" } },

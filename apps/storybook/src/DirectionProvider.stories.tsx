@@ -44,7 +44,7 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = { ...configuratorOf(meta), args: { children: inside } };
+export const Configurator: Story = configuratorOf(meta, { children: inside });
 
 export const StartsFromItsInitialDirection: Story = {
   args: { initialDirection: "rtl", detectDirection: false },

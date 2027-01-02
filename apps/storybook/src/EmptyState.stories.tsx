@@ -42,12 +42,7 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-const configuratorArgs = { icon: "☕" };
-
-export const Configurator: Story = {
-  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
-  args: configuratorArgs,
-};
+export const Configurator: Story = configuratorOf(meta, { icon: "☕" });
 
 export const Default: Story = {
   play: async ({ canvas }) => {

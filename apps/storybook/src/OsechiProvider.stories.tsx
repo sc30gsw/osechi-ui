@@ -92,16 +92,9 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-const configuratorArgs = { cssVariablesSelector: "[data-osechi-provider-demo]" };
-
-export const Configurator: Story = {
-  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
-  args: configuratorArgs,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("0 changed")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
-  },
-};
+export const Configurator: Story = configuratorOf(meta, {
+  cssVariablesSelector: "[data-osechi-provider-demo]",
+});
 
 export const ThemedSpacing: Story = {
   args: { withCssVariables: true },

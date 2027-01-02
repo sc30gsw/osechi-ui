@@ -9,6 +9,7 @@ export const skeletonFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { animate: true, circle: true, radius: "md", visible: true, width: 10 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

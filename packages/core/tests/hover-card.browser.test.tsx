@@ -975,3 +975,32 @@ test("a card that is on its way out takes no press, which goes to the page under
   await framesDrawn();
   expect(page.isOpen()).toBe(false);
 });
+
+test("a card in a Popover.Group closes as a Popover of the group opens", async () => {
+  const said: string[] = [];
+  using page = shown(() => (
+    <Popover.Group>
+      <HoverCard {...atOnce} initiallyOpened onClose={() => void said.push("close")}>
+        <HoverCard.Target>
+          <button type="button">Hana Sato</button>
+        </HoverCard.Target>
+        <HoverCard.Dropdown data-testid="card">Designer</HoverCard.Dropdown>
+      </HoverCard>
+      <Popover {...atOnce}>
+        <Popover.Target>
+          <button data-testid="opener" type="button">
+            Filters
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="filters">Price</Popover.Dropdown>
+      </Popover>
+    </Popover.Group>
+  ));
+  await atRest();
+  expect(stateOf(page.find, "card").isOpen()).toBe(true);
+  page.get("opener").click();
+  await atRest();
+  expect(stateOf(page.find, "filters").isOpen()).toBe(true);
+  expect(stateOf(page.find, "card").isOpen()).toBe(false);
+  expect(said).toEqual(["close"]);
+});

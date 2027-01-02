@@ -124,6 +124,7 @@ const whatPopoverAsked: Readonly<Record<PopoverAsk, TooltipAsk>> = {
   back: "escape",
   "agent-open": "agent-open",
   "agent-close": "agent-close",
+  "group-close": "agent-close",
 };
 
 const eventsOf = (card: LoadedHoverCardProps) => tooltipEvents({ ...card.events, click: false });

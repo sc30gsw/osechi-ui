@@ -217,12 +217,16 @@ type WithoutParts = {
 }[keyof LibraryExports];
 
 const followedInTheirOwnTest = ["HoverCardGroup", "TooltipGroup"] as const;
-
-const isFollowedInItsOwnTest = (name: string) =>
-  followedInTheirOwnTest.some((each) => each === name);
+const takesOnlyChildren = "PopoverGroup";
+const notFollowedHere: readonly string[] = [...followedInTheirOwnTest, takesOnlyChildren];
 
 const followed: {
-  readonly [Name in Exclude<WithoutParts, (typeof followedInTheirOwnTest)[number]>]: Followed;
+  readonly [
+    Name in Exclude<
+      WithoutParts,
+      (typeof followedInTheirOwnTest)[number] | typeof takesOnlyChildren
+    >
+  ]: Followed;
 } = {
   Combobox: {
     prop: "withOverlay",
@@ -340,7 +344,9 @@ const followed: {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name) && !isFollowedInItsOwnTest(name)))(
+test.for(
+  themed.filter((name) => !Object.hasOwn(followed, name) && !notFollowedHere.includes(name)),
+)(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

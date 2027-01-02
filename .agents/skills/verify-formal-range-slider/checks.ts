@@ -37,7 +37,7 @@ export default skillChecks({
           with: "return placed(end, next + 1, other);",
         },
       ],
-      steps: [modelRun("Invariant theValuesStayInReach is violated")],
+      steps: [modelRun("throws: aThumbGoesAsNearAsItMay")],
     },
     {
       name: "a drag from a value both thumbs share takes the lower one, whichever way it goes",

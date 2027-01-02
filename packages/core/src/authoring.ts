@@ -22,7 +22,7 @@ export { answerEscape, isEscapeAnswered } from "#/src/modal-escape.ts";
 export { createBorderBox, createPressOutside } from "#/src/live-layout.ts";
 export { isNamedSize } from "#/src/named-size.ts";
 export { besideTheTheme, givenUnder } from "#/src/part-attributes.ts";
-export { compiledClass } from "#/src/part-sources.ts";
+export { compiledClass, isUnstyled } from "#/src/part-sources.ts";
 export {
   carrierOf,
   type CompiledPart,

@@ -64,6 +64,7 @@ export const swipeActionsFixtures = {
     elementProps: { leftSection: true, children: true },
     props: { leftSection: "×", children: "Delete" },
     within: "SwipeActionsActions",
+    wraps: "UnstyledButton",
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

@@ -1,11 +1,12 @@
 import type { JSX } from "@solidjs/web";
-import type { OsechiColor } from "@osechi/core";
+import { type OsechiColor, UnstyledButton } from "@osechi/core";
 import {
   callHandler,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
+  isUnstyled,
   rendersSomething,
   stableClass,
   withDefaults,
@@ -38,15 +39,9 @@ const styles = stylex.create({
     "--swipe-action-color": "var(--osechic-shade-filled)",
     "--swipe-action-strength": { default: "1", ":disabled": statuses.disabledOpacity },
     "--swipe-action-text": "var(--osechic-shade-contrast)",
-    WebkitTapHighlightColor: "transparent",
     alignItems: "center",
-    appearance: "none",
     backgroundColor: "var(--swipe-action-color)",
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
     color: "var(--swipe-action-text)",
-    cursor: tokens["--osechi-cursor-type"],
     display: "flex",
     flexShrink: 0,
     fontFamily: tokens["--osechi-font-family"],
@@ -58,12 +53,10 @@ const styles = stylex.create({
     minWidth: "4.5rem",
     outlineColor: "var(--swipe-action-text)",
     outlineOffset: focusRing.inside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
     paddingBlock: 0,
     paddingInline: tokens["--osechi-spacing-md"],
     position: "relative",
-    touchAction: "manipulation",
+    textAlign: "center",
     userSelect: "none",
     zIndex: { default: 0, [main]: 1 },
     "::before": {
@@ -126,6 +119,7 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
   const { side } = useSwipeSide("SwipeActions.Action");
   const left = children(() => props.leftSection);
   const label = children(() => props.children);
+  const carried = list.carried({ root: "action" });
   const { root, part } = createParts("SwipeActionsAction", styles, props, {
     keep: ["children", "leftSection", "color", "type"],
     color: {
@@ -133,12 +127,13 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
       orPrimary: true,
     },
     mod: () => ({ side: side() }),
-    carried: list.carried({ root: "action" }),
+    carried,
+    wraps: [],
   });
   return (
-    <button
+    <UnstyledButton
       {...root}
-      type="button"
+      unstyled={isUnstyled(props, carried)}
       onClick={(event) => {
         callHandler(props.onClick, event);
         if (!event.defaultPrevented) list.close();
@@ -154,7 +149,7 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
           <span {...part("label")}>{label()}</span>
         </Show>
       </span>
-    </button>
+    </UnstyledButton>
   );
 }
 

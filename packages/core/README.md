@@ -100,6 +100,7 @@ The package exports each component below with its props type, such as `Accordion
 - `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
+- `Scroller`, with `ScrollerProps`
 - `SegmentedControl`, with `SegmentedControlProps`
 - `Select`, with `SelectProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`

@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
-import { isShown, key, optionAt, optionsOf, shows, soon } from "#/spec/combobox-reference.ts";
+import { isShown, key, optionAt, optionsOf, shows } from "#/spec/combobox-reference.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, soon, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { inTheNextTask } from "#/spec/inline-control-readings.ts";
 import type { IdOf } from "#/spec/system-props.ts";

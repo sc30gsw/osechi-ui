@@ -4,12 +4,10 @@ import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import type * as Dates from "../../dates/src/index.ts";
-import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Autocomplete, Cascader, FileInput, MultiSelect, Select } =
-  (await import("#/dist/index.js")) as typeof Library;
-
-const { DatePickerInput, TimePicker } = (await import("../../dates/dist/index.js")) as typeof Dates;
+const { Autocomplete, Cascader, DatePickerInput, FileInput, MultiSelect, Select, TimePicker } =
+  await builtLibraries<typeof Library & typeof Dates>();
 
 beforeAll(linkLibraryStylesheets);
 

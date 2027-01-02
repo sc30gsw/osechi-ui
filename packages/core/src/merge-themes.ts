@@ -109,26 +109,20 @@ function headingSizesOf(outer: OsechiTheme, inner: OsechiTheme): Partial<OsechiT
 export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): OsechiTheme {
   if (!isRecord(given)) return outer;
   const inner = settled(given);
-  const merged: OsechiTheme = { ...outer };
-  const entries = Object.entries(inner).filter(([key, each]) =>
-    (isUsable.get(key) ?? isGiven)(each),
-  );
-  for (const [key, value] of entries) {
-    const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
-    const kept = isRecord(value)
-      ? Object.fromEntries(
-          Object.entries(value).filter(([name, each]) =>
-            (isUsableIn.get(key) ?? isGiven)(each, name),
-          ),
-        )
-      : value;
-    Reflect.defineProperty(merged, key, {
-      value: isRecord(before) && isRecord(kept) ? { ...before, ...kept } : kept,
-      enumerable: true,
-      writable: true,
-      configurable: true,
+  const entries = Object.entries(inner)
+    .filter(([key, each]) => (isUsable.get(key) ?? isGiven)(each))
+    .map(([key, value]) => {
+      const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
+      const kept = isRecord(value)
+        ? Object.fromEntries(
+            Object.entries(value).filter(([name, each]) =>
+              (isUsableIn.get(key) ?? isGiven)(each, name),
+            ),
+          )
+        : value;
+      return [key, isRecord(before) && isRecord(kept) ? { ...before, ...kept } : kept] as const;
     });
-  }
+  const merged: OsechiTheme = { ...outer, ...Object.fromEntries(entries) };
   if (isRecord(inner.surfaces)) merged.surfaces = mergedSurfaces(outer.surfaces, inner.surfaces);
   const { sizes: _, ...headings } = merged.headings ?? {};
   const ofTheHeadings = { ...headings, ...headingSizesOf(outer, inner).headings };

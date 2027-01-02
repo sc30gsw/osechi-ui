@@ -24,7 +24,7 @@ test("a part keeps its handler of an event when a handler of another event joins
 
 type Ref = (element: Element) => void;
 
-const notInThePage = () => {
+const partOf = (element: Element) => {
   const heard: string[] = [];
   const { bound, dispose } = createRoot((end) => ({
     bound: bindSlot(
@@ -46,10 +46,11 @@ const notInThePage = () => {
     ),
     dispose: end,
   }));
-  const element = document.createElement("div");
   for (const ref of bound["ref"] as Ref[]) ref(element);
   return { heard, element, dispose };
 };
+
+const notInThePage = () => partOf(document.createElement("div"));
 
 test("a part that binds in the page gives its element to the component at once and to the SDK once it is in the page, and writes back the attributes it leaves", async () => {
   const { heard, element, dispose } = notInThePage();
@@ -63,6 +64,20 @@ test("a part that binds in the page gives its element to the component at once a
   expect(element.outerHTML).toBe('<div title="sdk"></div>');
   dispose();
   element.remove();
+});
+
+test("the SDK gets an element that is in the page already at once, and one that comes within a flush at its end", () => {
+  const first = partOf(document.body.appendChild(document.createElement("div")));
+  expect(first.heard).toEqual(["component", "sdk"]);
+  const second = notInThePage();
+  document.body.append(second.element);
+  expect(second.heard).toEqual(["component"]);
+  flush();
+  expect(second.heard).toEqual(["component", "sdk"]);
+  for (const { dispose, element } of [first, second]) {
+    dispose();
+    element.remove();
+  }
 });
 
 test("a part that is gone before its element reaches the page is not given to the SDK", async () => {

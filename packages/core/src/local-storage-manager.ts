@@ -85,9 +85,7 @@ export function localStorageColorSchemeManager({
       }
       unsubscribe();
       own = { key, deliver: (stored) => onUpdate(stored ?? defaultValue) };
-      if (!isServer && listeners.size === 0) {
-        globalThis.addEventListener("storage", followOtherPages);
-      }
+      if (!isServer) globalThis.addEventListener("storage", followOtherPages);
       listeners.add(own);
     },
     unsubscribe,

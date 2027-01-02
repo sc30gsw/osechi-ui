@@ -274,6 +274,14 @@ test("bindSlot tells the behaviour the component's id when the consumer's is und
   expect(told).toEqual(["own"]);
 });
 
+test("bindSlot leaves a part where the behaviour placed it when the consumer writes a shorthand over it", () => {
+  const given = bindSlot({ style: { inset: "4px", color: "red" } }, {}, () => ({
+    style: { top: "1px", left: "2px", color: "blue" },
+  }));
+  const written = Object.keys({ ...(given.style as Record<string, string>) });
+  expect(written.slice(-2)).toEqual(["top", "left"]);
+});
+
 test("partId names a part after the base id and the value, and gives none without a base id", () => {
   expect(partId("list", "tab", "one")).toBe("list-tab-one");
   expect(partId(undefined, "tab", "one")).toBeUndefined();

@@ -1,26 +1,13 @@
 import { action, createSignal, flush, onSettled, Show } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { page as screen, userEvent } from "vite-plus/test/browser";
 import type { MenuProps } from "#/src/index.ts";
 import { atRest } from "#/tests/moments.ts";
-import { library, logged, shown } from "#/tests/popover-pages.tsx";
-import {
-  openSolidDiagnosticsGate,
-  type SolidDiagnosticsGate,
-} from "../../../tests/support/solid-diagnostics.ts";
+import { library, logged, refusesDiagnosticsInEveryTest, shown } from "#/tests/popover-pages.tsx";
 
 const { Menu } = library;
 
-let gate: SolidDiagnosticsGate;
-
-beforeEach(() => {
-  gate = openSolidDiagnosticsGate({ exclusive: true });
-});
-
-afterEach(() => {
-  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
-  expect(gate.finishDescribed()).toEqual([]);
-});
+refusesDiagnosticsInEveryTest();
 
 const still = { duration: 0 } as const;
 
@@ -432,4 +419,43 @@ test("a panel that focuses its field as it appears closes a menu that takes focu
   await expect.poll(isOpen).toBe(true);
   setPanel(true);
   await expect.poll(isOpen).toBe(false);
+});
+
+test.each([true, false])(
+  "a press on an item of a menu that the pointer opened, with returnFocus %s, gives the focus to the target only with it, and scrolls nothing",
+  async (returnFocus) => {
+    const { page } = fruits({ trigger: "hover", returnFocus, trapFocus: false });
+    using _ = page;
+    const button = page.get("target");
+    button.style.marginBottom = "3000px";
+    await userEvent.hover(target());
+    await atRest();
+    (item("Apple").element() as HTMLElement).focus({ preventScroll: true });
+    scrollTo({ top: 500, behavior: "instant" });
+    const before = scrollY;
+    expect(before).toBeGreaterThan(0);
+    (item("Apple").element() as HTMLElement).click();
+    await atRest();
+    expect(document.activeElement === button).toBe(returnFocus);
+    expect(scrollY).toBe(before);
+  },
+);
+
+test("the app hears the pointer come to and leave the target of a Menu", async () => {
+  const heard: string[] = [];
+  using _ = shown(() => (
+    <Menu>
+      <Menu.Target
+        onMouseEnter={() => heard.push("enter")}
+        onMouseLeave={() => heard.push("leave")}
+      >
+        <button type="button">File</button>
+      </Menu.Target>
+      <Menu.Dropdown />
+    </Menu>
+  ));
+  const target = document.querySelector("button");
+  target?.dispatchEvent(new MouseEvent("mouseenter"));
+  target?.dispatchEvent(new MouseEvent("mouseleave"));
+  expect(heard).toEqual(["enter", "leave"]);
 });

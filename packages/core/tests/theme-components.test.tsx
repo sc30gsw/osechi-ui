@@ -2,8 +2,13 @@ import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
-import { builtNamed, library } from "#/tests/built-library.ts";
-import { labelledInputComponents, neededToRender } from "#/tests/fixtures.ts";
+import { builtComponents, builtNamed, carriedComponents, library } from "#/tests/built-library.ts";
+import { renderUnderTheme } from "#/tests/fixture-markup.ts";
+import {
+  labelledInputComponents,
+  neededToRender,
+  polymorphicComponents,
+} from "#/tests/fixtures.ts";
 import {
   classesOf,
   declarationsIn,
@@ -727,4 +732,32 @@ test("the theme's styles for CloseButton reach the one that removes a Pill", () 
       ["font-size", "9px"],
     ]),
   );
+});
+
+test("among components that are always the same element, a theme's activeClassName is on buttons alone and changes nothing where it is on none", () => {
+  const fixed = builtComponents.filter(
+    (name) =>
+      !polymorphicComponents.includes(name) &&
+      !polymorphicComponents.includes(carriedComponents[name]?.carrier ?? name),
+  );
+  const changed = fixed.filter((name) => {
+    const html = renderUnderTheme(name, { activeClassName: "own-active" }, {});
+    const pressable = elementsOf(html).filter((element) =>
+      classesOf(element).includes("own-active"),
+    );
+    return pressable.length === 0
+      ? html !== renderUnderTheme(name, {}, {})
+      : pressable.some(({ tag }) => tag !== "button");
+  });
+  expect(changed).toEqual([]);
+});
+
+test("a theme's activeClassName is on a Badge drawn by a component of the app, and not on one drawn as a section", () => {
+  const Own = (props: object) => createComponent(library.Box, Object(props));
+  const carries = (component: unknown) =>
+    under([{ activeClassName: "own-active" }], () =>
+      createComponent(library.Badge, Object({ component, children: "New" })),
+    ).includes("own-active");
+  expect(carries(Own)).toBe(true);
+  expect(carries("section")).toBe(false);
 });

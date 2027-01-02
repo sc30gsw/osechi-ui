@@ -117,7 +117,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
     }),
     functionEntry({
       id: "ThemeFunctions.mergeThemes.unusable",
-      says: "mergeThemes leaves out a scale, a font, a weight, a white, a threshold, a focus ring, a switch, a class, a component's entry and a gradient's stop that the library refuses",
+      says: "mergeThemes leaves out a scale, a font, a weight, a white, a radius, a threshold, a focus ring, a switch, a class, a component's entry and a gradient's stop that the library refuses",
       about: "export mergeThemes",
       assert: (rendered) => {
         const { mergeThemes } = libraryOf(rendered);
@@ -128,6 +128,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           fontFamily: "Arial",
           fontWeights: { medium: "500" },
           white: "#fafafa",
+          defaultRadius: "md",
           luminanceThreshold: 0.5,
           focusRing: "always",
           fontSmoothing: true,
@@ -139,6 +140,7 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
           fontFamily: "a;b",
           fontWeights: { medium: "5;x" },
           white: "a;b",
+          defaultRadius: "a;b",
           luminanceThreshold: Number.NaN,
           focusRing: "bogus",
           fontSmoothing: "bogus",
@@ -156,6 +158,31 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
         expect(mergeThemes(first, second, third)).toEqual({
           ...first,
           headings: { fontFamily: "Arial" },
+        });
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.shade",
+      says: "mergeThemes lets a later primaryShade of one number take the place of one for each scheme, and the other way round",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const [one, each] = [{ primaryShade: 7 }, { primaryShade: { light: 3, dark: 4 } }];
+        expect(mergeThemes(each, one)).toEqual(one);
+        expect(mergeThemes(one, each)).toEqual(each);
+      },
+    }),
+    functionEntry({
+      id: "ThemeFunctions.mergeThemes.surfaces",
+      says: "mergeThemes keeps each surface of a colour scheme that a later theme does not give",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const first = {
+          surfaces: { light: { page: "#eee", panel: "#fff" }, dark: { page: "#111" } },
+        };
+        expect(mergeThemes(first, { surfaces: { light: { panel: "#fafafa" } } })).toEqual({
+          surfaces: { light: { page: "#eee", panel: "#fafafa" }, dark: { page: "#111" } },
         });
       },
     }),

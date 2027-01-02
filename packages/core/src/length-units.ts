@@ -7,7 +7,7 @@ const scaledLength = /^calc\((\S+rem) \* var\(--osechi-scale\)\)$/;
 
 function pixelsOf(written: string): number {
   const [, amount, unit = "px"] = length.exec(written) ?? [];
-  return amount === undefined || unit.toLowerCase() !== "px" ? Number.NaN : Number(amount);
+  return unit.toLowerCase() === "px" ? Number(amount) : Number.NaN;
 }
 
 function converted(value: number | string, unitOf: (pixels: number) => string): string {
@@ -56,6 +56,5 @@ export function px(value: number | string): number {
   if (typeof value === "number") return value;
   const written = value.trim();
   const [, amount, unit = "px"] = length.exec(scaledLength.exec(written)?.[1] ?? written) ?? [];
-  if (amount === undefined) return Number.NaN;
   return Number(amount) * (unit.toLowerCase() === "px" ? 1 : pixelsPerRem);
 }

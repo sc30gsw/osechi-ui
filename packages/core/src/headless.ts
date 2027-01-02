@@ -9,7 +9,7 @@ import {
   type TypesOf,
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
-import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
+import { isServer, type JSX } from "@solidjs/web";
 import {
   createRoot,
   getOwner,
@@ -234,7 +234,6 @@ export function bindSlot(
   const inOrder: AnyProps[] = [styled, component, behaviour];
   const dispatchers = new Map<string, (event: Handled) => void>();
   const dispatcherOf = (name: string) => {
-    const delegated = DelegatedEvents.has(name.slice(2).toLowerCase());
     const dispatch =
       dispatchers.get(name) ??
       ((event: Handled) => {
@@ -243,7 +242,7 @@ export function bindSlot(
           if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;
           if (props === behaviour && !hears(event)) continue;
           const before = event.defaultPrevented;
-          const call = () => callHandler(props[name], event, delegated);
+          const call = () => callHandler(props[name], event);
           if (props === behaviour) around(call);
           else call();
           stopped = stopsDispatch(before, event.defaultPrevented);

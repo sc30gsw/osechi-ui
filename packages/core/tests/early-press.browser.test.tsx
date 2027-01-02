@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { components } from "#/tests/fixtures.ts";
+import { settled } from "#/tests/pin-input-pages.tsx";
 import { serverPage } from "#/tests/server-page.ts";
 
 const cases = components.flatMap(([component, { elementProps, takesAPressBeforeItHydrates }]) =>
@@ -26,3 +27,12 @@ test.for(cases)(
     expect([input?.isConnected, input?.checked], "after").toEqual([true, isOn]);
   },
 );
+
+test("a read-only Checkbox that its app holds shows what the app holds after an early press", async () => {
+  const { host, hydrate } = await serverPage("Checkbox", { checked: true, readOnly: true });
+  const input = host.querySelector("input") as HTMLInputElement;
+  input.click();
+  hydrate();
+  await settled();
+  expect(input.checked).toBe(true);
+});

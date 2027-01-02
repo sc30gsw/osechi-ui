@@ -86,7 +86,26 @@ test("over maxValues the options left are disabled, and a press on one tells the
   expect([pills(), onMaxValues.mock.calls.length]).toEqual([["Apple"], 1]);
   await userEvent.click(page.option("Apple"));
   await userEvent.click(page.option("Banana"));
-  expect(pills()).toEqual(["Banana"]);
+  expect([pills(), onMaxValues.mock.calls.length]).toEqual([["Banana"], 1]);
+});
+
+test("renderOption is told which options are disabled over maxValues, with their labels", async () => {
+  const page = optionFieldPage(() => (
+    <MultiSelect
+      defaultValue={["Apple"]}
+      data={fruit}
+      maxValues={1}
+      renderOption={({ option }) => `${option.label} ${option.disabled ? "off" : "on"}`}
+    />
+  ));
+  await userEvent.click(box());
+  await atRest();
+  expect([...document.querySelectorAll("[role=option]")].map((each) => each.textContent)).toEqual([
+    "Apple on",
+    "Banana off",
+    "Cherry off",
+  ]);
+  expect(page.isOpen()).toBe(true);
 });
 
 test("typing keeps the options whose label has the text, and a choice or leaving empties it", async () => {

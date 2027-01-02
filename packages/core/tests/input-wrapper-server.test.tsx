@@ -162,3 +162,18 @@ test("a function of the theme or of the app reads the size that Input.Wrapper gi
   expect(sizesSeen()).toEqual(["xl", "xl", "xl", "xl"]);
   expect(sizesSeen("sm")).toEqual(["sm", "sm", "sm", "sm"]);
 });
+
+test("an Input.Error with size null sets no size of its own", () => {
+  const styleOf = (size: string | null) =>
+    attribute(
+      renderToString(() =>
+        createComponent(Input.Error, { size, children: "Bad" } as Parameters<
+          typeof Input.Error
+        >[0]),
+      ),
+      "p",
+      "style",
+    );
+  expect(styleOf("xl")).toContain("input-error-size:");
+  expect(styleOf(null)).toBeUndefined();
+});

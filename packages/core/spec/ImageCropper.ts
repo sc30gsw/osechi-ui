@@ -1,5 +1,12 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, exportedFunction, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  computed,
+  drawnUntil,
+  exportedFunction,
+  loadedOrFailed,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -93,8 +100,13 @@ const thumbOf = ({ at }: Pick<Rendered, "at">) => {
   return thumb;
 };
 
-const measured = async ({ at }: Pick<Rendered, "at">) =>
-  vi.waitFor(() => expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0));
+const measured = async ({ at }: Pick<Rendered, "at">) => {
+  await loadedOrFailed(at(image));
+  await drawnUntil(
+    () => at(overlay).getBoundingClientRect().width > 0,
+    "the window of the cropper has no width",
+  );
+};
 
 const windowSize = ({ at }: Rendered) => {
   const { width, height } = at(overlay).getBoundingClientRect();
@@ -422,6 +434,7 @@ const entries: readonly CropperEntry[] = [
       const onCropChange = vi.fn();
       rendered.update({ onCropChange });
       rendered.update({ src: photo });
+      await loadedOrFailed(rendered.at(image));
       await vi.waitFor(() =>
         expect(onCropChange.mock.calls, "measured").toEqual([
           [

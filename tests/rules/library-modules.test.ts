@@ -620,6 +620,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/popover-scroll-area-gutter.ts",
+    reason:
+      "it reads the padding around the area as the area comes to the page and each time the element that has it changes its size, so that the scrollbar lies over it",
+  },
+  {
     file: "packages/core/src/press-origin.ts",
     reason:
       "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",

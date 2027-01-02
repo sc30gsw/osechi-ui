@@ -45,6 +45,16 @@ export const popoverFixtures = {
       },
     },
   },
+  PopoverScrollArea: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content", type: "always" },
+    wraps: "ScrollAreaAutosize",
+    standalone: true,
+  },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 
 type Own = typeof popoverFixtures;

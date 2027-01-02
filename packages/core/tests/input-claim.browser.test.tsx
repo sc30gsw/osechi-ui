@@ -165,3 +165,17 @@ test("a TextInput in a section of a PillsInput keeps its own label, and the fiel
     "outer",
   );
 });
+
+test("the classes that a TextInput gives its input are not on an Input in its section", () => {
+  const { Input, TextInput } = library;
+  using field = mounted(() => (
+    <TextInput
+      aria-label="Price"
+      classes={{ input: "own-input" }}
+      rightSection={<Input aria-label="Currency" />}
+    />
+  ));
+  const named = (name: string) => field.host.querySelector(`[aria-label="${name}"]`);
+  expect(named("Price")?.classList.contains("own-input")).toBe(true);
+  expect(named("Currency")?.classList.contains("own-input")).toBe(false);
+});

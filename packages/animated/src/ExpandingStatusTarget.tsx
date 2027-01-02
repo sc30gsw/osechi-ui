@@ -4,7 +4,6 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  isUnstyled,
   modAttributes,
   stableClass,
   textId,
@@ -31,11 +30,10 @@ const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
   root: {
-    WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     alignItems: "center",
     borderRadius: "inherit",
-    cursor: { default: tokens["--osechi-cursor-type"], ":disabled": "not-allowed" },
+    cursor: { default: null, ":disabled": "not-allowed" },
     display: "flex",
     fontSize: "inherit",
     fontWeight: tokens["--osechi-font-weight-medium"],
@@ -93,7 +91,6 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
   const props = withDefaults(defaults, rawProps);
   const status = useExpandingStatus("ExpandingStatus.Target");
   const id = status.target.add(() => textId(props.id));
-  const carried = status.carried({ root: "target", summary: "summary" });
   const { root, part } = status.behaviour.bind(
     createParts("ExpandingStatusTarget", styles, props, {
       keep: ["children"],
@@ -106,7 +103,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
       attributesOf: {
         summary: () => modAttributes([status.size(), { summary: status.measures.summary() }]),
       },
-      carried,
+      carried: status.carried({ root: "target", summary: "summary" }),
       wraps: [],
     }),
     {
@@ -119,7 +116,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
     },
   );
   return (
-    <UnstyledButton {...root} unstyled={isUnstyled(props, carried)}>
+    <UnstyledButton {...root}>
       <span {...part("summary")} ref={status.measures.setSummary}>
         {props.children}
       </span>

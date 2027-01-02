@@ -49,7 +49,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<
     ElementValued<PropsOf<Component>>,
-    true | "flag" | "late" | "state" | "sole" | "removable" | "membersOnly"
+    true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
   partsShowingEachProp?: number;
@@ -76,6 +76,7 @@ type Fixture<Component> = {
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
+  elementPropsMissingFromServerMarkup?: readonly ElementValued<PropsOf<Component>>[];
   drawnBy?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?:
       | ComponentName

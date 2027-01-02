@@ -550,19 +550,30 @@ test(
 );
 
 test.each(servedComponents)(
-  "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, but one it renders only once its user acts, so an element a consumer passes is created once for each",
-  (name, { elementProps, hiddenBy, props, partsShowingEachProp = 1 }) => {
+  "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, so an element a consumer passes is created once for each",
+  (
+    name,
+    {
+      elementProps,
+      elementPropsMissingFromServerMarkup: late = [],
+      hiddenBy,
+      props,
+      partsShowingEachProp = 1,
+    },
+  ) => {
     const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const [prop, kind] of Object.entries(elementProps)) {
-      if (kind === "late") continue;
+    for (const prop of rendered) {
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
-      expect(readsInOneRender(name, prop, shown), prop).toBe(partsShowingEachProp);
+      expect(readsInOneRender(name, prop, shown), prop).toBe(
+        missing.includes(prop) ? 0 : partsShowingEachProp,
+      );
     }
   },
 );
@@ -570,7 +581,7 @@ test.each(servedComponents)(
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 function expectNothingFrom(
-  kind: true | "flag" | "late" | "state" | "removable" | "membersOnly",
+  kind: true | "flag" | "state" | "removable" | "membersOnly",
   prop: string,
   renderedWith: (value: unknown) => string,
 ): void {
@@ -588,24 +599,39 @@ function expectNothingFrom(
   }
 }
 
-function expectOneElementAlone(name: string, prop: string, refusesAs: string | undefined): void {
+function expectOneElementOnly(
+  prop: string,
+  refusal: string,
+  renderedWith: (value: unknown) => string,
+): void {
   for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
-    expect(() => render(name, { [prop]: other }), `${prop}={${JSON.stringify(other)}}`).toThrow(
-      `${refusesAs} takes one element`,
-    );
+    expect(() => renderedWith(other), `${prop}={${JSON.stringify(other)}}`).toThrow(refusal);
   }
 }
 
 test.each(servedComponents)(
-  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members or that it renders only once its user acts, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { drawnInTheCarrier = [], elementProps, hiddenBy, props, refusesAs }) => {
+  (
+    name,
+    {
+      drawnInTheCarrier = [],
+      elementProps,
+      elementPropsMissingFromServerMarkup: late = [],
+      hiddenBy,
+      props,
+      refusesAs,
+    },
+  ) => {
     const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
-        expectOneElementAlone(name, prop, refusesAs);
+        expectOneElementOnly(prop, `${refusesAs} takes one element`, (value) =>
+          render(name, { [prop]: value }),
+        );
         continue;
       }
       const hiding = hides.get(prop);
@@ -622,8 +648,10 @@ test.each(servedComponents)(
         const set = render(name, { ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
         expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
-      } else if (kind === "late" || kind === "membersOnly") {
-        expect(zero, `${prop}={0} shows nothing, as it is ${kind}`).toBe(without);
+      } else if (missing.includes(prop)) {
+        expect(zero, `${prop}={0}, which only the browser shows`).toBe(without);
+      } else if (kind === "membersOnly") {
+        expect(zero, `${prop}={0} is no member`).toBe(without);
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }

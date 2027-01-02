@@ -98,19 +98,17 @@ function mountedIn(vars: Vars) {
   };
 }
 
-const given = [
-  { trigger: "click", owned: false },
-  { trigger: "click", owned: true },
-  { trigger: "hover", owned: false },
-  { trigger: "hover", owned: true },
-] as const;
+const given = (["click", "hover"] as const).flatMap((trigger) =>
+  [true, false].flatMap((loop) => [true, false].map((owned) => ({ trigger, loop, owned }))),
+);
 
 test.for(given)(
-  "every step the Menubar model takes with trigger $trigger and an app that holds openIndex $owned shows the open menu, what opened it, the target Tab reaches and where the focus is as the model says",
+  "every step the Menubar model takes with trigger $trigger, loop $loop and an app that holds openIndex $owned shows the open menu, what opened it, the target Tab reaches and where the focus is as the model says",
   { tags: ["rule:restated-model-menubar-tied"], timeout: 300_000 },
-  async ({ trigger, owned }) => {
+  async ({ trigger, loop, owned }) => {
     const graph = await modelGraph("formal/menubar/Menubar.tla.ts");
-    const isGiven = (vars: Vars) => vars.trigger === trigger && vars.owned === owned;
+    const isGiven = (vars: Vars) =>
+      vars.trigger === trigger && vars.loop === loop && vars.owned === owned;
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const taken = new Set<unknown>();
     try {

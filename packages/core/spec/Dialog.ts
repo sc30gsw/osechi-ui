@@ -1,5 +1,5 @@
-import { expect, vi } from "vite-plus/test";
-import { computed, fixture, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import { computed, fixture, radiusLengths, soon, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -122,12 +122,12 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
       fixture: dialog({ transitionProps: undefined, keepMounted: true, opened: false }),
       assert: async ({ root, update }) => {
         update({ opened: true });
-        await vi.waitFor(() => expect(computed(root, "transition-duration")).toContain("0.2s"));
+        await soon(() => expect(computed(root, "transition-duration")).toContain("0.2s"));
         expect(root.style.getPropertyValue("transform-origin"), "origin").toBe("right top");
-        await vi.waitFor(() => expect(computed(root, "opacity"), "shown").toBe("1"));
+        await soon(() => expect(computed(root, "opacity"), "shown").toBe("1"));
         update({ opened: false });
         expect(computed(root, "display"), "as it starts to close").toBe("block");
-        await vi.waitFor(() => expect(computed(root, "display"), "closed").toBe("none"));
+        await soon(() => expect(computed(root, "display"), "closed").toBe("none"));
       },
       status: "holds",
     },
@@ -146,9 +146,9 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
       assert: async ({ update }) => {
         calls.length = 0;
         update({ opened: false });
-        await vi.waitFor(() => expect(calls, "after the exit").toEqual(["exited"]));
+        await soon(() => expect(calls, "after the exit").toEqual(["exited"]));
         update({ opened: true });
-        await vi.waitFor(() => expect(calls, "after the enter").toEqual(["exited", "entered"]));
+        await soon(() => expect(calls, "after the enter").toEqual(["exited", "entered"]));
       },
       status: "holds",
     },
@@ -249,9 +249,7 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
         ]),
         assert: async ({ container }) => {
           const target = container.querySelector(place);
-          await vi.waitFor(() =>
-            expect(target?.querySelectorAll(".osechi-Dialog-root")).toHaveLength(1),
-          );
+          await soon(() => expect(target?.querySelectorAll(".osechi-Dialog-root")).toHaveLength(1));
         },
         status: "holds",
       } satisfies DialogEntry;

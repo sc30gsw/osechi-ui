@@ -189,10 +189,13 @@ test("a loader at the right takes the room of one section", () => {
   expect(widthOf(false)).toBe(alone * 2);
 });
 
-test("the clip stands at the end, a loader at the right takes its place, and unstyled drops its look", () => {
+test("the clip stands at the end, a loader at the right takes its place, disabled fades it, and unstyled drops its look", () => {
   const clipWith = (props: Library.FileInputProps<false>) =>
     mounted(() => <FileInput label="Photo" {...props} />).clip();
   expect(clipWith({})?.getAttribute("class")).toBeTruthy();
+  const opacityOf = (clip: SVGElement | null) => clip && getComputedStyle(clip).opacity;
+  expect(opacityOf(clipWith({}))).toBe("1");
+  expect(opacityOf(clipWith({ disabled: true }))).toBe("0.5");
   expect(clipWith({ loading: true, loadingPosition: "right" })).toBeNull();
   expect(clipWith({ unstyled: true })?.getAttribute("class")).toBeNull();
 });

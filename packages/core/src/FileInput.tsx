@@ -221,7 +221,11 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       )}
       rightSection={
         <FieldRightSection
-          chevron={showsTheIcon() ? <FileInputIcon unstyled={props.unstyled} /> : undefined}
+          chevron={
+            showsTheIcon() ? (
+              <FileInputIcon disabled={props.disabled} unstyled={props.unstyled} />
+            ) : undefined
+          }
           clearable={isClearable()}
           clearButton={clearButton()}
           given={showsTheGiven() ? rightSection() : undefined}

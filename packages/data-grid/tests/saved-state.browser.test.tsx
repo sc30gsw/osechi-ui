@@ -136,6 +136,8 @@ test("every part comes back when the page opens again, with the page it was on",
     "globalFilter",
     "pagination",
     "columnSizing",
+    "columnPinning",
+    "rowPinning",
     "rowSelection",
   ] as const;
   const state = {
@@ -144,10 +146,15 @@ test("every part comes back when the page opens again, with the page it was on",
     globalFilter: "Boat",
     pagination: { pageIndex: 1, pageSize: 4 },
     columnSizing: { name: 260 },
+    columnPinning: { start: ["__select__", "crew"], end: [] },
+    rowPinning: { top: ["b12"], bottom: [] },
     rowSelection: { b11: true },
   };
   localStorage.setItem(key, JSON.stringify(state));
-  const { store } = await opened({ persistedState: all }, { withGlobalFilter: true });
+  const { store } = await opened(
+    { persistedState: all },
+    { withColumnPinning: true, withGlobalFilter: true, withRowPinning: true },
+  );
   for (const name of all) expect(store()[name], name).toEqual(state[name]);
   vi.advanceTimersByTime(300);
   expect(stored()).toEqual(state);
@@ -167,12 +174,19 @@ test.for([
   ["no JSON", "{"],
   ["a list", "[]"],
   ["null", "null"],
-  ["another shape", '{"sorting":"crew","pagination":{"pageIndex":-1,"pageSize":0}}'],
+  [
+    "another shape",
+    '{"sorting":"crew","pagination":{"pageIndex":-1,"pageSize":0},"columnPinning":{"start":"crew"},"rowPinning":{"top":[1],"bottom":[]}}',
+  ],
   ["a broken item", '{"sorting":[{"id":"crew"}],"pagination":{"pageIndex":1}}'],
 ] as const)("what is stored as %s is passed over", async ([, text]) => {
   localStorage.setItem(key, text);
-  const { store } = await opened({ persistedState: ["sorting", "pagination"] });
+  const { store } = await opened({
+    persistedState: ["sorting", "pagination", "columnPinning", "rowPinning"],
+  });
   expect(store().sorting).toEqual([]);
+  expect(store().columnPinning).toEqual({ start: [], end: [] });
+  expect(store().rowPinning).toEqual({ top: [], bottom: [] });
   expect(store().pagination).toEqual({ pageIndex: 0, pageSize: 5 });
   expect(store().table.getRowModel().rows).toHaveLength(5);
 });

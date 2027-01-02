@@ -9,7 +9,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const isText = (value: unknown) => typeof value === "string";
+const isText = (value: unknown): value is string => typeof value === "string";
 
 const isCount = (value: unknown) => Number.isInteger(value) && Number(value) >= 0;
 
@@ -41,6 +41,15 @@ const isWidth = (value: unknown): value is number => Number.isFinite(value);
 
 const isYesOrNo = (value: unknown): value is boolean => typeof value === "boolean";
 
+type ColumnPins = { start: string[]; end: string[] };
+type RowPins = { top: string[]; bottom: string[] };
+
+const isColumnPins = (value: unknown): value is ColumnPins =>
+  isRecord(value) && isListOf(value["start"], isText) && isListOf(value["end"], isText);
+
+const isRowPins = (value: unknown): value is RowPins =>
+  isRecord(value) && isListOf(value["top"], isText) && isListOf(value["bottom"], isText);
+
 type Restore = <Data extends RowData>(table: DataGridTable<Data>, saved: unknown) => void;
 
 export const restoreState = {
@@ -58,6 +67,12 @@ export const restoreState = {
   },
   columnSizing: (table, saved) => {
     if (isRecordOf(saved, isWidth)) table.setColumnSizing(saved);
+  },
+  columnPinning: (table, saved) => {
+    if (isColumnPins(saved)) table.setColumnPinning(saved);
+  },
+  rowPinning: (table, saved) => {
+    if (isRowPins(saved)) table.setRowPinning(saved);
   },
   rowSelection: (table, saved) => {
     if (!isRecordOf(saved, isYesOrNo)) return;

@@ -16,7 +16,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -90,8 +90,10 @@ const styles = stylex.create({
     position: "relative",
     transform: {
       default: null,
-      ":active:not(:disabled)": "scale(0.95)",
+      ":active:not(:disabled)": shrinks.to95,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",

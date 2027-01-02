@@ -10,10 +10,11 @@ import { isScale } from "#/src/scale.ts";
 import { writableBreakpointsOf } from "#/src/theme-breakpoints.ts";
 import { noTheme } from "#/src/theme-context.ts";
 import { isPaletteOf, primaryPaletteOf } from "#/src/theme-palettes.ts";
+import { mergedSurfaces } from "#/src/theme-surfaces.ts";
 import { scaleOfThemeKey, writableScalesOf } from "#/src/theme-scales.ts";
 
 /**
- * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value that the library refuses. An entry of `colors` that is no palette hides the one of its name, and a gradient's stop stays even when no theme gives its palette.
+ * One theme out of several, each over the ones before it. The keys of a scale, of `fontWeights`, `defaultGradient`, `colors`, `headings` and its `sizes`, each scheme of `surfaces`, `breakpoints` and `other` go one by one, and a component's entry in `components` as a whole. `undefined` adds nothing, nor does a `null` outside `other`, nor a value that the library refuses. An entry of `colors` that is no palette hides the one of its name, and a gradient's stop stays even when no theme gives its palette.
  *
  * @public
  */
@@ -72,6 +73,7 @@ const isUsable = new Map<string, (value: unknown) => boolean>([
     "colors",
     "components",
     "breakpoints",
+    "surfaces",
     "other",
   ].map((key) => [key, isRecord] as const),
 ]);
@@ -127,6 +129,7 @@ export function mergeTheme(outer: OsechiTheme, given: OsechiTheme | undefined): 
       configurable: true,
     });
   }
+  if (isRecord(inner.surfaces)) merged.surfaces = mergedSurfaces(outer.surfaces, inner.surfaces);
   const { sizes: _, ...headings } = merged.headings ?? {};
   const ofTheHeadings = { ...headings, ...headingSizesOf(outer, inner).headings };
   const whole =

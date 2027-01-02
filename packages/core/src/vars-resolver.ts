@@ -44,14 +44,14 @@ function colorsOf(
 ): CustomProperties {
   if (option === undefined) return {};
   if ("filled" in option) {
-    if (parseColor(props.color, shadeCountsOf(theme)) === undefined && option.orPrimary !== true) {
-      return {};
-    }
+    const isAColor = parseColor(props.color, shadeCountsOf(theme)) !== undefined;
+    const otherwise = option.orPalette?.(props as never);
+    if (!isAColor && otherwise === undefined && option.orPrimary !== true) return {};
     const { color, text } = option.filled;
     return paintValues(
       { [color]: "solid", ...(text === undefined ? {} : { [text]: "color" }) },
       "filled",
-      props,
+      isAColor || otherwise === undefined ? props : { ...props, color: otherwise },
       theme,
     );
   }
@@ -60,7 +60,7 @@ function colorsOf(
     return {};
   }
   const variant = option.variants.find((each) => each === painted.variant) ?? option.default;
-  return paintValues(option.paints, variant, painted, theme);
+  return variant === undefined ? {} : paintValues(option.paints, variant, painted, theme);
 }
 
 export function varsResolverOf<

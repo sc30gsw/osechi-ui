@@ -1,14 +1,5 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  latest,
-  onCleanup,
-  untrack,
-  useContext,
-} from "solid-js";
-import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
+import { createEffect, createMemo, createUniqueId, latest, untrack, useContext } from "solid-js";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { callEach } from "#/src/call-each.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
@@ -17,8 +8,8 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   createLayerMotion,
   createOpenSinceMount,
+  createSettled,
   layerTransitionWith,
-  whenSettled,
 } from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
@@ -36,6 +27,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tellSwallowedPress } from "#/src/swallowed-press.ts";
+import { createNamer, type Namer } from "#/src/namer.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -184,11 +176,6 @@ type PartTransition = () => ModalPartTransitionProps | undefined;
 
 type Motion = () => JSX.CSSProperties;
 
-type Namer = {
-  readonly current: () => string | undefined;
-  readonly add: (given: () => unknown) => () => string;
-};
-
 export function modalLook(props: Pick<ModalRootOwnProps, "centered" | "fullScreen">): ModalLook {
   return {
     content: () => ({
@@ -235,32 +222,6 @@ function initialFocusIn(content: HTMLElement | undefined): HTMLElement | "auto" 
   return [...marked].find((element) => element.closest(dialogContent) === content) ?? "auto";
 }
 
-function createNamer(firstId: () => string): Namer {
-  let ids: readonly (() => string)[] = [];
-  const [changed, setChanged] = createSignal(0, { ownedWrite: true });
-  const change = (next: readonly (() => string)[]) => {
-    ids = next;
-    if (!isServer) setChanged((count) => count + 1);
-  };
-  return {
-    current: () => {
-      changed();
-      return ids[0]?.();
-    },
-    add: (given) => {
-      const laterId = createUniqueId();
-      const fallback = ids.length === 0 ? firstId : () => laterId;
-      const id = () => {
-        const own = given();
-        return typeof own === "string" ? own : fallback();
-      };
-      change([...ids, id]);
-      if (!isServer) onCleanup(() => change(ids.filter((each) => each !== id)));
-      return id;
-    },
-  };
-}
-
 export const openedIn = (props: Pick<OpenedProps, "opened">): boolean =>
   latest(() => props.opened) && props.opened;
 
@@ -297,22 +258,20 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
   const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
     layerTransitionWith(look.content(), props.transitionProps, part);
+  const settled = createSettled(
+    () => props.opened,
+    (open) =>
+      callEach(
+        open
+          ? [props.onEnterTransitionEnd, props.transitionProps?.onEntered]
+          : [props.onExitTransitionEnd, props.transitionProps?.onExited],
+      ),
+  );
   const behaviour = createBehaviour(dialog, () => ({
     open: opened(),
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
-    onOpenChangeComplete: whenSettled(
-      () => props.opened,
-      (open) => {
-        if (open) {
-          props.onEnterTransitionEnd?.();
-          props.transitionProps?.onEntered?.();
-          return;
-        }
-        props.onExitTransitionEnd?.();
-        props.transitionProps?.onExited?.();
-      },
-    ),
+    onOpenChangeComplete: settled,
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();

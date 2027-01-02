@@ -124,12 +124,11 @@ test.each(painted.flatMap((component) => cases.map((given) => ({ component, ...g
         ...(variant === undefined ? {} : { variant }),
       })),
     );
-    const { props: needed } = fixtures[component as keyof typeof fixtures];
     const dispose = render(
       () => (
         <library.OsechiProvider theme={theme} cssVariablesSelector=".themed">
           {given.map((props) => (
-            <div data-case>{createComponent(part, { ...needed, ...props })}</div>
+            <div data-case>{drawnInItsParent(component, props)}</div>
           ))}
         </library.OsechiProvider>
       ),
@@ -158,7 +157,13 @@ test.each(painted.flatMap((component) => cases.map((given) => ({ component, ...g
     expect(shown).toHaveLength(given.length);
     const different = shown.flat().filter(({ drawn, resolved }) => drawn !== resolved);
     expect(different.slice(0, 5)).toEqual([]);
-    expect(shown.flat().length).toBeGreaterThan(given.length / 2);
+    const filledWithoutAColour = given.filter(
+      (props, at) =>
+        CSS.supports("color", props.color ?? "") &&
+        props.variant === "filled" &&
+        shown[at]?.length === 0,
+    );
+    expect(filledWithoutAColour).toEqual([]);
   },
 );
 

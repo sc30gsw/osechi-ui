@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
-const { Input, InputBase, Textarea, TextInput } =
+const { Input, InputBase, PasswordInput, Textarea, TextInput } =
   (await import("#/dist/index.js")) as typeof Library;
 
 const cleanups: (() => void)[] = [];
@@ -54,6 +54,7 @@ const fields: readonly { readonly name: string; readonly view: (held: Held) => J
   },
   { name: "InputBase", view: (held) => <InputBase label="City" {...held} /> },
   { name: "TextInput", view: (held) => <TextInput label="City" {...held} /> },
+  { name: "PasswordInput", view: (held) => <PasswordInput label="City" {...held} /> },
   { name: "Textarea", view: (held) => <Textarea label="City" {...held} /> },
   { name: "Textarea with autosize", view: (held) => <Textarea label="City" autosize {...held} /> },
 ];

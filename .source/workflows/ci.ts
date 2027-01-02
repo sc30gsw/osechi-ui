@@ -23,8 +23,6 @@ const browserHosts = [
 
 const testShards = [1, 2, 3, 4, 5, 6];
 
-const webkitStoryShards = [1, 2, 3, 4, 5, 6, 7];
-
 const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
   with: { version: "1.12.0", "node-version-file": "package.json", cache: true },
 });
@@ -56,7 +54,7 @@ const defaultBranchAndBase = {
 
 const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
 
-const storiesIn = (engines: string, projects: readonly string[], shards = 1) => ({
+const storiesIn = (engines: string, projects: readonly string[]) => ({
   name: "Stories",
   do: async (ctx: StepContext) => {
     const decision =
@@ -64,7 +62,7 @@ const storiesIn = (engines: string, projects: readonly string[], shards = 1) => 
     if (decision.stdout.startsWith("story spec: run=false,")) return;
     await ctx.sh`vp exec playwright install --with-deps ${wordsOf(engines)}`;
     await ctx.sh(buildPackages.run);
-    await ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=${engines} DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test ${[...projects.flatMap((project) => ["--project", project]), ...(shards === 1 ? [] : [`--shard=${ctx.matrix.shard}/${shards}`])]}`;
+    await ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=${engines} DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test ${[...projects.flatMap((project) => ["--project", project]), ...(ctx.matrix.shard === undefined ? [] : [`--shard=${ctx.matrix.shard}`])]}`;
   },
 });
 
@@ -119,18 +117,32 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [vitePlus, defaultBranchAndBase, storiesIn("firefox", ["stories*"])],
   })
+  .job("webkit-story-shards", {
+    size: "small",
+    timeoutMinutes: 10,
+    checkout: { depth: 0 },
+    egress: installHosts,
+    outputs: { shards: "string[]" },
+    steps: [
+      vitePlus,
+      {
+        name: "Shards",
+        do: async (ctx) => {
+          const { stdout } = await ctx.sh`node scripts/webkit-story-shards.ts`;
+          ctx.setOutput("shards", JSON.parse(stdout.slice("shards=".length)));
+        },
+      },
+    ],
+  })
   .job("stories-webkit", {
+    needs: ["webkit-story-shards"],
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
-    matrix: { shard: webkitStoryShards },
+    matrix: { shard: { from: "webkit-story-shards", output: "shards" } },
     egress: browserHosts,
-    steps: [
-      vitePlus,
-      defaultBranchAndBase,
-      storiesIn("webkit", ["stories*"], webkitStoryShards.length),
-    ],
+    steps: [vitePlus, defaultBranchAndBase, storiesIn("webkit", ["stories*"])],
   })
   .job("e2e", {
     image: "browser",
@@ -223,6 +235,7 @@ export default defineWorkflow("ci", {
       "test",
       "stories",
       "stories-firefox",
+      "webkit-story-shards",
       "stories-webkit",
       "e2e",
       "storybook",

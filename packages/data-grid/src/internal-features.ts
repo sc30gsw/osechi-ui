@@ -5,6 +5,7 @@ import {
   columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  createExpandedRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   filterFn_arrHas,
@@ -32,7 +33,9 @@ import {
   globalFilteringFeature,
   type RowData,
   type RowModel,
+  rowExpandingFeature,
   rowPaginationFeature,
+  rowPinningFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -59,10 +62,39 @@ function createSortedRows(
   return createSortedRowModel<DataGridFeatures, RowData>()(table);
 }
 
-function createPageOfRows(
+type Rows = () => RowModel<DataGridFeatures, RowData>;
+
+function lockedRows(table: Table<DataGridFeatures, RowData>): string {
+  if (table.options.getRowCanExpand === undefined) return "";
+  return table
+    .getPreExpandedRowModel()
+    .flatRows.filter((row) => row.subRows.length > 0 && !row.getCanExpand())
+    .map(({ id }) => id)
+    .join("\n");
+}
+
+function renewedWithLockedRows(
   table: Table<DataGridFeatures, RowData>,
-): () => RowModel<DataGridFeatures, RowData> {
-  return createPaginatedRowModel<DataGridFeatures, RowData>()(table);
+  create: (table: Table<DataGridFeatures, RowData>) => Rows,
+): Rows {
+  let locked = "";
+  let rows = create(table);
+  return () => {
+    const now = lockedRows(table);
+    if (now !== locked) {
+      locked = now;
+      rows = create(table);
+    }
+    return rows();
+  };
+}
+
+function createExpandedRows(table: Table<DataGridFeatures, RowData>): Rows {
+  return renewedWithLockedRows(table, createExpandedRowModel<DataGridFeatures, RowData>());
+}
+
+function createPageOfRows(table: Table<DataGridFeatures, RowData>): Rows {
+  return renewedWithLockedRows(table, createPaginatedRowModel<DataGridFeatures, RowData>());
 }
 
 export const dataGridFeatures = {
@@ -75,6 +107,7 @@ export const dataGridFeatures = {
   columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  expandedRowModel: createExpandedRows,
   facetedMinMaxValues: createFacetedLimits,
   facetedRowModel: createFacetedRows,
   facetedUniqueValues: createFacetedValues,
@@ -105,7 +138,9 @@ export const dataGridFeatures = {
   },
   globalFilteringFeature,
   paginatedRowModel: createPageOfRows,
+  rowExpandingFeature,
   rowPaginationFeature,
+  rowPinningFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRows,

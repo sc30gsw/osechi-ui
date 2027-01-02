@@ -262,3 +262,15 @@ test("a reset of the form leaves the text in the field", async () => {
   await atRest();
   expect([page.field().value, new FormData(form).get("fruit")]).toEqual(["Ban", "Ban"]);
 });
+
+test("typing opens the list of a field that openOnFocus={false} left closed, and tells that a key did", async () => {
+  const opened = vi.fn();
+  const page = optionFieldPage(() => (
+    <Autocomplete data={fruit} openOnFocus={false} onDropdownOpen={opened} />
+  ));
+  page.field().focus();
+  expect(page.isOpen(), "focused").toBe(false);
+  await userEvent.keyboard("a");
+  expect(page.isOpen(), "typed").toBe(true);
+  expect(opened.mock.calls).toEqual([["keyboard"]]);
+});

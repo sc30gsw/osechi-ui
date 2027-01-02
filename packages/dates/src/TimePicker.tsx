@@ -10,7 +10,9 @@ import {
 } from "@osechi/core";
 import {
   agentRef,
+  answerEscape,
   callHandler,
+  createLoaderBesideClear,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -30,7 +32,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -108,7 +110,9 @@ const choiceLook = {
   paddingInline: "0.5rem",
   textAlign: "center",
   touchAction: "manipulation",
-  transform: { default: null, ":active:not([data-disabled])": "scale(0.98)" },
+  transform: { default: null, ":active:not([data-disabled])": shrinks.to98 },
+  "--osechic-press-x": "50%",
+  "--osechic-press-y": "50%",
   transitionDuration: "250ms",
   transitionProperty: {
     default: "transform",
@@ -198,7 +202,7 @@ export type TimePickerProps = ElementProps<
     onChange?: (value: string) => void;
     /** Shows a button that empties every field, while one has a value. */
     clearable?: boolean;
-    /** What the right section shows: the clear button and `rightSection`, or only one of them. */
+    /** What the right section shows: the clear button and `rightSection`, or only one of them. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** The props of the clear button. */
     clearButtonProps?: CloseButtonProps & DataAttributes;
@@ -410,6 +414,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const isDuration = () => settings().type === "duration";
   const isTwelveHours = () => settings().format === "12h";
   const isFixed = () => Boolean(props.disabled || props.readOnly);
+  const showsNoDropdown = () =>
+    props.popoverProps?.disabled ?? (isFixed() || !props.withDropdown || isDuration());
+  const showsDropdown = () => !showsNoDropdown() && (props.popoverProps?.opened ?? isOpen());
   const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
     hours: {
@@ -493,6 +500,12 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     undefined,
     undefined,
   );
+  const showsClear = () =>
+    Boolean(props.clearable) &&
+    !isFixed() &&
+    time().hasValue() &&
+    props.clearSectionMode !== "rightSection";
+  const besideClear = createLoaderBesideClear(props, showsClear);
   const clearButton = () => (
     <InputClearButton
       size={props.size}
@@ -514,7 +527,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       transitionProps={{ duration: 0 }}
       position="bottom-start"
       withRoles={false}
-      disabled={isFixed() || !props.withDropdown || isDuration()}
+      disabled={showsNoDropdown()}
       unstyled={props.unstyled}
       {...props.popoverProps}
     >
@@ -523,6 +536,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
           <InputBase<"div">
             {...target}
             {...root}
+            {...besideClear.input}
             component="div"
             data-field-box=""
             id={id()}
@@ -534,11 +548,13 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             rightSection={
               <ClearSection
                 mode={props.clearSectionMode}
-                clears={Boolean(props.clearable) && !isFixed() && time().hasValue()}
+                clears={showsClear()}
+                loader={besideClear.loader()}
                 button={clearButton()}
                 rightSection={props.rightSection}
               />
             }
+            rightSectionWidth={props.rightSectionWidth ?? besideClear.width()}
             ref={untrack(() => [target.ref, tellAgent, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);
@@ -552,7 +568,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             onKeyDown={(event) => {
               callHandler(props.onKeyDown, event);
               const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false;
-              if (closes && isOpen()) close();
+              if (!closes || !showsDropdown()) return;
+              answerEscape(event);
+              close();
             }}
             onFocusIn={(event) => {
               setIsOpen(true);

@@ -1,6 +1,6 @@
 import { createTilt } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
-import { Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import {
   carrierOf,
   createParts,
@@ -142,7 +142,7 @@ export function Tilt(rawProps: TiltProps) {
   });
   const glare = part("glare");
   return (
-    <div {...root} ref={[untrack(() => root.ref) ?? [], pointer.ref]}>
+    <div {...root} ref={pointer.ref}>
       <div {...part("content")}>
         <TiltContext value={carrierOf("Tilt", props, theme, { passesUnstyled: true })}>
           {props.children}

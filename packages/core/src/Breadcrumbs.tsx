@@ -104,7 +104,7 @@ export function Breadcrumbs(rawProps: BreadcrumbsProps) {
   const separator = () =>
     typeof props.separator === "function" ? props.separator() : props.separator;
   return (
-    <nav {...root} ref={[(element) => (nav = element), untrack(() => root.ref) ?? []]}>
+    <nav {...root} ref={(element) => (nav = element)}>
       <For each={rows(resolved.toArray(), holdsTheMarkup() && !isWhole())} keyed={(row) => row.key}>
         {(row, index) => (
           <>

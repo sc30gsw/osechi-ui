@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import { colorSwatchVariables } from "#/src/ColorSwatch.variables.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
@@ -25,6 +26,9 @@ const shownColor = "--osechic-swatch-color";
 const canPress = `:is(${pressable.elements}):not(${pressable.locked})`;
 const hoveredNotPressed = `${canPress}:hover:not(:active)`;
 const pressed = `${canPress}:active`;
+const hoveredScale = 1.1;
+const pressedScale = 0.97;
+const edgeLeftByThePress = `calc(-50% * (${hoveredScale} / ${pressedScale} - 1))`;
 
 const styles = stylex.create({
   root: {
@@ -60,9 +64,9 @@ const styles = stylex.create({
       default: null,
       [hoveredNotPressed]: {
         default: null,
-        "@media (hover: hover)": "scale(1.1)",
+        "@media (hover: hover)": `scale(${hoveredScale})`,
       },
-      [pressed]: "scale(0.97)",
+      [pressed]: `scale(${pressedScale})`,
     },
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
@@ -75,15 +79,21 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     userSelect: { default: null, [canPress]: "none" },
     width: "var(--cs-size)",
+    "::after": {
+      borderRadius: "inherit",
+      content: { default: null, [pressed]: '""' },
+      inset: edgeLeftByThePress,
+      position: "absolute",
+    },
   },
   alphaOverlay: {
     backgroundImage: {
-      default: "repeating-conic-gradient(#efefef 0% 25%, #f7f7f7 0% 50%)",
+      default: checkerboard.image,
       "@media (forced-colors: active)":
         "repeating-conic-gradient(color-mix(in srgb, Canvas 85%, CanvasText) 0% 25%, Canvas 0% 50%)",
     },
-    backgroundPosition: "50%",
-    backgroundSize: "1rem 1rem",
+    backgroundPosition: checkerboard.position,
+    backgroundSize: checkerboard.size,
     borderRadius: "var(--cs-radius)",
     forcedColorAdjust: "none",
     inset: 0,

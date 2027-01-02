@@ -9,6 +9,7 @@ export const badgeFixtures = {
     polymorphic: true,
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { children: "New", leftSection: "L", rightSection: "R" },
+    keptOff: { circle: true, radius: "sm", fullWidth: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

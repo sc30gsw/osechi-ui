@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { fieldOnASurface } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { paperVariables } from "#/src/Paper.variables.ts";
 import {
@@ -15,6 +16,7 @@ import { isLinkOrButton } from "#/src/is-link-or-button.ts";
 import { pressable, pressedColors } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
@@ -28,6 +30,9 @@ const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
     "--paper-shadow": "initial",
+    "--osechi-input-fill": fieldOnASurface.fill,
+    "--osechi-input-edge": fieldOnASurface.edge,
+    "--osechi-input-grey-ground": fieldOnASurface.grey,
     "--osechi-color-muted": {
       default: null,
       [hovered]: {
@@ -71,7 +76,9 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     textDecoration: "none",
     touchAction: "manipulation",
-    transform: { default: null, [pressed]: "scale(0.985)" },
+    transform: { default: null, [pressed]: shrinks.to985 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "300ms, 150ms",
     transitionProperty: {
       default: "none",

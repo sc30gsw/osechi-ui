@@ -10,7 +10,8 @@ type Resolve = VarsResolver<object, unknown, string>;
 
 const mark = "--given-by-the-test";
 
-const followsThePointer = new Set(["tilt-duration", "tilt-x", "tilt-y"]);
+const isSetWhileOnThePage = (row: string) =>
+  /^(?:tilt-(?:duration|x|y)|app-shell-(?:aside|footer|header|navbar)-.+)$/.test(row);
 
 const resolverOf = (name: string): Resolve | undefined =>
   (builtNamed(name) as { readonly varsResolver?: Resolve }).varsResolver;
@@ -47,7 +48,7 @@ test.each(
       const expected = new Map(Object.entries(resolved[0]?.[part] ?? {}));
       const own = variableRows.flatMap(({ of, name: row }) => {
         const value = declared[`--${stylePropClassPrefix}-${row}`];
-        return of.component === name && value !== undefined && !followsThePointer.has(row)
+        return of.component === name && value !== undefined && !isSetWhileOnThePage(row)
           ? [[`--${row}`, value] as const]
           : [];
       });

@@ -17,6 +17,7 @@ import { pressable } from "#/src/pressable.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { baseKey } from "#/src/style-prop-table.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
@@ -51,7 +52,9 @@ const styles = stylex.create({
     },
     outlineWidth: focusRing.width,
     textDecoration: "none",
-    transform: { default: null, [pressed]: "scale(0.985)" },
+    transform: { default: null, [pressed]: shrinks.to985 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "300ms",
     transitionProperty: {
       default: "none",

@@ -18,7 +18,7 @@ import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
 const styles = stylex.create({
   root: {
-    "--code-bg": tokens["--osechi-color-default"],
+    "--code-bg": `var(--osechi-color-surface-muted, ${tokens["--osechi-color-default"]})`,
     "--code-color": tokens["--osechi-color-text"],
     backgroundColor: "var(--code-bg)",
     borderRadius: {

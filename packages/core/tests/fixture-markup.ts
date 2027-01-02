@@ -5,6 +5,7 @@ import {
   carriedComponents,
   type ConsumerProps,
   renderBuilt,
+  renderBuiltCarrier,
   renderBuiltTwice,
   renderBuiltUnder,
   renderBuiltWithin,
@@ -20,7 +21,7 @@ function isComponentName(name: string): name is ComponentName {
   return Object.hasOwn(fixtures, name);
 }
 
-function attributesNamed(html: string, props: readonly string[]): string[] {
+export function attributesNamed(html: string, props: readonly string[]): string[] {
   return elementsOf(html).flatMap(({ tag, attributes }) =>
     attributes
       .filter(([name]) => props.some((prop) => prop.toLowerCase() === name.toLowerCase()))
@@ -37,7 +38,7 @@ function fixturePropsOf(name: string): ConsumerProps {
   return fixtures[name].props;
 }
 
-function aroundOf(name: string): Around | undefined {
+export function aroundOf(name: string): Around | undefined {
   if (isComponentName(name) && fixtures[name].standalone) return undefined;
   const carrier =
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??
@@ -54,6 +55,12 @@ function aroundOf(name: string): Around | undefined {
 function renderGiven(name: string, given: ConsumerProps): string {
   const around = aroundOf(name);
   return around === undefined ? renderBuilt(name, given) : renderBuiltWithin(around, name, given);
+}
+
+export function renderCarrier(name: string, props: ConsumerProps): string {
+  const around = aroundOf(name);
+  if (around === undefined) throw new Error(`${name}: no component carries it.`);
+  return renderBuiltCarrier(around, name, { ...fixturePropsOf(name), ...props });
 }
 
 export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
@@ -83,13 +90,18 @@ function withoutItsTarget(name: string, html: string): string {
 export function render(name: string, props: ConsumerProps = {}): string {
   const fixtureProps = fixturePropsOf(name);
   const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
+  const writesItself: readonly PropertyKey[] = isComponentName(name)
+    ? (fixtures[name].ownAttributes ?? [])
+    : [];
   const byThePart = givenToAPart(props);
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp && !byThePart.has(prop)),
+      Object.keys(fixtureProps).filter(
+        (prop) => prop !== childrenProp && !byThePart.has(prop) && !writesItself.includes(prop),
+      ),
     ),
-    `${name} keeps every prop its fixture gives, but children, off its elements`,
+    `${name} keeps every prop its fixture gives, but children and one it names as an attribute of its own, off its elements`,
   ).toEqual([]);
   expect(
     attributesNamed(html, handledOffEveryElement),
@@ -103,8 +115,8 @@ export function propsThatShow(name: string, prop: string): Readonly<Record<strin
   return { ...Object(new Map(Object.entries(shownWith)).get(prop)) };
 }
 
-export function readsInOneRender(name: string, prop: string): number {
-  const props = { ...fixturePropsOf(name), ...propsThatShow(name, prop) };
+export function readsInOneRender(name: string, prop: string, given: ConsumerProps = {}): number {
+  const props = { ...fixturePropsOf(name), ...propsThatShow(name, prop), ...given };
   let reads = 0;
   renderGiven(
     name,

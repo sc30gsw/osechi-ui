@@ -9,7 +9,7 @@ import {
   RadioIndicator,
   type RadioProps,
 } from "#/dist/index.js";
-import { elementsOf } from "#/tests/markup.ts";
+import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 function radios(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -48,6 +48,35 @@ test("the server chooses a radio by checked, defaultChecked or its group's value
       </>
     )),
   ).toEqual([[], ["checked"], ["checked"], [], ["checked"], [], [], ["aria-checked"]]);
+});
+
+test("the server writes the value of a radio as text, and none for a radio that has no value", () => {
+  const written = (props: object) =>
+    elementsOf(renderToString(() => <Radio {...props} />))
+      .filter(({ tag }) => tag === "input")
+      .flatMap((input) => valuesOf(input, "value"));
+  expect([7, "", undefined, null].map((value) => written({ value }))).toEqual([
+    ["7"],
+    [true],
+    [],
+    [],
+  ]);
+});
+
+test("an indicator outside a card shows a checked radio only when checked is given", () => {
+  const isChecked = (props: { checked?: boolean }) =>
+    valuesOf(rootElementOf(renderToString(() => <Radio.Indicator {...props} />)), "data-checked")
+      .length === 1;
+  expect([{}, { checked: false }, { checked: true }].map(isChecked)).toEqual([false, false, true]);
+});
+
+test("the dot of a Radio is the library's circle, or the icon given with the room it fills", () => {
+  const dotOf = (icon?: RadioProps["icon"]) =>
+    /osechi-Radio-icon[^>]*>(.*?)<\/span>/.exec(renderToString(() => <Radio icon={icon} />))?.[1];
+  expect(dotOf()).toMatch(/^<svg[^>]* width="100%" height="100%"[^>]*><circle [^>]*r="2.5"/);
+  expect(dotOf((size) => <i data-size={`${size.width} ${size.height}`} />)).toBe(
+    '<i data-size="100% 100%"></i>',
+  );
 });
 
 test("Radio carries Group, Card and Indicator", () => {

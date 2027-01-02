@@ -11,16 +11,16 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, whileFlushing } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating, type FloatingPoint } from "#/src/create-floating.ts";
 import {
   createLayerMotion,
   createLayerTiming,
   createOpenSinceMount,
+  createSettled,
   enterFromWhereItIs,
   layerTransitionWith,
-  whenSettled,
 } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -41,6 +41,7 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
+import { usePopoverGroup } from "#/src/popover-group.tsx";
 import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
@@ -73,7 +74,7 @@ export type PopoverOwnProps = {
   opened?: boolean;
   /** Whether the dropdown starts open while `opened` is not given. */
   defaultOpened?: boolean;
-  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
+  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside, Escape or the opening of another `Popover` of its `Popover.Group` asks for. A change the app makes to `opened` does not call it. */
   onChange?: (opened: boolean) => void;
   /** Called each time the dropdown opens, whoever opens it. */
   onOpen?: () => void;
@@ -131,7 +132,7 @@ export type PopoverOwnProps = {
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was, each time the dropdown closes. */
+  /** Gives focus back to where it was, each time the dropdown closes, unless its `Popover.Group` closes it for another one. With `opened`, the app has to close it in the same update for that. */
   returnFocus?: boolean;
   /** Keeps the dropdown in the document while it is closed. */
   keepMounted?: boolean;
@@ -215,9 +216,8 @@ export type PopoverBase = {
 const innermostDropdown = new WeakMap<Event, HTMLElement>();
 
 function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  const modal = target.closest('[aria-modal="true"]');
-  return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
+  const modal = target instanceof Element && target.closest('[aria-modal="true"]');
+  return modal instanceof Element && !modal.contains(dropdown ?? null);
 }
 
 const isFocusLost = () =>
@@ -289,20 +289,20 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
 
+  let closedByGroup = false;
   const giveFocusBack = createFocusReturn({
     opened: shown,
-    shouldReturnFocus: () => props.returnFocus,
+    shouldReturnFocus: () => props.returnFocus && !closedByGroup,
     surface: floating.dropdown,
   });
 
   const trap = createFocusTrap(() => shown() && props.trapFocus);
 
   const ask = (what: PopoverAsk): boolean => {
-    if (disposed) return false;
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
       answerTo(what, latest(openedOnceLoaded), {
         controlled: controlled(),
-        disabled: props.disabled,
+        disabled: disposed || props.disabled,
         closeOnEscape: props.closeOnEscape,
         closeOnClickOutside: props.closeOnClickOutside,
       }),
@@ -322,6 +322,22 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ]);
     return true;
   };
+
+  const group = usePopoverGroup();
+  const member = {
+    close: () => {
+      closedByGroup = untrack(() => whileFlushing(() => ask("group-close")));
+      queueMicrotask(() => {
+        if (untrack(shown)) closedByGroup = false;
+      });
+    },
+  };
+  createEffect(createMemo(shown), (isOpen) => {
+    if (!isOpen) return;
+    closedByGroup = false;
+    group?.opened(member);
+    return () => group?.left(member);
+  });
 
   const contextAreas = new Set<EventTarget>();
   const isContextPress = (event: Event) =>
@@ -357,8 +373,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     (hears) => {
       if (!hears) return;
       return hearSwallowedPresses((press) => {
-        const path = press.composedPath();
-        const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
+        const path: readonly unknown[] = press.composedPath();
+        const isInside = untrack(inside).some((node) => path.includes(node));
         if (isInside) return;
         const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
         const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
@@ -375,7 +391,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ownedWrite: true,
   });
 
-  const ended = whenSettled(shown, (open) => {
+  const ended = createSettled(shown, (open) => {
+    if (!open) setHasLeft(true);
     const isAwaited = awaitsTheEndOf === open;
     awaitsTheEndOf = undefined;
     if (isAwaited) callEach(transitionEnds(open));
@@ -384,11 +401,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
-      if (disposed) return;
-      if (!open) {
-        reopening.hasLeft();
-        setHasLeft(!untrack(shown));
-      }
+      if (!open) reopening.hasLeft();
       ended(open);
     },
     onOpenChange: (open, details) => {
@@ -403,10 +416,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const keyPressed = (event: KeyboardEvent) => {
     if (disposed || event.key !== "Escape" || event.isComposing || isEscapeAnswered(event)) return;
-    const dropdown = untrack(floating.dropdown);
-    if (isInAModalInside(dropdown, event.target)) return;
-    if (!ask("escape-inside")) return;
-    if (event.target instanceof Node && dropdown?.contains(event.target)) answerEscape(event);
+    if (isInAModalInside(untrack(floating.dropdown), event.target)) return;
+    if (ask("escape-inside")) answerEscape(event);
   };
 
   const contentProps = () =>

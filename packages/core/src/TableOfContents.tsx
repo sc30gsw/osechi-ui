@@ -25,6 +25,7 @@ import type {
   TableOfContentsScrollSpyOptions,
 } from "#/src/table-of-contents-types.ts";
 import { tableOfContentsVariables } from "#/src/TableOfContents.variables.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -136,7 +137,9 @@ const styles = stylex.create({
     paddingInlineEnd: "var(--toc-padding-x)",
     paddingInlineStart: "calc(var(--toc-level) * var(--toc-depth-offset) + var(--toc-padding-x))",
     position: "relative",
-    transform: { default: null, [`:active${enabled}`]: "scale(0.98)" },
+    transform: { default: null, [`:active${enabled}`]: shrinks.to98 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",

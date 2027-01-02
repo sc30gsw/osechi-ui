@@ -25,6 +25,16 @@ export const treeFixtures = {
       linesPath: ["closing"],
       store: library.createTree(),
     },
+    keptOff: {
+      expandOnClick: true,
+      expandOnSpace: true,
+      checkOnSpace: true,
+      selectOnClick: true,
+      renderNode: () => "Node",
+      flatData: [],
+      parent: "src",
+      expanded: true,
+    },
     rendersWith: ["node", "level", "parent", "hasChildren", "expanded", "store"],
     keptStyle: { "--tree-level": "2" },
     behaviourWrites: { line: ["--tree-level"] },
@@ -38,6 +48,15 @@ export const treeFixtures = {
     props: { data: [node], keepMounted: true },
     rendersWith: ["data"],
     behaviourWrites: { node: ["--tree-level"], label: ["--tree-level"] },
+    keptOff: {
+      store: library.createTree(),
+      expandOnClick: true,
+      checkOnSpace: true,
+      selectOnClick: true,
+      allowRangeSelection: true,
+      withLines: true,
+      labels: { dragDropInstructions: "Move" },
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

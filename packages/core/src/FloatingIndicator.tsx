@@ -108,7 +108,7 @@ export function FloatingIndicator(rawProps: FloatingIndicatorProps) {
   });
   return (
     <Show when={indicator.followed()}>
-      <div {...root} ref={[indicator.ref, untrack(() => root.ref) ?? []]}>
+      <div {...root} ref={indicator.ref}>
         {props.children}
       </div>
     </Show>

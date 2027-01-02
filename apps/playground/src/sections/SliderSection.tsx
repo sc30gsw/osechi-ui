@@ -11,8 +11,9 @@ import {
 } from "#/src/sections/slider-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["restrictToMarks", "inverted", "disabled"] as const;
+const toggles = [sliderNames.thin, "restrictToMarks", "inverted", "disabled"] as const;
 const grams = (weight: number) => `${weight} g`;
+const litres = (amount: number) => `${amount} L`;
 
 export function SliderSection() {
   const { has, flip } = createToggles<(typeof toggles)[number]>([]);
@@ -36,6 +37,7 @@ export function SliderSection() {
           value={water()}
           onChange={(degrees) => setWater(degrees)}
           onChangeEnd={(degrees) => setTold(`Chosen: ${degrees} °C`)}
+          look={has(sliderNames.thin) ? "thin" : "thick"}
           restrictToMarks={has("restrictToMarks")}
           inverted={has("inverted")}
           disabled={has("disabled")}
@@ -74,6 +76,22 @@ export function SliderSection() {
         thumbProps={{ title: "Drag it, or press an arrow key" }}
         labelAlwaysOn
       />
+      <div style={{ "max-width": "24rem", padding: "2.5rem 1rem 2rem" }}>
+        <Slider
+          thumbLabel={sliderNames.pot}
+          min={0.5}
+          max={3.4}
+          precision={0}
+          defaultValue={2}
+          marks={[
+            { value: 0.5, label: "0.5 L" },
+            { value: 3.4, label: "3.4 L" },
+          ]}
+          label={litres}
+          thumbValueText={litres}
+          labelAlwaysOn
+        />
+      </div>
       <form
         style={{ "max-width": "24rem", padding: "1rem" }}
         onSubmit={(event) => {

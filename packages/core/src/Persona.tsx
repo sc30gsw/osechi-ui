@@ -24,6 +24,7 @@ import { PersonaPresence } from "#/src/PersonaPresence.tsx";
 import { PersonaText } from "#/src/PersonaText.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { useTheme } from "#/src/theme-context.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 
@@ -64,7 +65,9 @@ const styles = stylex.create({
     textAlign: { default: null, [nativeControl]: "start" },
     textDecoration: "none",
     touchAction: { default: null, [canPress]: "manipulation" },
-    transform: { default: null, [`${canPress}:active`]: "scale(0.985)" },
+    transform: { default: null, [`${canPress}:active`]: shrinks.to985 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
       default: "none",

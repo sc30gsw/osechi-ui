@@ -20,6 +20,19 @@ export const accordionFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: accordionItemWithControl, chevron: "v", order: 3 },
+    keptOff: {
+      multiple: true,
+      value: ["first"],
+      defaultValue: ["first"],
+      loop: true,
+      transitionDuration: 100,
+      disableChevronRotation: true,
+      disableCollapse: true,
+      chevronPosition: "left",
+      chevronIconSize: 12,
+      keepMounted: true,
+      keepMountedMode: "activity",
+    },
   },
   AccordionChevron: {
     tag: "span",
@@ -55,6 +68,7 @@ export const accordionFixtures = {
     elementProps: { children: true },
     keepsMotionUnstyled: true,
     props: { children: "Content" },
+    keptOff: { keepMounted: true, keepMountedMode: "activity" },
     within: "AccordionItem",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

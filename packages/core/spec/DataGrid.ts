@@ -1,4 +1,6 @@
 import { expect } from "vite-plus/test";
+import { expansionEntries } from "#/spec/data-grid-expansion.ts";
+import { dataGridMembers, twoRowsSelected } from "#/spec/data-grid-members.ts";
 import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
   computed,
@@ -23,9 +25,11 @@ import { rootPromises } from "#/spec/system-props.ts";
 const reference = {
   props: [
     "borderColor",
+    "children",
     "columns",
     "data",
     "emptyState",
+    "expandOnRowClick",
     "getRowProps",
     "height",
     "highlightOnHover",
@@ -36,6 +40,7 @@ const reference = {
     "onRowClick",
     "onRowDoubleClick",
     "radius",
+    "renderExpandedRow",
     "scrollAreaProps",
     "selectOnRowClick",
     "selectionHitArea",
@@ -43,6 +48,8 @@ const reference = {
     "sortIndicator",
     "sortIndicatorPosition",
     "sortedIcon",
+    "stickyHeader",
+    "stickyHeaderOffset",
     "store",
     "striped",
     "stripedColor",
@@ -55,9 +62,12 @@ const reference = {
     "withRowBorders",
     "withScrollArea",
     "withTableBorder",
+    "withTintedExpandedRows",
+    "withTreeLines",
   ],
   parts: [
     "root",
+    "frame",
     "scrollContainer",
     "table",
     "thead",
@@ -75,7 +85,25 @@ const reference = {
     "selectionControl",
     "dragHandle",
     "rowNumber",
+    "expandIcon",
+    "expandedRow",
+    "treeIndent",
+    "treeGuide",
+    "treeToggle",
+    "treeLabel",
     "emptyState",
+    "toolbar",
+    "globalFilter",
+    "rowCount",
+    "selectionBar",
+    "selectionBarCount",
+    "selectionBarClose",
+    "clearSelection",
+    "footer",
+    "footerStatus",
+    "footerPageSize",
+    "footerPagination",
+    "footerPages",
   ],
   variables: [
     "--data-grid-border-color",
@@ -84,6 +112,7 @@ const reference = {
     "--data-grid-min-height",
     "--data-grid-radius",
     "--data-grid-selection-hit-area",
+    "--data-grid-sticky-header-offset",
     "--data-grid-striped-color",
   ],
   exports: [],
@@ -971,6 +1000,93 @@ const layoutEntries: GridEntry[] = [
   },
 ];
 
+const stickyEntries: GridEntry[] = [
+  {
+    id: "DataGrid.sticky.header",
+    says: "stickyHeader keeps the header at the top of the grid while the rows scroll",
+    about: "prop stickyHeader",
+    fixture: grid({ height: 60, stickyHeader: true, withScrollArea: false }),
+    assert: (rendered) => {
+      const scroller = rendered.at({ part: "scrollContainer" });
+      const head = rendered.at({ part: "thead" });
+      const top = () => head.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop = 30;
+      expect(top()).toBe(0);
+      rendered.update({ stickyHeader: false });
+      expect(top()).toBe(-30);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sticky.offset",
+    says: "stickyHeaderOffset is how far below the top of the grid the header stays, in rem for a number",
+    about: "prop stickyHeaderOffset",
+    fixture: grid({ stickyHeader: true, stickyHeaderOffset: 8 }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "thead" }), "top")).toBe("8px");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sticky.offset-variable",
+    says: "stickyHeaderOffset writes --data-grid-sticky-header-offset on the root",
+    about: "variable --data-grid-sticky-header-offset",
+    fixture: grid({ stickyHeader: true, stickyHeaderOffset: 8 }),
+    assert: ({ root }) => {
+      expect(computed(root, "--data-grid-sticky-header-offset")).toBe(pixelsInRem(8));
+    },
+    status: "holds",
+  },
+];
+
+const barEntries: GridEntry[] = [
+  {
+    id: "DataGrid.bars.children",
+    says: "a toolbar stands over the rows, a selection bar takes its place while rows are selected, and other children stand under the rows",
+    about: "prop children",
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
+      fixture("DataGridRowCount", {}),
+      fixture("DataGridToolbar", {}, "Tools"),
+      fixture("DataGridSelectionBar", {}, "Move"),
+    ]),
+    assert: ({ root, at }) => {
+      const bar = at({ of: "DataGridSelectionBar", part: "root" });
+      const toolbar = at({ of: "DataGridToolbar", part: "root" });
+      const count = at({ of: "DataGridRowCount", part: "root" });
+      expect([...at({ part: "frame" }).children]).toEqual([
+        bar,
+        toolbar,
+        at({ part: "scrollContainer" }),
+        count,
+      ]);
+      expect(computed(at({ part: "frame" }), "display")).toBe("contents");
+      expect(computed(toolbar, "display")).toBe("none");
+      expect(root.dataset.selectionBarVisible).toBe("");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.bars.floating",
+    says: "beside a floating selection bar the frame of the toolbar and the rows takes the look of the card",
+    about: "part frame",
+    fixture: fixture("DataGrid", { store: twoRowsSelected }, [
+      fixture("DataGridToolbar", {}, "Tools"),
+      fixture("DataGridSelectionBar", { floating: true }, "Move"),
+    ]),
+    assert: ({ root, at }) => {
+      const frame = at({ part: "frame" });
+      const bar = at({ of: "DataGridSelectionBar", part: "root" });
+      expect([...root.children]).toEqual([frame, bar]);
+      expect(frame.contains(at({ of: "DataGridToolbar", part: "root" }))).toBe(true);
+      expect(frame.contains(at({ part: "table" }))).toBe(true);
+      expect(computed(root, "border-top-style")).toBe("none");
+      expect(computed(root, "background-color")).toBe("rgba(0, 0, 0, 0)");
+      expect(computed(frame, "border-top-style")).toBe("solid");
+    },
+    status: "holds",
+  },
+];
+
 const resizeEntries: GridEntry[] = [
   {
     id: "DataGrid.resize.last-column",
@@ -1013,7 +1129,29 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
       reference,
       fixture: untyped,
       otherPartsWith: { data: records },
-      partsElsewhere: ["resizeHandle", "resizeGuide", "dragHandle"],
+      partsElsewhere: [
+        "resizeHandle",
+        "resizeGuide",
+        "dragHandle",
+        "expandIcon",
+        "expandedRow",
+        "treeIndent",
+        "treeGuide",
+        "treeToggle",
+        "treeLabel",
+        "toolbar",
+        "globalFilter",
+        "rowCount",
+        "selectionBar",
+        "selectionBarCount",
+        "selectionBarClose",
+        "clearSelection",
+        "footer",
+        "footerStatus",
+        "footerPageSize",
+        "footerPagination",
+        "footerPages",
+      ],
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     ...rootPromises<typeof reference>("DataGrid", untyped),
@@ -1025,7 +1163,11 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...sortEntries,
     ...selectionEntries,
     ...layoutEntries,
+    ...stickyEntries,
     ...resizeEntries,
+    ...expansionEntries,
     ...rowOrderEntries,
+    ...barEntries,
+    ...dataGridMembers,
   ],
 };

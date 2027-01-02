@@ -597,6 +597,11 @@ type Leaf<R extends Reference> = {
   readonly member: (props: Props) => Fixture;
 };
 
+function centreOf(element: Element): readonly [number, number] {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return [left + width / 2, top + height / 2];
+}
+
 export function leafEntriesOf<R extends Reference>({
   family,
   about,
@@ -933,6 +938,22 @@ export function leafEntriesOf<R extends Reference>({
       status: "holds",
     },
     {
+      id: `${family}.loading.centre`,
+      says: `the loader of a loading ${family} stands in its centre, for each named size`,
+      about: "part loader",
+      fixture: member({ loading: true }),
+      assert: ({ root, at, update }) => {
+        for (const size of Object.keys(namedLengths)) {
+          update({ size });
+          const [x, y] = centreOf(at({ of: "Loader", part: "root" }));
+          const [rootX, rootY] = centreOf(root);
+          expect(Math.abs(x - rootX), `${size}, across`).toBeLessThan(0.5);
+          expect(Math.abs(y - rootY), `${size}, down`).toBeLessThan(0.5);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: `${family}.loading.aria`,
       says: `a loading ${family} has aria-disabled="true" and aria-busy="true"`,
       about: "prop loading",
@@ -964,4 +985,82 @@ export function leafEntriesOf<R extends Reference>({
       status: "holds",
     },
   ];
+}
+
+type Handed = {
+  readonly beside?: Props;
+  readonly given: unknown;
+  readonly read: (root: HTMLElement) => unknown;
+};
+
+const sectionsOf = (root: HTMLElement) =>
+  [...root.querySelectorAll("[data-position]")].map(({ textContent }) => textContent);
+
+const handedToTheButton = {
+  autoContrast: {
+    beside: { color: "yellow" },
+    given: false,
+    read: (root) => computed(root, "color"),
+  },
+  color: { given: "green", read: (root) => computed(root, "background-color") },
+  fullWidth: { given: true, read: (root) => computed(root, "display") },
+  gradient: {
+    beside: { variant: "gradient" },
+    given: { from: "red", to: "orange" },
+    read: (root) => computed(root, "background-image"),
+  },
+  justify: {
+    given: "space-between",
+    read: (root) => root.firstElementChild && computed(root.firstElementChild, "justify-content"),
+  },
+  leftSection: { given: "left", read: sectionsOf },
+  radius: { given: 0, read: (root) => computed(root, "border-top-left-radius") },
+  rightSection: { given: "right", read: sectionsOf },
+  size: { given: "lg", read: (root) => computed(root, "height") },
+  variant: { given: "light", read: (root) => computed(root, "background-color") },
+} as const satisfies Readonly<Record<string, Handed>>;
+
+type HandedProp = keyof typeof handedToTheButton;
+
+export function handedOnEntriesOf<R extends Reference>({
+  component,
+  member,
+  props = Object.keys(handedToTheButton) as HandedProp[],
+}: {
+  readonly component: string;
+  readonly member: (props: Props) => Fixture;
+  readonly props?: readonly HandedProp[];
+}): FunctionEntry<R>[] {
+  return [
+    ...props.map((prop) => {
+      const { beside = {}, given, read }: Handed = handedToTheButton[prop];
+      return {
+        id: `${component}.${prop}.handed-on`,
+        says: `${prop} changes the button, and without it the button is as before`,
+        about: `prop ${prop}`,
+        fixture: member(beside),
+        assert: async ({ root, update }: Rendered) => {
+          const before = read(root);
+          update({ [prop]: given });
+          await expect.poll(() => read(root)).not.toEqual(before);
+          update({ [prop]: undefined });
+          await expect.poll(() => read(root)).toEqual(before);
+        },
+        status: "holds",
+      };
+    }),
+    {
+      id: `${component}.onClick.not-taken`,
+      says: "onClick is not taken, so a click runs nothing but the action of the button",
+      about: "prop onClick",
+      fixture: member({}),
+      assert: ({ root, update }: Rendered) => {
+        let clicks = 0;
+        update({ onClick: () => (clicks += 1) });
+        root.click();
+        expect(clicks).toBe(0);
+      },
+      status: "holds",
+    },
+  ] as FunctionEntry<R>[];
 }

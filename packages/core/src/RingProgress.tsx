@@ -15,7 +15,8 @@ import {
 import { KeptUntilHydrated } from "#/src/kept-until-hydrated.tsx";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { type RingArc, ringLayout } from "#/src/ring-arcs.ts";
-import { type RingProgressSection, RingSection, whatTheRingWrites } from "#/src/ring-section.tsx";
+import { progressRoot } from "#/src/progress-root.ts";
+import { type RingProgressSection, RingSection } from "#/src/ring-section.tsx";
 import { ringProgressVariables } from "#/src/RingProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -26,7 +27,7 @@ const stroke = "var(--rp-curve-color, var(--rp-root-color))";
 const styles = stylex.create({
   root: {
     "--rp-label-offset": "1.5rem",
-    "--rp-root-color": tokens["--osechi-color-default"],
+    "--rp-root-color": `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     "--rp-size": "7.5rem",
     "--rp-start-angle": "270deg",
     "--rp-transition-duration": "300ms",
@@ -158,7 +159,7 @@ export function RingProgress(rawProps: RingProgressProps) {
       ...rootVariables,
       mod: () => sizeMod(props.size),
     }),
-    { root: whatTheRingWrites },
+    { root: progressRoot },
   );
   const curve = part("curve");
   const drawnAs = ({ length, round, start }: RingArc) => ({

@@ -16,7 +16,7 @@ import {
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
@@ -124,8 +124,10 @@ const styles = stylex.create({
     touchAction: "manipulation",
     transform: {
       default: null,
-      ":active:not(:disabled, [data-static], [data-disabled])": "scale(0.95)",
+      ":active:not(:disabled, [data-static], [data-disabled])": shrinks.to95,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "transform",

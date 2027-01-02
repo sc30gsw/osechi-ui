@@ -1135,6 +1135,7 @@ export const RowsInAnOrderOfTheUser: Story = {
     handle?.focus();
     await userEvent.keyboard("[Space][ArrowDown][Space]");
     await expect(namesIn(canvasElement).slice(0, 2)).toEqual([second, first]);
+    await waitFor(() => expect(canvasElement.getAnimations({ subtree: true })).toHaveLength(0));
   },
 };
 
@@ -1192,5 +1193,240 @@ export const ExportsRows: Story = {
     await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select row" })[0] as Element);
     await userEvent.click(canvas.getByRole("button", { name: "Only the selected rows" }));
     await expect(written()).toBe("Name,Role,City,Balance\nChidi Okafor,Engineer,Lagos,15300");
+  },
+};
+
+export const HoldsAToolbar: Story = {
+  render: (args) => {
+    const store = createDataGrid<Person>({
+      data: people,
+      columns,
+      withGlobalFilter: true,
+      withRowSelection: true,
+    });
+    return (
+      <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store}>
+        <DataGrid.Toolbar>
+          <DataGrid.GlobalFilter placeholder="Find a person" />
+          <DataGrid.RowCount />
+        </DataGrid.Toolbar>
+        <DataGrid.SelectionBar>
+          <Button size="xs" variant="light">
+            Invite
+          </Button>
+        </DataGrid.SelectionBar>
+      </DataGrid>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const rows = () => canvasElement.querySelectorAll("tbody tr").length;
+    const search = canvas.getByRole("textbox", { name: "Find a person" });
+    await userEvent.type(search, "leeds");
+    await expect(rows()).toBeLessThan(5);
+    await userEvent.clear(search);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all rows" }));
+    await expect(canvas.getByText("5 selected")).toBeVisible();
+    await expect(search).not.toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear selection" }));
+    await expect(search).toBeVisible();
+  },
+};
+
+const manyPeople: readonly Person[] = Array.from({ length: 24 }, (_, index) => {
+  const person = people[index % people.length] as Person;
+  return { ...person, id: `${index + 1}`, name: `${person.name} ${index + 1}` };
+});
+
+export const StickyHeader: Story = {
+  args: { height: 240, stickyHeader: true },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    await expect(head?.getBoundingClientRect().top).toBe(viewport?.getBoundingClientRect().top);
+  },
+};
+
+export const HeaderThatScrollsAway: Story = {
+  args: { height: 240, stickyHeader: false },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    const top = viewport?.getBoundingClientRect().top ?? Number.NaN;
+    await expect(head?.getBoundingClientRect().top).toBe(top - 120);
+  },
+};
+
+export const StickyHeaderOffset: Story = {
+  args: { height: 240, stickyHeader: true, stickyHeaderOffset: 16 },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    const top = viewport?.getBoundingClientRect().top ?? Number.NaN;
+    await expect(head?.getBoundingClientRect().top).toBe(top + 16);
+  },
+};
+
+const wideColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 220 }),
+  column.accessor("city", { header: "City", size: 220 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+function pinnedGrid(args: Partial<DataGridProps>, options: Partial<DataGridOptions<Person>>) {
+  const Grid = () => {
+    const own = {
+      data: manyPeople,
+      columns: wideColumns,
+      getRowId: ({ id }: Person) => id,
+    };
+    const store = createDataGrid<Person>(merge(own, options));
+    return <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />;
+  };
+  return (
+    <div style={{ width: "26rem" }}>
+      <Grid />
+    </div>
+  );
+}
+
+const sideColumns = { start: ["name"], end: ["balance"] };
+
+export const PinsColumns: Story = {
+  args: { height: 240, stickyHeader: true, striped: true, highlightOnHover: true },
+  render: (args) => pinnedGrid(args, { columnPinning: sideColumns, withRowSelection: true }),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const name = canvasElement.querySelector('td[data-column-id="name"]');
+    const before = name?.getBoundingClientRect().left;
+    viewport?.scrollTo({ left: 120 });
+    await expect(name?.getBoundingClientRect().left).toBe(before);
+  },
+};
+
+export const PinsColumnsRtl: Story = {
+  args: { height: 240, stickyHeader: true },
+  render: (args) => (
+    <DirectionProvider initialDirection="rtl" detectDirection={false}>
+      <div dir="rtl">{pinnedGrid(args, { columnPinning: sideColumns })}</div>
+    </DirectionProvider>
+  ),
+};
+
+export const PinsRows: Story = {
+  args: { height: 280, stickyHeader: true },
+  render: (args) =>
+    pinnedGrid(args, { rowPinning: { top: ["3"], bottom: ["5", "9"] }, withRowNumbers: true }),
+  play: async ({ canvasElement }) => {
+    const pinned = [...canvasElement.querySelectorAll<HTMLElement>("tr[data-pinned]")];
+    await expect(pinned.map((row) => row.dataset["rowId"])).toEqual(["3", "5", "9"]);
+  },
+};
+
+type Division = Person & { divisions?: readonly Division[] };
+
+const divisions: readonly Division[] = [
+  {
+    id: "asia",
+    name: "Asia",
+    role: "Region",
+    city: "Osaka",
+    balance: 1240,
+    divisions: [
+      { id: "kansai", name: "Kansai", role: "Team", city: "Osaka", balance: 640 },
+      { id: "kanto", name: "Kanto", role: "Team", city: "Tokyo", balance: 600 },
+    ],
+  },
+  { id: "europe", name: "Europe", role: "Region", city: "Leeds", balance: 87 },
+];
+
+function openableGrid(args: Partial<DataGridProps>, options: Partial<DataGridOptions<Person>>) {
+  const Grid = () => {
+    const own = { data: people.slice(0, 3), columns, getRowId: ({ id }: Person) => id };
+    const store = createDataGrid<Person>(merge(own, options));
+    return (
+      <DataGrid<Person>
+        renderExpandedRow={(open) => <p>More about {open.row.original.name}</p>}
+        {...(args as DataGridProps<Person>)}
+        store={store}
+      />
+    );
+  };
+  return <Grid />;
+}
+
+export const RowsThatOpen: Story = {
+  args: { expandOnRowClick: true },
+  render: (args) => openableGrid(args, { withRowExpansion: true }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Aiko Sato" }));
+    await expect(canvas.getByText("More about Aiko Sato")).toBeVisible();
+  },
+};
+
+export const RowsThatOpenByTheirButton: Story = {
+  args: { expandOnRowClick: false },
+  render: (args) => openableGrid(args, { withRowExpansion: true }),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("cell", { name: "Ben Carter" }));
+    await expect(canvas.queryByText("More about Ben Carter")).toBeNull();
+    const [first] = canvas.getAllByRole("button", { name: "Expand row" });
+    if (first) await userEvent.click(first);
+    await expect(canvas.getByText("More about Aiko Sato")).toBeVisible();
+  },
+};
+
+const fillOfTheOpenRow = (canvasElement: HTMLElement) =>
+  styleOf(canvasElement, "tr[data-expanded]").backgroundColor;
+
+export const TintedOpenRows: Story = {
+  args: { withTintedExpandedRows: true },
+  render: (args) => openableGrid(args, { expanded: { "2": true } }),
+  play: async ({ canvasElement }) => {
+    await expect(fillOfTheOpenRow(canvasElement)).not.toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
+export const PlainOpenRows: Story = {
+  args: { withTintedExpandedRows: false },
+  render: (args) => openableGrid(args, { expanded: { "2": true } }),
+  play: async ({ canvasElement }) => {
+    await expect(fillOfTheOpenRow(canvasElement)).toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
+const divisionTree = {
+  data: divisions,
+  getSubRows: (division: Person) => (division as Division).divisions,
+};
+
+export const Tree: Story = {
+  args: { withTreeLines: true },
+  render: (args) => openableGrid(args, divisionTree),
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Expand row" }));
+    await expect(canvas.getByText("Kansai")).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-line]")).toHaveLength(2);
+  },
+};
+
+export const TreeWithoutLines: Story = {
+  args: { withTreeLines: false },
+  render: (args) => openableGrid(args, { ...divisionTree, expanded: true }),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText("Kansai")).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-line]")).toHaveLength(0);
   },
 };

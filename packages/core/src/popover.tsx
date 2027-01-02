@@ -7,9 +7,11 @@ import type { StylesApiProps } from "#/src/part-props.ts";
 import { createPopoverBase, popoverDefaults, type PopoverOwnProps } from "#/src/popover-base.ts";
 import { PopoverContextMenu } from "#/src/popover-context-menu.tsx";
 import { PopoverContext, type PopoverPart } from "#/src/popover-context.ts";
+import { PopoverGroup, PopoverGroupContext } from "#/src/popover-group.tsx";
 import { PopoverOverlay } from "#/src/popover-overlay.tsx";
 import { PopoverTarget } from "#/src/popover-target.tsx";
 import { PopoverDropdown } from "#/src/PopoverDropdown.tsx";
+import { PopoverScrollArea } from "#/src/PopoverScrollArea.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { rootVariablesOf, varsResolverOf } from "#/src/vars-resolver.ts";
 import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
@@ -36,7 +38,7 @@ function Provided(props: LoadedPopoverProps): JSX.Element {
     <PopoverContext
       value={{ ...base, carried: carrierOf("Popover", props, theme, { passesUnstyled: true }) }}
     >
-      {props.children}
+      <PopoverGroupContext value={null}>{props.children}</PopoverGroupContext>
       <PopoverOverlay />
     </PopoverContext>
   );
@@ -56,6 +58,8 @@ export function Popover(rawProps: PopoverProps): JSX.Element {
 Popover.Target = PopoverTarget;
 Popover.ContextMenu = PopoverContextMenu;
 Popover.Dropdown = PopoverDropdown;
+Popover.Group = PopoverGroup;
+Popover.ScrollArea = PopoverScrollArea;
 Popover.classes = {
   dropdown: stableClass("Popover", "dropdown"),
   arrow: stableClass("Popover", "arrow"),

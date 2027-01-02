@@ -43,23 +43,21 @@ function firstOf(text: string): Opened | undefined {
   return first;
 }
 
+function openOnSource(cwd: string, branch: string, fields: string, shape: string): string {
+  const repository = repositoryAt(cwd, "source");
+  const list = ["pr", "list", "-R", repository, "--head", branch, "--json", fields, "--jq", shape];
+  return outputOf(cwd, ["src", ...list]);
+}
+
+export function headOnSource(cwd: string, branch: string): string | undefined {
+  return openOnSource(cwd, branch, "headRefOid", ".[0].headRefOid // empty") || undefined;
+}
+
 export const source: Forge = {
   remote: "source",
   openOn: (cwd, branch) =>
     firstOf(
-      outputOf(cwd, [
-        "src",
-        "pr",
-        "list",
-        "-R",
-        repositoryAt(cwd, "source"),
-        "--head",
-        branch,
-        "--json",
-        "number,baseRefName",
-        "--jq",
-        "[.[] | { number, base: .baseRefName }]",
-      ]),
+      openOnSource(cwd, branch, "number,baseRefName", "[.[] | { number, base: .baseRefName }]"),
     ),
   create: (cwd, { branch, base, title, bodyFile }) => [
     "src",
@@ -150,11 +148,35 @@ export async function keepBodyOnGithub(
   await untilSeen("The body as it was written", () => bodyOnGithub() === written || undefined);
 }
 
+type Billing = {
+  readonly publicCi: { readonly usedMilli: number; readonly freeMilli: number };
+  readonly enabled: boolean;
+  readonly left: { readonly ciMilli: number };
+  readonly overageEnabled: boolean;
+  readonly creditsBalance: number;
+  readonly period: { readonly end: number };
+};
+
+export function minutesSpentUntil(cwd: string): string | undefined {
+  const asked = "enabled,left,publicCi,overageEnabled,creditsBalance,period";
+  try {
+    const { enabled, left, publicCi, overageEnabled, creditsBalance, period }: Billing = JSON.parse(
+      outputOf(cwd, ["src", "billing", "view", "--json", asked]),
+    );
+    const spent = left.ciMilli <= 0 && publicCi.usedMilli >= publicCi.freeMilli;
+    return enabled && spent && !overageEnabled && creditsBalance <= 0
+      ? new Date(period.end).toISOString().slice(0, 10)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 type Run = { readonly id: string; readonly headSha: string; readonly status: string };
 
 export function runOnSource(
   cwd: string,
-  { head, base }: PullRequestRecord,
+  { head, base }: Pick<PullRequestRecord, "head" | "base">,
   branch: string,
 ): string | undefined {
   const { items }: { readonly items: readonly Run[] } = JSON.parse(

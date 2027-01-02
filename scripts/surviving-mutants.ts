@@ -65,11 +65,7 @@ export function fileOf(survivor: string): string {
 
 export function isMeasuredBy({ config, files }: MutationReport, survivor: string): boolean {
   const file = fileOf(survivor);
-  if (file in files) return true;
-  return (
-    config.mutate.some((pattern) => matchesGlob(file, pattern)) &&
-    !config.mutate.some((pattern) => pattern.startsWith("!") && matchesGlob(file, pattern.slice(1)))
-  );
+  return file in files || config.mutate.some((pattern) => matchesGlob(file, pattern));
 }
 
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;

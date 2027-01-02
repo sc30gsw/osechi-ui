@@ -1,7 +1,8 @@
-import { basename, join, matchesGlob, relative } from "node:path";
+import { join, matchesGlob, relative } from "node:path";
 import storybook from "#/apps/storybook/.storybook/main.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot, type StoriesJudged } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 
 const configDirectory = join(repositoryRoot, "apps/storybook/.storybook");
 const unreadStories =
@@ -50,13 +51,11 @@ export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
   storyRunOf(files, ["stories*(webkit)"]),
 );
 
+export const webkitStoryShards = webkitStoryRuns.map((_, at, { length }) => `${at + 1}/${length}`);
+
 export const firefoxStoryRuns = partsOf(storyFiles, mostStoryFilesInOneFirefox).map((files) =>
   storyRunOf(files, ["stories*(firefox)"]),
 );
-
-export function storyNameOf(file: string): string {
-  return basename(file, ".stories.tsx");
-}
 
 function judgingOnly(played: readonly string[]): Required<StoriesJudged> {
   return {
@@ -73,9 +72,13 @@ export const chromiumStoryRuns = partsOf(storyFiles, mostStoryFilesInOneChromium
   ...judgingOnly(files),
 }));
 
+export const darkChromiumStoryRuns = partsOf(storyFiles, mostStoryFilesInOneChromium).map((files) =>
+  storyRunOf(files, ["stories in*(chromium)"]),
+);
+
 export const everyStoryRuns = [
   ...chromiumStoryRuns,
-  storyRunOf(storyFiles, ["stories in*(chromium)"]),
+  ...darkChromiumStoryRuns,
   ...firefoxStoryRuns,
   ...webkitStoryRuns,
 ] as const;

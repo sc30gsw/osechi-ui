@@ -1,7 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { afterAll, afterEach, beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { DirectionProvider, Input, Slider } = (await import("#/dist/index.js")) as typeof Library;
@@ -235,6 +235,22 @@ test("a slider that is switched off during a drag shows that it takes none, also
   await release();
 });
 
+test("the thumb of a slider in a disabled fieldset shows that it takes no drag, also during one", async () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={disabled()}>
+      <Slider />
+    </fieldset>
+  ));
+  await press(0.5);
+  expect(getComputedStyle(thumb).cursor).toBe("grabbing");
+  setDisabled(true);
+  flush();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+  await release();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+});
+
 test("a handler that stops the key's way up leaves it to the slider, and one that prevents it does not", async () => {
   const { calls, ...handlers } = heardFrom();
   const { keys } = mounted(() => (
@@ -273,6 +289,44 @@ test("the label shows on hover and on focus, and leaves again", async () => {
   await expect.poll(label).toBeUndefined();
 });
 
+test("the thumb of a thin slider glows under the mouse, more during a drag, and not while it is switched off", async () => {
+  await commands.emulateReducedMotion(true);
+  onTestFinished(() => commands.emulateReducedMotion(false));
+  const [isOff, setIsOff] = createSignal(false);
+  const [isFieldsetOff, setIsFieldsetOff] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={isFieldsetOff()}>
+      <div>
+        <Slider aria-label="Volume" look="thin" defaultValue={50} disabled={isOff()} />
+      </div>
+    </fieldset>
+  ));
+  const glow = () => {
+    const shadow = getComputedStyle(thumb, "::before").boxShadow;
+    const [, around] = shadow.matchAll(/0px 0px 0px ([\d.]+)px/g);
+    return Number(around?.[1]);
+  };
+  expect(glow(), "at rest").toBe(0);
+  await userEvent.hover(thumb);
+  await expect.poll(glow, { message: "under the mouse" }).toBe(2);
+  await press(0.5);
+  await expect.poll(glow, { message: "during a drag" }).toBe(4);
+  await release();
+  await expect.poll(glow, { message: "after the drag" }).toBe(2);
+  setIsOff(true);
+  flush();
+  expect(glow(), "disabled").toBe(0);
+  setIsOff(false);
+  setIsFieldsetOff(true);
+  flush();
+  expect(glow(), "in a disabled fieldset").toBe(0);
+});
+
+test("a tabindex of the app stays on the root", () => {
+  const { thumb } = mounted(() => <Slider tabindex={0} />);
+  expect(thumb.closest(".osechi-Slider-root")?.getAttribute("tabindex")).toBe("0");
+});
+
 test("the label and the messages of an Input.Wrapper name and describe the thumb", () => {
   const { thumb } = mounted(() => (
     <Input.Wrapper label="Volume" description="In percent">
@@ -285,4 +339,74 @@ test("the label and the messages of an Input.Wrapper name and describe the thumb
       .map((id) => document.getElementById(id)?.textContent)
       .join(" ");
   expect([textOf("aria-labelledby"), textOf("aria-describedby")]).toEqual(["Volume", "In percent"]);
+});
+
+test("in an Input.Wrapper, the thumb keeps the id of thumbProps and the label marks no required field", () => {
+  const { thumb, host } = mounted(() => (
+    <Input.Wrapper label="Volume" description="In percent">
+      <Slider thumbProps={{ id: "volume" }} />
+    </Input.Wrapper>
+  ));
+  expect(thumb.id).toBe("volume");
+  expect(host.querySelector(".osechi-InputWrapper-required")).toBeNull();
+});
+
+test("a press on a slider that is cut off by the area around it does not scroll that area", async () => {
+  const { press, release, one, now } = mounted(() => (
+    <div data-testid="area" style={{ height: "40px", overflow: "auto" }}>
+      <div style={{ height: "30px" }} />
+      <Slider label={null} />
+      <div style={{ height: "300px" }} />
+    </div>
+  ));
+  await nextFrame();
+  await press(0.5);
+  await release();
+  expect([now(), one('[data-testid="area"]').scrollTop]).toEqual(["50", 0]);
+});
+
+test("a click on the thumb reaches the thumb's own handler and nothing around the slider", async () => {
+  const heard: string[] = [];
+  const { thumb, host } = mounted(() => (
+    <div onClick={() => heard.push("around")}>
+      <Slider thumbProps={{ onClick: () => heard.push("thumb") }} />
+      <button type="button">Beside</button>
+    </div>
+  ));
+  await userEvent.click(thumb);
+  expect(heard).toEqual(["thumb"]);
+  await userEvent.click(host.querySelectorAll("button")[0]);
+  expect(heard).toEqual(["thumb", "around"]);
+});
+
+test("a slider with no thumbProps and no marks takes a click on its thumb and draws no mark", async () => {
+  const errors: unknown[] = [];
+  const failed = (event: ErrorEvent) => errors.push(event.error);
+  window.addEventListener("error", failed);
+  cleanups.push(() => window.removeEventListener("error", failed));
+  const { thumb, host } = mounted(() => <Slider />);
+  await userEvent.click(thumb);
+  expect(errors).toEqual([]);
+  expect(host.querySelectorAll(".osechi-Slider-markWrapper").length).toBe(0);
+});
+
+test("the thumb's own ref gets the thumb, and a key on the slider around it moves the value and the focus to the thumb", async () => {
+  const given: Element[] = [];
+  const { thumb, now, one } = mounted(() => (
+    <Slider defaultValue={20} thumbProps={{ ref: (element) => void given.push(element) }} />
+  ));
+  expect(given).toEqual([thumb]);
+  one(".osechi-Slider-root").focus();
+  await userEvent.keyboard("{ArrowRight}");
+  flush();
+  expect([now(), document.activeElement]).toEqual(["21", thumb]);
+});
+
+test("a slider tells its own changes only, and not those of a field inside its thumb", () => {
+  const heard: unknown[] = [];
+  const { one } = mounted(() => (
+    <Slider thumbLabel="Volume" thumbChildren={<input />} onChange={(value) => heard.push(value)} />
+  ));
+  one('[role="slider"] input').dispatchEvent(new Event("change", { bubbles: true }));
+  expect(heard).toEqual([]);
 });

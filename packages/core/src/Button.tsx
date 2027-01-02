@@ -32,6 +32,7 @@ import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { shrinks } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -100,10 +101,12 @@ const own = stylex.create({
     paddingInline: "var(--button-padding-x)",
     transform: {
       default: null,
-      ":active:not(:disabled, [data-disabled])": "scale(0.97)",
-      '[data-size="xs"]:active:not(:disabled, [data-disabled])': "scale(0.98)",
-      '[data-size="md"]:active:not(:disabled, [data-disabled])': "scale(0.96)",
+      ":active:not(:disabled, [data-disabled])": shrinks.to97,
+      '[data-size="xs"]:active:not(:disabled, [data-disabled])': shrinks.to98,
+      '[data-size="md"]:active:not(:disabled, [data-disabled])': shrinks.to96,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     width: {
       default: null,
       "[data-block]": "100%",
@@ -115,24 +118,24 @@ const own = stylex.create({
     gap: tokens["--osechi-spacing-xs"],
     height: "100%",
     justifyContent: "var(--button-justify, center)",
-    overflow: "visible",
-    width: "100%",
-  },
-  label: {
-    alignItems: "center",
-    display: "inline-flex",
-    height: "100%",
     opacity: {
       default: 1,
       "[data-loading]": 0,
     },
-    overflow: "hidden",
+    overflow: "visible",
     transitionDuration: "150ms",
     transitionProperty: {
       default: "opacity",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-smooth"],
+    width: "100%",
+  },
+  label: {
+    alignItems: "center",
+    display: "inline-flex",
+    height: "100%",
+    overflow: "hidden",
     whiteSpace: "nowrap",
   },
   loader: {},
@@ -248,7 +251,7 @@ export function Button(rawProps: ButtonProps) {
           </span>
         )}
       </ButtonLoading>
-      <span {...part("inner")}>
+      <span {...part("inner")} data-loading={focusAttrs().dataLoading ? "" : undefined}>
         <Show when={hasLeftSection()}>
           <span {...part("section")} data-position="left">
             {left()}

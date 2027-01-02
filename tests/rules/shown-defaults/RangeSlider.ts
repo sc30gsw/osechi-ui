@@ -2,6 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const rangeSliderDefaults = {
   RangeSlider: {
+    look: '"thick"',
     max: "100",
     min: "0",
     minRange: "10",

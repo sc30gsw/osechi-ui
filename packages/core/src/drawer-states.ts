@@ -42,13 +42,10 @@ function nearestTo(
   points: readonly DrawerSnapPoint[],
   size: number,
 ): DrawerSnapPoint {
-  const [smallestFirst, ...others] = points.toSorted((a, b) => restOf(b, size) - restOf(a, size));
-  if (smallestFirst === undefined) throw new Error("A Drawer with snap points has at least one.");
   const distance = (point: DrawerSnapPoint) => Math.abs(offset - restOf(point, size));
-  return others.reduce(
-    (nearest, point) => (distance(point) < distance(nearest) ? point : nearest),
-    smallestFirst,
-  );
+  return points
+    .toSorted((a, b) => restOf(b, size) - restOf(a, size))
+    .reduce((nearest, point) => (distance(point) < distance(nearest) ? point : nearest));
 }
 
 export function swipeEnd(

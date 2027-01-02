@@ -43,7 +43,6 @@ function createAsked<T extends object>(
 ) {
   const [shown, set] = createUncontrolled<T>({
     value: () => access(value),
-    defaultValue: () => first,
     finalValue: first,
     onChange,
   });

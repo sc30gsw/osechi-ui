@@ -69,6 +69,31 @@ export const createMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMove.drag.start-position",
+      says: "gives onScrubStart the pressed position, x from the right in rtl, and undefined for an element with no height",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const element = placedArea();
+        const starts: (MovePosition | undefined)[] = [];
+        const { ref } = mount(() =>
+          library.createMove<HTMLElement>(
+            () => undefined,
+            { onScrubStart: (at) => starts.push(at) },
+            "rtl",
+          ),
+        );
+        ref(element);
+        flush();
+        mouse(element, "mousedown", inArea(0.25, 0.5));
+        mouse(document, "mouseup");
+        element.style.height = "0";
+        mouse(element, "mousedown", inArea(0.25, 0.5));
+        mouse(document, "mouseup");
+        expect(starts).toEqual([{ x: 0.75, y: 0.5 }, undefined]);
+      },
+    },
+    {
       id: "createMove.drag.once-per-frame",
       says: "gives the last position of a frame once, however often the pointer moved in it",
       status: "holds",

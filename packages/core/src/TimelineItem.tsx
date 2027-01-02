@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { children, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import {
   createParts,
@@ -202,7 +202,7 @@ export function TimelineItem(rawProps: TimelineItemProps) {
   const oppositeAt = (first: boolean) =>
     rendersSomething(opposite()) && isOppositeFirst() === first;
   return (
-    <div {...root} ref={[untrack(() => props.ref) ?? [], joined.ref]}>
+    <div {...root} ref={joined.ref}>
       <Show when={oppositeAt(true)}>
         <div {...part("itemOpposite")} data-opposite="">
           {opposite()}

@@ -5,16 +5,11 @@ import type { OsechiColor } from "#/src/colors.ts";
 import { createBehaviour, progress } from "#/src/headless.ts";
 import type { Look } from "#/src/joined-look.ts";
 import type { GivenToPart } from "#/src/parts.ts";
+import { progressRoot } from "#/src/progress-root.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { percentOf } from "#/src/ring-arcs.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { TooltipFloating } from "#/src/TooltipFloating.tsx";
-
-export const whatTheRingWrites = {
-  slot: "root",
-  ours: ["aria-labelledby", "data-complete", "data-progressing", "data-slot"],
-  sdkStyle: () => ({}),
-} as const;
 
 type DrawnByTheRing =
   | "class"
@@ -67,7 +62,7 @@ export function RingSection(props: RingSectionProps) {
             style: { "--rp-curve-color": getThemeColor(props.section.color, theme()) },
           })),
       },
-      { curve: whatTheRingWrites },
+      { curve: progressRoot },
     )
     .part("curve");
   const given = createMemo(() => {

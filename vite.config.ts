@@ -24,6 +24,7 @@ import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { serverPageCommands } from "#/packages/core/tests/server-page-command.ts";
 import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
@@ -41,7 +42,7 @@ const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests =
-  "packages/{carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
+  "packages/{animated,carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const fullscreenTests = "packages/primitives/tests/create-fullscreen-*.browser.test.ts";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
@@ -226,7 +227,7 @@ const projects = [
         include: specTestsInTheirRoot,
         preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
-        commands: { ...specCommands, ...formalCommands },
+        commands: { ...specCommands, ...formalCommands, ...serverPageCommands },
       }),
     ),
     {

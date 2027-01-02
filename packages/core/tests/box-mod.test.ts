@@ -199,3 +199,8 @@ test("an empty variant writes data-variant as the empty string, and a variant th
   expect(boxAttributes({ variant: "" }, [])).toStrictEqual({ "data-variant": "" });
   expect(boxAttributes({ variant: 5 }, [])).toStrictEqual({});
 });
+
+test("one character that HTML does not allow, at either end, makes a name no attribute", () => {
+  for (const name of ["=a", "a=", " a", "a>"]) expect(isAttributeName(name)).toBe(false);
+  expect(isAttributeName("a")).toBe(true);
+});

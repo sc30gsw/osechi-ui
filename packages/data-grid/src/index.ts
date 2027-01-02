@@ -1,4 +1,19 @@
 export { DataGrid, type DataGridProps } from "#/src/DataGrid.tsx";
+export {
+  DataGridClearSelection,
+  type DataGridClearSelectionProps,
+} from "#/src/DataGridClearSelection.tsx";
+export { DataGridFooter, type DataGridFooterProps } from "#/src/DataGridFooter.tsx";
+export {
+  DataGridGlobalFilter,
+  type DataGridGlobalFilterProps,
+} from "#/src/DataGridGlobalFilter.tsx";
+export { DataGridRowCount, type DataGridRowCountProps } from "#/src/DataGridRowCount.tsx";
+export {
+  DataGridSelectionBar,
+  type DataGridSelectionBarProps,
+} from "#/src/DataGridSelectionBar.tsx";
+export { DataGridToolbar, type DataGridToolbarProps } from "#/src/DataGridToolbar.tsx";
 export { autosizeColumns, type AutosizeColumnsOptions } from "#/src/autosize-columns.ts";
 export { booleanOperators, numberOperators, stringOperators } from "#/src/constants.ts";
 export { type ClipboardCopyOptions, copyToClipboard } from "#/src/copy-to-clipboard.ts";

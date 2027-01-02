@@ -55,7 +55,7 @@ const project: TreeNodeData[] = [
 
 const listed = (values: readonly string[]) => values.join(", ") || "none";
 
-const aMoment = () => new Promise((resolve) => setTimeout(resolve, 200));
+const aMoment = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function FileTree() {
   const { has, flip } = createToggles<Toggle>(["Lines"]);
@@ -167,12 +167,69 @@ const logs: TreeNodeData[] = Array.from({ length: 100 }, (_, day) => ({
   })),
 }));
 
-const renderLog: RenderTreeNode = (row) => (
+const renderWithArrow: RenderTreeNode = (row) => (
   <div {...row.elementProps}>
     <span aria-hidden="true">{row.hasChildren ? (row.expanded ? "▾" : "▸") : "·"}</span>
     <span>{row.node.label}</span>
   </div>
 );
+
+const albumOf = (name: string, photos: readonly string[]): TreeNodeData => ({
+  value: name,
+  label: name,
+  children: photos.map((photo) => ({ value: `${name}/${photo}`, label: photo })),
+});
+
+const albums: TreeNodeData[] = [
+  albumOf("Spring", ["Tulips.jpg", "Picnic.jpg"]),
+  albumOf("Summer", ["Lake.jpg"]),
+  albumOf("Autumn", ["Leaves.jpg"]),
+  albumOf("Winter", ["Snow.jpg"]),
+  albumOf("Birthdays", ["Balloons.jpg", "Candles.jpg"]),
+  albumOf("Ana's wedding", ["Rings.jpg"]),
+  albumOf("Ana's dog", ["Walk.jpg"]),
+];
+
+const birthdaysWithCake = albumOf("Birthdays", ["Balloons.jpg", "Candles.jpg", "Cake.jpg"]);
+
+function PhotoAlbums() {
+  const [data, setData] = createSignal(albums);
+  const tree = createTree();
+  return (
+    <Stack data-testid="tree-albums">
+      <Tree
+        aria-label="Photo albums"
+        data={data()}
+        store={tree}
+        renderNode={renderWithArrow}
+        maw={360}
+        style={{ height: "11.25rem", overflow: "auto" }}
+        onDragDrop={(payload) => setData((before) => moveTreeNode(before, payload))}
+      />
+      <Group>
+        <Button
+          onClick={async () => {
+            tree.scrollTo("Birthdays/Cake.jpg");
+            await aMoment();
+            setData((before) =>
+              mergeAsyncChildren(before, "Birthdays", birthdaysWithCake.children ?? []),
+            );
+          }}
+        >
+          Upload Cake.jpg to Birthdays
+        </Button>
+        <Button
+          onClick={async () => {
+            await aMoment(2000);
+            setData((before) => before.filter(({ value }) => !value.startsWith("Ana's")));
+          }}
+        >
+          Ana deletes her albums in 2 seconds
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
 
 function LongTree() {
   const tree = createTree();
@@ -208,7 +265,7 @@ function LongTree() {
                 hasChildren={row().hasChildren}
                 expanded={row().expanded}
                 linesPath={row().linesPath}
-                renderNode={renderLog}
+                renderNode={renderWithArrow}
                 expandOnClick
                 expandOnSpace
                 checkOnSpace={false}
@@ -239,6 +296,7 @@ export function TreeSection() {
       <Stack gap="xl">
         <FileTree />
         <FilteredTree />
+        <PhotoAlbums />
         <LongTree />
       </Stack>
     </section>

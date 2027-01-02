@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import type { Locator } from "playwright";
+import type { Locator, Page } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
@@ -29,6 +29,28 @@ const valuesIn = (tree: Locator) =>
   tree
     .getByRole("treeitem", { includeHidden: true })
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-value")));
+
+const albumsIn = (page: Page) => {
+  const card = inSection(page, "tree").getByTestId("tree-albums");
+  const tree = card.getByRole("tree", { name: "Photo albums", exact: true });
+  return {
+    tree,
+    upload: card.getByRole("button", { name: "Upload Cake.jpg to Birthdays", exact: true }),
+    told: () => card.locator('[aria-live="assertive"]').textContent(),
+    anaDeletes: async () => {
+      await card
+        .getByRole("button", { name: "Ana deletes her albums in 2 seconds", exact: true })
+        .dispatchEvent("click");
+      await expect.poll(() => valuesIn(tree)).not.toContain("Ana's dog");
+    },
+  };
+};
+
+const isInView = async (box: Locator, row: Locator) => {
+  const [outer, inner] = [await box.boundingBox(), await row.boundingBox()];
+  if (outer === null || inner === null) return false;
+  return inner.y >= outer.y - 1 && inner.y + inner.height <= outer.y + outer.height + 1;
+};
 
 describe("Tree in a freshly hydrated page", () => {
   test("a press and the keys open folders, a folder loads what is in it, and every file can be shown at once", async ({
@@ -172,6 +194,110 @@ describe("Tree in a freshly hydrated page", () => {
       .poll(() => valuesIn(tree))
       .toEqual(["src", "src/components", "src/components/Card.tsx"]);
     await caption(browser, name, "card で検索した後: 合うファイルと上のフォルダーが残りました。");
+  });
+
+  test("a photo uploaded into a closed album is scrolled to as soon as it comes", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "tree", name);
+    const { tree, upload } = albumsIn(playwrightPage(hydrated));
+    const cake = rowIn(tree, "Birthdays/Cake.jpg");
+    const still = { image: "scroll-to-an-upload", parts: [tree, upload, cake] };
+
+    await tree.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    expect(await nodeIn(tree, "Birthdays").getAttribute("aria-expanded")).toBe("false");
+    await caption(
+      browser,
+      name,
+      "ボタンを押す前：一覧（1）は先頭にあり、Birthdays は閉じている。",
+      still,
+    );
+    await upload.click();
+    await cake.waitFor();
+    await expect.poll(() => isInView(tree, cake)).toBe(true);
+    await caption(
+      browser,
+      name,
+      "ボタン（2）を押した後：届いた Cake.jpg（3）まで一覧がスクロールした。",
+      still,
+    );
+    expect(await nodeIn(tree, "Birthdays").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("an album that the keys move goes to a place that is left after another person deletes albums", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "tree", name);
+    const { tree, anaDeletes, told } = albumsIn(playwrightPage(hydrated));
+    const spring = nodeIn(tree, "Spring");
+
+    await tree.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await spring.focus();
+    await spring.press("Control+ArrowDown");
+    await spring.press("End");
+    expect(await told()).toBe("Spring after Ana's dog");
+    await caption(
+      browser,
+      name,
+      "削除の前：Spring をキーで運び、最後の Ana's dog（1）の下に線が出ている。",
+      { image: "move-while-albums-go", parts: [rowIn(tree, "Ana's dog")] },
+    );
+    await anaDeletes();
+    await spring.press("ArrowUp");
+    await expect.poll(told).toBe("Spring after Birthdays");
+    await caption(
+      browser,
+      name,
+      "Ana のアルバム 2 つが消え、上の矢印を押した後：残った Birthdays（1）の下に線が移った。",
+      { image: "move-while-albums-go", parts: [rowIn(tree, "Birthdays")] },
+    );
+    await spring.press("Enter");
+    await expect
+      .poll(() => valuesIn(tree))
+      .toEqual(["Summer", "Autumn", "Winter", "Birthdays", "Spring"]);
+    await caption(browser, name, "Enter を押した後：Spring（1）が最後に置かれた。", {
+      image: "move-while-albums-go",
+      parts: [rowIn(tree, "Spring")],
+    });
+  });
+
+  test("Enter cancels the move of an album whose place another person deleted, and the keys work again", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "tree", name);
+    const { tree, anaDeletes, told } = albumsIn(playwrightPage(hydrated));
+    const spring = nodeIn(tree, "Spring");
+    const springRow = rowIn(tree, "Spring");
+
+    await tree.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await spring.focus();
+    await spring.press("Control+ArrowDown");
+    await spring.press("End");
+    await anaDeletes();
+    await caption(
+      browser,
+      name,
+      "Enter を押す前：置く場所は消えたが、Spring（1）はまだ運んでいる途中で薄い。",
+      { image: "cancel-a-place-that-went", parts: [springRow] },
+    );
+    await spring.press("Enter");
+    await expect.poll(told).toBe("Move cancelled, Spring returned to its original position");
+    expect(await valuesIn(tree)).toEqual(["Spring", "Summer", "Autumn", "Winter", "Birthdays"]);
+    await caption(
+      browser,
+      name,
+      "Enter を押した後：移動をやめ、Spring（1）は元の濃さで元の場所にある。",
+      { image: "cancel-a-place-that-went", parts: [springRow] },
+    );
+    await spring.press("ArrowDown");
+    await expect.poll(() => holdsFocus(nodeIn(tree, "Summer"))).toBe(true);
+    await caption(browser, name, "下の矢印を押した後：キーは元どおり動き、Summer（1）へ移った。", {
+      image: "cancel-a-place-that-went",
+      parts: [rowIn(tree, "Summer")],
+    });
   });
 
   test("a list of 10,100 rows renders the ones in view, and End reaches the last", async ({

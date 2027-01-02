@@ -210,6 +210,7 @@ function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
 }
 
 const placements = [
+  "Affix",
   "AroundAField",
   "InSlot",
   "InTheGrid",

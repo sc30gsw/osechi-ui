@@ -42,6 +42,7 @@ The package exports each component below with its props type, such as `Accordion
 - `ComboboxSearch`, with `ComboboxSearchProps`
 - `Container`, with `ContainerProps`
 - `DataList`, with `DataListProps`, carries `DataList.Item`, `DataList.ItemLabel`, `DataList.ItemValue`
+- `Dialog`, with `DialogProps`
 - `Divider`, with `DividerProps`
 - `Drawer`, with `DrawerProps`, carries `Drawer.Root`, `Drawer.Overlay`, `Drawer.Content`, `Drawer.Header`, `Drawer.Title`, `Drawer.CloseButton`, `Drawer.Body`, `Drawer.Footer`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`

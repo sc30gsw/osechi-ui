@@ -77,14 +77,14 @@ describe("a layer that asks before it closes, in a freshly hydrated page", () =>
     await field.fill("Buy black beans");
     await settled(page);
     await caption(browser, component, "前：文字を変えた。まだ保存していない。", {
-      image: "asked",
+      image: "unsaved-text",
       parts: [field],
     });
     await page.keyboard.press("Escape");
     await question.waitFor();
     await settled(page);
     await caption(browser, component, "後：Escape を押すと、閉じずに確認の Modal が開く。", {
-      image: "asked",
+      image: "unsaved-text",
       parts: [question],
     });
     await answer("Keep writing").click();
@@ -94,7 +94,7 @@ describe("a layer that asks before it closes, in a freshly hydrated page", () =>
       browser,
       component,
       "後：Keep writing を押すと、元の Modal に戻る。文字は残っている。",
-      { image: "asked", parts: [field] },
+      { image: "unsaved-text", parts: [field] },
     );
     expect(await field.inputValue()).toBe("Buy black beans");
 
@@ -103,7 +103,7 @@ describe("a layer that asks before it closes, in a freshly hydrated page", () =>
     await dialog.waitFor({ state: "hidden" });
     await settled(page);
     await caption(browser, component, "後：もう一度閉じて Leave を押すと、両方とも閉じる。", {
-      image: "asked",
+      image: "unsaved-text",
       parts: [readout],
     });
     expect(await readout.textContent()).toBe(

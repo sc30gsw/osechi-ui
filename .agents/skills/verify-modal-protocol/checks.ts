@@ -40,8 +40,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/modal-base.ts",
-          replace: "untrack(() => props.onClose)?.();",
-          with: "untrack(() => props.onClose);",
+          replace: "guards.ask(() => props.onClose?.())",
+          with: "guards.ask(() => undefined)",
         },
       ],
       steps: [failsOnTheFirstSequence],

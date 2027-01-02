@@ -30,7 +30,7 @@ import {
 import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
-import { bindHoldWithinTheElement, type Hold } from "#/src/internal-hold.ts";
+import { bindHoldWithinTheElement } from "#/src/internal-hold.ts";
 import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
@@ -150,7 +150,7 @@ export type HoldConfirmProps = ElementProps<
     failedLabel?: JSX.Element;
     /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
-    /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when the action ends. */
+    /** How long `done` stays before the button can be used again, in milliseconds. `Infinity` keeps it for ever. Read when `done` begins. */
     resetAfter?: number;
     /** Called with what `onConfirm` threw, or what its promise was refused with. Without it the page reports the error. */
     onError?: (error: unknown) => void;
@@ -244,11 +244,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     arm(undefined);
     action.start();
   };
-  let hold: Hold | undefined;
   const isDisabled = (element: Element) => element.matches(":disabled, [data-disabled]");
   const pressShortly = (event: MouseEvent & { readonly currentTarget: Element }) => {
     event.preventDefault();
-    if (isDisabled(event.currentTarget) || hold?.isTheClickOfAPressThatLeft(event)) return;
+    if (isDisabled(event.currentTarget)) return;
     const now = performance.now();
     const press = shortPressOn(armAt(armedSince, now), action.canStart());
     if (press === "confirms") confirm();
@@ -264,15 +263,14 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
         if (event.repeat && event.key === "Enter") event.preventDefault();
       };
       element.addEventListener("keydown", ignoreHeldEnter);
-      const bound = bindHoldWithinTheElement(element, {
+      const release = bindHoldWithinTheElement(element, {
         delay,
         disabled: () => isDisabled(element) || !action.canStart(),
         onPress: () => prepareAnnouncements(element.ownerDocument),
         onHold: confirm,
       });
-      hold = bound;
       return () => {
-        bound.release();
+        release();
         element.removeEventListener("keydown", ignoreHeldEnter);
       };
     },

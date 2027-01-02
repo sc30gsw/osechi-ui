@@ -198,7 +198,7 @@ const pressEntries: HoldConfirmEntry[] = [
         const ends = {
           Escape: () => key("keydown", "Escape"),
           "the loss of focus": () => root.dispatchEvent(new FocusEvent("blur")),
-          "a move off it": () => pointer("pointermove", { clientX: -1, clientY: -1 }),
+          "a move off it": () => pointer("pointermove", { clientX: -20, clientY: -20 }),
         };
         for (const [name, end] of Object.entries(ends)) {
           pointer("pointerdown");
@@ -237,6 +237,57 @@ const pressEntries: HoldConfirmEntry[] = [
 
         pointer("pointerdown", start);
         pointer("pointermove", { clientX: right - 2, clientY: start.clientY });
+        await pass(1000);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.swallowed-click",
+    says: "a press that leaves the button, before or after it confirms, clicks nothing around it, and the next press does",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const around = root.parentElement as HTMLElement;
+      const onClick = vi.fn<() => void>();
+      around.addEventListener("click", onClick);
+      const { left, right, top } = root.getBoundingClientRect();
+      const inside = { clientX: left + 20, clientY: top + 2 };
+      const outside = { clientX: right + 20, clientY: top + 2 };
+      const clickAround = () =>
+        around.dispatchEvent(
+          new PointerEvent("click", { bubbles: true, cancelable: true, detail: 1, pointerId: 1 }),
+        );
+      await handed(rendered, {}, async ({ pass, pointer }) => {
+        for (const heldFor of [100, 1000]) {
+          pointer("pointerdown", inside);
+          await pass(heldFor);
+          pointer("pointermove", outside);
+          pointer("pointerup", outside);
+          clickAround();
+          await pass(0);
+        }
+        expect(onClick).not.toHaveBeenCalled();
+        clickAround();
+        expect(onClick).toHaveBeenCalledTimes(1);
+      });
+      around.removeEventListener("click", onClick);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.tremor",
+    says: "a pointer that trembles at the very edge of the button still confirms",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { left, top } = rendered.root.getBoundingClientRect();
+      await handed(rendered, { onConfirm }, async ({ pass, pointer }) => {
+        pointer("pointerdown", { clientX: left + 1, clientY: top + 10 });
+        pointer("pointermove", { clientX: left - 2, clientY: top + 11 });
         await pass(1000);
         expect(onConfirm).toHaveBeenCalledTimes(1);
       });

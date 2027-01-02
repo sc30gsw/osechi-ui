@@ -70,12 +70,12 @@ export function createAction(given: ActionGiven): Action {
     if (!canStart()) return;
     const ofTheApp = given.status();
     const run = ofTheApp === undefined ? take({ kind: "start" }) : undefined;
-    const shownLongEnough =
-      run !== undefined && new Promise((resolve) => setTimeout(resolve, leastPending));
     const settle = (kind: "landed" | "refused") => {
       if (shownLongEnough) void shownLongEnough.then(() => take({ kind, run }));
     };
     const result = (async () => given.run())();
+    const shownLongEnough =
+      run !== undefined && new Promise((resolve) => setTimeout(resolve, leastPending));
     result.then(
       () => settle("landed"),
       (error) => {

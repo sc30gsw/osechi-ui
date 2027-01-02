@@ -1,5 +1,7 @@
 import { bindHold } from "@osechi/core/authoring";
 
+const tremor = 10;
+
 type HoldGiven = {
   readonly delay: number;
   readonly disabled: () => boolean;
@@ -7,29 +9,42 @@ type HoldGiven = {
   readonly onHold: () => void;
 };
 
-export type Hold = {
-  readonly release: () => void;
-  readonly isTheClickOfAPressThatLeft: (click: MouseEvent) => boolean;
-};
+function swallowTheClickOf(press: PointerEvent, page: Document): void {
+  const swallowing = new AbortController();
+  const first = { capture: true, signal: swallowing.signal };
+  const end = () => swallowing.abort();
+  const swallow = (click: MouseEvent) => {
+    if ("pointerId" in click && click.pointerId !== press.pointerId) return;
+    click.preventDefault();
+    click.stopPropagation();
+  };
+  const endAfterTheClick = (release: PointerEvent) => {
+    if (release.pointerId === press.pointerId) setTimeout(end);
+  };
+  page.addEventListener("click", swallow, first);
+  page.addEventListener("pointerdown", end, first);
+  page.addEventListener("pointerup", endAfterTheClick, first);
+  page.addEventListener("pointercancel", endAfterTheClick, first);
+}
 
-export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven): Hold {
+export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven): () => void {
   const page = element.ownerDocument;
-  let hasLeft = false;
-  let forgetThePress = () => {};
+  let stopFollowing = () => {};
 
   const endWhereItLeaves = (press: PointerEvent) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
     const follow = (move: PointerEvent) => {
       if (move.pointerId !== press.pointerId) return;
       const { clientX: x, clientY: y } = move;
-      if (x >= left && x <= right && y >= top && y <= bottom) return;
-      hasLeft = true;
-      forgetThePress();
+      const isInside = x >= left && x <= right && y >= top && y <= bottom;
+      if (isInside || Math.hypot(x - press.clientX, y - press.clientY) <= tremor) return;
+      stopFollowing();
       unbind();
       unbind = bind();
+      swallowTheClickOf(press, page);
     };
     page.addEventListener("pointermove", follow);
-    forgetThePress = () => page.removeEventListener("pointermove", follow);
+    stopFollowing = () => page.removeEventListener("pointermove", follow);
   };
 
   const bind = () =>
@@ -38,20 +53,19 @@ export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven)
       disabled: given.disabled,
       tolerance: Infinity,
       onPress: ({ event }) => {
-        hasLeft = false;
         given.onPress();
         if ("pointerId" in event) endWhereItLeaves(event);
       },
-      onHold: given.onHold,
-      onEnd: () => forgetThePress(),
+      onHold: () => {
+        stopFollowing();
+        given.onHold();
+      },
+      onEnd: () => stopFollowing(),
     });
   let unbind = bind();
 
-  return {
-    release: () => {
-      forgetThePress();
-      unbind();
-    },
-    isTheClickOfAPressThatLeft: (click) => hasLeft && click.detail > 0,
+  return () => {
+    stopFollowing();
+    unbind();
   };
 }

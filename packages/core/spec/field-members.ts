@@ -24,6 +24,7 @@ type Field =
   | "NativeSelect"
   | "NumberInput"
   | "PasswordInput"
+  | "PhoneInput"
   | "Select"
   | "TagsInput"
   | "TextInput"

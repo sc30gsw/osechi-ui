@@ -89,7 +89,9 @@ export function wrapperPartProps(
   fixtureOf: (props: Props) => Fixture,
 ): readonly MemberEntry[] {
   const input = (root: HTMLElement) =>
-    root.querySelector("input, select, textarea, button") as HTMLInputElement;
+    root.querySelector(
+      "input, select, textarea, button:not([role='combobox'])",
+    ) as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
     { ...rowsStayTogether(fixtureOf), id: id("root.stretched") },
@@ -350,6 +352,7 @@ export function fieldPartProps(
     | "NativeSelect"
     | "NumberInput"
     | "PasswordInput"
+    | "PhoneInput"
     | "Select"
     | "TagsInput"
     | "TextInput"

@@ -219,6 +219,7 @@ const placements = [
   "PlacedInPersona",
   "PlacedInSplitter",
   "Show",
+  "WithCountries",
   "WithOptions",
 ];
 

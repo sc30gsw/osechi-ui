@@ -42,6 +42,7 @@ export type ElementKey =
   | "chevron"
   | "cite"
   | "description"
+  | "endControlIcon"
   | "error"
   | "firstIcon"
   | "lastIcon"
@@ -63,6 +64,7 @@ export type ElementKey =
   | "rightSection"
   | "secondaryText"
   | "separator"
+  | "startControlIcon"
   | "showLabel"
   | "success"
   | "suffix"
@@ -85,6 +87,7 @@ const unfilled = {
   progressIcon: true,
   cite: "text",
   description: true,
+  endControlIcon: true,
   error: true,
   firstIcon: true,
   lastIcon: true,
@@ -107,6 +110,7 @@ const unfilled = {
   secondaryText: true,
   chevron: true,
   separator: "text",
+  startControlIcon: true,
   showLabel: "text",
   success: true,
   suffix: "text",

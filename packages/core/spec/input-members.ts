@@ -350,6 +350,7 @@ export function fieldPartProps(
     | "NumberInput"
     | "PasswordInput"
     | "Select"
+    | "TagsInput"
     | "TextInput"
     | "Textarea"
     | "TimeInput"

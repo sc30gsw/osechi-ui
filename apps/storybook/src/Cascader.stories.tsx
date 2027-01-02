@@ -2,7 +2,12 @@ import { Cascader, type CascaderOption } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import {
+  clearsBesideALoader,
+  fieldStoriesOf,
+  inputStories,
+  pointerEventsOf,
+} from "#/input-plays.ts";
 import { drawnIn } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -564,6 +569,11 @@ export const Loading: Story = {
   play: async ({ canvasElement }) => {
     await expect(chevron(canvasElement)).toBeNull();
   },
+};
+
+export const LoadingBesideTheClearButton: Story = {
+  args: { ...clearing, loading: true },
+  play: clearsBesideALoader,
 };
 
 export const LoadingOnTheLeft: Story = {

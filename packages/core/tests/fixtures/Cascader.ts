@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const cascaderFixtures = {
   Cascader: {
+    outOfAnAgentsReach: "a list that opens",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

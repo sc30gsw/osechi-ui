@@ -34,6 +34,7 @@ export const pillsInputFixtures = {
     rootTakesNoId: true,
   },
   PillsInputField: {
+    outOfAnAgentsReach: "told by its parent",
     tag: "input",
     booleanAttribute: "disabled",
     takesDisplay: true,

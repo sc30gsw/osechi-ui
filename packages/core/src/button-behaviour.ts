@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo } from "solid-js";
+import { createMemo, untrack } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import {
   buttonFocusAttributes,
   type ButtonInteraction,
@@ -70,14 +71,21 @@ export function createButtonBehaviour(
   props: ButtonRootProps,
   interaction: () => Pick<ButtonInteraction, "disabled" | "loading">,
 ) {
+  const isOff = () => interaction().disabled || interaction().loading;
   const behaviour = createBehaviour(
     button,
     () => ({
-      disabled: interaction().disabled || interaction().loading,
+      disabled: isOff(),
       focusableWhenDisabled: interaction().loading && !interaction().disabled,
     }),
     () => isNativeButton(props),
   );
+  const tell = agentRef("button", { isOff });
+  const ref =
+    tell &&
+    ((element: HTMLElement) => {
+      if (!untrack(() => isNativeButton(props))) tell(element);
+    });
   const onClick = (event: MouseEvent) => {
     if (decideButtonClick(interaction()).callsHandler) callHandler(props.onClick, event);
     else event.preventDefault();
@@ -91,7 +99,7 @@ export function createButtonBehaviour(
       (interaction().loading && (key === "aria-disabled" || key === "aria-busy")),
     root: {
       slot: "root",
-      own: { onClick, onAuxClick },
+      own: { onClick, onAuxClick, ref },
       ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
     },
   } as const;

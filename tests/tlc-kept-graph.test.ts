@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, vi } from "vite-plus/test";
+import { treeAsWritten } from "#/scripts/formal/paths.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -86,3 +87,9 @@ test(
     });
   },
 );
+
+test("a copy that StrykerJS changes reads the state graph of the code as it is written, without the counters that StrykerJS puts in", () => {
+  const written = join("/", "code", "osechi-ui");
+  expect(treeAsWritten(join(written, ".stryker-tmp", "sandbox-a1B2c3"))).toBe(written);
+  expect(treeAsWritten(written)).toBe(written);
+});

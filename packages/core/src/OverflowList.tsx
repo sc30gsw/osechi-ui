@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createMemo, For, Show } from "solid-js";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
+import { wholeItems } from "#/src/overflow-list-fit.ts";
 import { overflowListVariables } from "#/src/OverflowList.variables.ts";
 import {
   createParts,
@@ -56,8 +57,6 @@ const defaults = defaultsOf<OverflowListProps>(overflowListVariables)({
   maxRows: 1,
 });
 
-const wholeItems = (count: number | undefined) => Math.max(0, Math.floor(count ?? 0) || 0);
-
 const sameEntries = (one: readonly unknown[], other: readonly unknown[]) =>
   one.length === other.length && one.every((entry, index) => Object.is(entry, other[index]));
 
@@ -89,11 +88,13 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
       equals: sameEntries,
     },
   );
-  const { listRef, measuring, overflowRef, shown } = createOverflowFit({
+  let list: HTMLDivElement | undefined;
+  const { measuring, overflowRef, shown } = createOverflowFit({
     changes: createMemo(
       () => [keys(), most(), fewest(), props.maxRows, props.collapseFrom, props.gap],
       { equals: sameEntries },
     ),
+    list: () => list,
     fewest,
     most,
     rules: () => ({ collapseFrom: props.collapseFrom, maxRows: props.maxRows, total: total() }),
@@ -128,7 +129,7 @@ export function OverflowList<Item>(rawProps: OverflowListProps<Item>) {
     </Show>
   );
   return (
-    <div {...root} ref={listRef}>
+    <div {...root} ref={(element) => (list = element)}>
       <Show when={fromStart()}>{rest()}</Show>
       <For each={drawn()}>
         {(item, index) => {

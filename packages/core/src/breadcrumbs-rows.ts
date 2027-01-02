@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { rendersSomething } from "#/src/renders-something.ts";
 
-type Row = { readonly key: unknown; readonly content: JSX.Element };
+export type Row = { readonly key: unknown; readonly content: JSX.Element };
 
 const isWhiteSpace = (child: unknown) => typeof child === "string" && child.trim() === "";
 
@@ -12,7 +12,8 @@ const isTextOf = (node: Node | undefined, crumb: unknown): node is Text =>
   (typeof crumb === "string" || typeof crumb === "number") &&
   node.data === `${crumb}`;
 
-const separatorAndBreadcrumb = 2;
+const parts =
+  ":scope > [data-breadcrumb], :scope > [data-breadcrumbs-line] > [data-breadcrumbs-item] > [data-breadcrumb]";
 
 export function createRows(root: () => Element | undefined) {
   const partOf = new Map<unknown, Element>();
@@ -21,13 +22,13 @@ export function createRows(root: () => Element | undefined) {
     crumbs.map((crumb) => ({ key: partOf.get(crumb) ?? crumb, content: crumb }));
 
   const inTheMarkup = (crumbs: readonly JSX.Element[]): readonly Row[] => {
-    const parts = [...(root()?.children ?? [])].filter(
-      (_, index) => index % separatorAndBreadcrumb === 0,
-    );
-    if (parts.length === 0) return separated(crumbs);
+    const drawnParts = [...(root()?.querySelectorAll(parts) ?? [])];
+    if (drawnParts.length === 0) return separated(crumbs);
     partOf.clear();
-    const drawn = parts.flatMap((part, row) => [...part.childNodes].map((node) => ({ node, row })));
-    const rows = parts.map((key) => ({ key, content: [] as JSX.Element[] }));
+    const drawn = drawnParts.flatMap((part, row) =>
+      [...part.childNodes].map((node) => ({ node, row })),
+    );
+    const rows = drawnParts.map((key) => ({ key, content: [] as JSX.Element[] }));
     let row = 0;
     let next = 0;
     for (const crumb of crumbs) {

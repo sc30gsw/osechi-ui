@@ -181,6 +181,71 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
   expect(Math.min(...targets.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 });
 
+type BreadcrumbsProps = Parameters<typeof Breadcrumbs>[0];
+
+type Place = { readonly dir?: "ltr" | "rtl"; readonly width?: number };
+
+async function collapsedPath(given: BreadcrumbsProps, { dir = "ltr", width = 150 }: Place = {}) {
+  const host = mounted(() => (
+    <div dir={dir} style={{ width: `${width}px` }}>
+      <Breadcrumbs collapse {...given}>
+        <Link href="#path">Workspace</Link>
+        <Link href="#path">Projects</Link>
+        <Link href="#path">Data</Link>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => host.querySelector("button")).not.toBeNull();
+  for (const link of host.querySelectorAll("a")) {
+    if (link.getClientRects().length === 0) link.dataset.hidden = "";
+  }
+  return `${pageOf(host.innerHTML)}<style>body{margin:0}</style>`;
+}
+
+const givenToAPath: Readonly<Record<string, BreadcrumbsProps>> = {
+  "with the look of the library": {},
+  "with a separator as narrow as it can be": { separator: ".", separatorMargin: 0 },
+  "with a button without the library's look": { overflowButtonProps: { unstyled: true } },
+};
+
+test.each(
+  (["start", "end"] as const).flatMap((collapseFrom) =>
+    Object.entries(givenToAPath).map(([name, given]) => ({ collapseFrom, name, given })),
+  ),
+)(
+  "on a touch screen, a path collapsed from its $collapseFrom $name takes a press on all of each link",
+  async ({ collapseFrom, given }) => {
+    const targets = await commands.targetsOnATouchScreen(
+      await collapsedPath({ collapseFrom, ...given }),
+      "button, a:not([data-hidden])",
+    );
+
+    expect(targets.length).toBeGreaterThan(1);
+    expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
+  },
+);
+
+test.each(
+  (["start", "end"] as const).flatMap((collapseFrom) =>
+    (["ltr", "rtl"] as const).flatMap((dir) => [
+      { collapseFrom, dir, width: 150, fit: "some links fit" },
+      { collapseFrom, dir, width: 50, fit: "no link fits" },
+    ]),
+  ),
+)(
+  "on a touch screen, the button of a path collapsed from its $collapseFrom in $dir keeps its size where $fit, and an area of 44 pixels takes its press",
+  async ({ collapseFrom, dir, width }) => {
+    const [button] = await commands.targetsOnATouchScreen(
+      await collapsedPath({ collapseFrom }, { dir, width }),
+      "button",
+    );
+
+    expect([button?.width, button?.height]).toEqual([24, 16]);
+    expect(Math.abs((button?.reach.width ?? 0) - 44)).toBeLessThanOrEqual(1);
+    expect(Math.abs((button?.reach.height ?? 0) - 44)).toBeLessThanOrEqual(1);
+  },
+);
+
 test("on a touch screen, the least size of a link in a path follows the theme's scale once", async () => {
   const host = mounted(() => (
     <Breadcrumbs>

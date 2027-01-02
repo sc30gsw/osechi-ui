@@ -1,24 +1,27 @@
 import { Breadcrumbs, Button, Link, Text } from "@osechi/core";
 import { createMemo, createSignal, Errored, For, Loading, onCleanup, Show } from "solid-js";
-import { pageHasParameter } from "#/src/page-parameter.ts";
-import { lateFolders } from "#/src/sections/breadcrumbs-setups.ts";
+import { arrived, sendArrival } from "#/src/late-arrivals.ts";
+import { pageParameterValues } from "#/src/page-parameter.ts";
+import { lateFolders, sentFolders } from "#/src/sections/breadcrumbs-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const loadMilliseconds = 20;
-const millisecondsPastHydration = 6_000;
 
 const parents = ["Home", "Library"] as const;
 
-const loaded = <Value,>(value: Value, milliseconds = loadMilliseconds) =>
-  createMemo(() => new Promise<Value>((arrive) => setTimeout(() => arrive(value), milliseconds)));
+const afterAMoment = () =>
+  new Promise<void>((arrive) => setTimeout(() => arrive(), loadMilliseconds));
+
+const loaded = <Value,>(value: Value, arrival = afterAMoment) =>
+  createMemo(() => arrival().then(() => value));
 
 function LoadedParents() {
   const folders = loaded(parents);
   return <For each={folders()}>{(folder) => <Link href="#breadcrumbs-loaded">{folder}</Link>}</For>;
 }
 
-function LoadedPage(props: { readonly milliseconds?: number }) {
-  const page = loaded("Data", props.milliseconds);
+function LoadedPage(props: { readonly arrival?: () => Promise<void> }) {
+  const page = loaded("Data", props.arrival);
   return (
     <Show when={page()}>
       {(name) => (
@@ -39,8 +42,8 @@ function LoadedNotice() {
   );
 }
 
-function LoadedText(props: { readonly milliseconds?: number }) {
-  const text = loaded("2026", props.milliseconds);
+function LoadedText(props: { readonly arrival?: () => Promise<void> }) {
+  const text = loaded("2026", props.arrival);
   return <>{text()}</>;
 }
 
@@ -59,7 +62,8 @@ function LoadedLinkAndText() {
   );
 }
 
-function LateFolders() {
+function LateFolders(props: { readonly name: string }) {
+  const arrival = () => arrived(props.name);
   const [path, setPath] = createSignal<readonly string[]>(["Home", "Library", "Data"]);
   return (
     <>
@@ -71,7 +75,7 @@ function LateFolders() {
         <Errored fallback="Error">
           <button type="button">Home</button>
           <Loading>
-            <LoadedText milliseconds={millisecondsPastHydration} />
+            <LoadedText arrival={arrival} />
           </Loading>
         </Errored>
         <button type="button">More</button>
@@ -79,7 +83,7 @@ function LateFolders() {
       <Breadcrumbs aria-label="A late page without a fallback">
         <button type="button">Home</button>
         <Loading>
-          <LoadedPage milliseconds={millisecondsPastHydration} />
+          <LoadedPage arrival={arrival} />
         </Loading>
         <button type="button">More</button>
       </Breadcrumbs>
@@ -93,6 +97,7 @@ function Pinned(props: { readonly onGone: () => void }) {
 }
 
 export function BreadcrumbsLoadedSection() {
+  for (const name of pageParameterValues(sentFolders)) sendArrival(name);
   const [isPinned, setIsPinned] = createSignal(true);
   const kept = <span>Starred</span>;
   let gone = 0;
@@ -118,6 +123,14 @@ export function BreadcrumbsLoadedSection() {
         </Loading>
         <Loading fallback="Loading the year">
           <LoadedText />
+        </Loading>
+      </Breadcrumbs>
+      <Breadcrumbs aria-label="Loaded inside one line" collapse maw={120}>
+        <Loading fallback={<span>Loading the folders</span>}>
+          <LoadedParents />
+        </Loading>
+        <Loading fallback={<span>Loading the page</span>}>
+          <LoadedPage />
         </Loading>
       </Breadcrumbs>
       <Breadcrumbs aria-label="Nothing before a text">
@@ -152,9 +165,7 @@ export function BreadcrumbsLoadedSection() {
         <Show when={isPinned()}>{kept}</Show>
         <span>Current</span>
       </Breadcrumbs>
-      <Show when={pageHasParameter(lateFolders)}>
-        <LateFolders />
-      </Show>
+      <For each={pageParameterValues(lateFolders)}>{(name) => <LateFolders name={name} />}</For>
       <Button onClick={() => setIsPinned((last) => !last)}>Toggle the pinned folder</Button>
       <Button onClick={() => setRemovals(gone)}>Count removals</Button>
       <output>{removals()}</output>

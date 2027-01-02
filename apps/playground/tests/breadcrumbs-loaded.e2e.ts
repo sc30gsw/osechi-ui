@@ -2,7 +2,6 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   changeThePathWhileOthersWait,
-  expectLatePaths,
   expectLoadedPaths,
   loadedPathIn,
   openWhileFoldersWait,
@@ -65,7 +64,7 @@ describe("Breadcrumbs of loaded folders", () => {
     hydrated,
     pagePath,
   }) => {
-    await openWhileFoldersWait(app, hydrated, pagePath);
+    const sendTheFolders = await openWhileFoldersWait(app, hydrated, pagePath);
     const section = inSection(playwrightPage(hydrated), "breadcrumbs-loaded");
     const late = {
       image: "late-folders",
@@ -76,7 +75,7 @@ describe("Breadcrumbs of loaded folders", () => {
     };
     await focusOn(browser, "breadcrumbs-loaded", component);
     await caption(browser, component, "届く前：Home と More の間は、まだ空いている。", late);
-    await expectLatePaths(hydrated);
+    await sendTheFolders();
     await caption(
       browser,
       component,
@@ -91,7 +90,7 @@ describe("Breadcrumbs of loaded folders", () => {
     hydrated,
     pagePath,
   }) => {
-    await openWhileFoldersWait(app, hydrated, pagePath);
+    const sendTheFolders = await openWhileFoldersWait(app, hydrated, pagePath);
     const section = inSection(playwrightPage(hydrated), "breadcrumbs-loaded");
     const settings = {
       image: "change-while-others-wait",
@@ -115,6 +114,6 @@ describe("Breadcrumbs of loaded folders", () => {
       "押した後：待つ間に、Home と Settings だけに変わった。",
       settings,
     );
-    await expectLatePaths(hydrated);
+    await sendTheFolders();
   });
 });

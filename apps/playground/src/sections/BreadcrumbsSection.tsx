@@ -8,7 +8,11 @@ const folders = ["Home", "Library", "Data", "2026"] as const;
 
 const toggles = ["Arrows", "Dots", "Wide margins", "All folders"] as const;
 
-type Toggle = (typeof toggles)[number];
+const levels = ["Workspace", "Projects", "Design system", "Components"] as const;
+
+const collapse = ["Collapsed", "From the end", "More stay"] as const;
+
+type Toggle = (typeof toggles)[number] | (typeof collapse)[number];
 
 function Dot() {
   return (
@@ -20,6 +24,7 @@ function Dot() {
 
 export function BreadcrumbsSection() {
   const [depth, setDepth] = createSignal(2);
+  const [opened, setOpened] = createSignal("Nothing opened");
   const { has, flip } = createToggles<Toggle>([]);
   const parents = () => folders.slice(0, depth() - 1);
   const separator = () => {
@@ -59,6 +64,28 @@ export function BreadcrumbsSection() {
           2026
         </Text>
       </Breadcrumbs>
+      <div style={{ width: "18rem", "max-width": "100%" }}>
+        <Breadcrumbs
+          aria-label="Long path"
+          collapse={has("Collapsed")}
+          collapseFrom={has("From the end") ? "end" : "start"}
+          overflowButtonProps={{ "aria-label": "Show the hidden levels" }}
+          menuProps={{ withinPortal: false }}
+          minVisibleItems={has("More stay") ? 3 : undefined}
+        >
+          <For each={levels}>
+            {(level) => (
+              <Link href="#breadcrumbs" onClick={() => setOpened(level)}>
+                {level}
+              </Link>
+            )}
+          </For>
+          <Text span inherit aria-current="page">
+            Breadcrumbs
+          </Text>
+        </Breadcrumbs>
+      </div>
+      <output>{opened()}</output>
       <Button
         disabled={depth() === folders.length}
         onClick={() => setDepth((last) => Math.min(last + 1, folders.length))}
@@ -66,6 +93,7 @@ export function BreadcrumbsSection() {
         Open the next folder
       </Button>
       <ToggleButtons names={toggles} has={has} flip={flip} />
+      <ToggleButtons names={collapse} has={has} flip={flip} />
     </section>
   );
 }

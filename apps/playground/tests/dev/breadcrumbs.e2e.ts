@@ -21,8 +21,8 @@ configuredTest(
 
 configuredTest(
   "a folder that arrives after the page is hydrated joins its path once, and the page reports nothing",
-  async ({ app, browser, hydrated, hydrationLimit, pagePath }) => {
-    await openHydrated(app, browser, withParameter(pagePath, lateFolders), hydrationLimit);
+  async ({ app, browser, hydrated, pagePath }) => {
+    await openHydrated(app, browser, withParameter(pagePath, lateFolders));
     await expectLatePaths(hydrated);
   },
 );

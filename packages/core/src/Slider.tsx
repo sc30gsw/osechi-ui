@@ -21,7 +21,7 @@ import {
 } from "#/src/slider-props.ts";
 import { createSliderField, SliderThumb, type SliderThumbProps } from "#/src/slider-thumb.tsx";
 import { SliderTrack } from "#/src/slider-track.tsx";
-import { clampTo, valueAfter } from "#/src/slider-values.ts";
+import { clampTo, valueAfter, valueNearest } from "#/src/slider-values.ts";
 import { sliderVariables } from "#/src/Slider.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
@@ -131,6 +131,8 @@ export function Slider(rawProps: SliderProps) {
           name={props.thumbLabel}
           given={props.thumbProps}
           part={part}
+          nearestTo={(asked) => valueNearest(asked, control.ruler())}
+          onAsked={control.moveTo}
           onElement={(element) => {
             elements.thumb = element;
           }}

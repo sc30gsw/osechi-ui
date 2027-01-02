@@ -20,6 +20,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Drag, keys, hover and settings.** Drag the handle, press the keys, then press each button. `apps/playground/tests/compare-slider.e2e.ts` drives "moves its divider by a drag, by keys and by hover, and follows its settings".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent for a divider at 80. `apps/playground/tests/dev/agent-moves-sliders.e2e.ts` drives "moves the divider of a CompareSlider".
 
 ## Gotchas
 

@@ -12,18 +12,17 @@ type Name = "aria-describedby" | "aria-label" | "aria-labelledby" | "aria-valuet
 
 type HandleProps = {
   readonly [name in Name | "tabindex"]: ComponentProps<"div">[name];
-} & {
-  readonly children: JSX.Element;
-  readonly disabled: boolean | undefined;
-  readonly isDragged: boolean;
-  readonly isHidden: boolean;
-  readonly keyboardStep: number;
-  readonly onElement: (element: HTMLDivElement) => void;
-  readonly orientation: CompareOrientation;
-  readonly part: (name: "handle") => object;
-  readonly position: number;
-  readonly unstyled: boolean | undefined;
-};
+} & Pick<ComponentProps<"div">, "ref"> & {
+    readonly children: JSX.Element;
+    readonly disabled: boolean | undefined;
+    readonly isDragged: boolean;
+    readonly isHidden: boolean;
+    readonly keyboardStep: number;
+    readonly orientation: CompareOrientation;
+    readonly part: (name: "handle") => object;
+    readonly position: number;
+    readonly unstyled: boolean | undefined;
+  };
 
 const flag = (given: boolean | undefined) => (given ? "" : undefined);
 
@@ -38,7 +37,7 @@ export function CompareSliderHandle(props: HandleProps): JSX.Element {
     <div
       {...own}
       role="slider"
-      ref={props.onElement}
+      ref={props.ref}
       tabindex={props.disabled ? -1 : givenTabindex()}
       aria-label={named("aria-label")}
       aria-labelledby={named("aria-labelledby")}

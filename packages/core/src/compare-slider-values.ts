@@ -2,7 +2,7 @@ import { clampTo, decimalsOf } from "#/src/slider-values.ts";
 
 export type CompareOrientation = "horizontal" | "vertical";
 
-const whole = { from: 0, to: 100 } as const;
+export const whole = { from: 0, to: 100 } as const;
 
 const fewestDecimals = 2;
 

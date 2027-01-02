@@ -163,6 +163,8 @@ const fields = {
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
   NumberInput: () => createComponent(library.NumberInput, { ...named, error: "Wrong" }),
   PasswordInput: () => createComponent(library.PasswordInput, { ...named, error: "Wrong" }),
+  PhoneInput: () =>
+    createComponent(library.PhoneInput, { ...named, error: "Wrong", leftSection: "+" }),
   PillsInput: () =>
     createComponent(library.PillsInput, {
       error: "Wrong",

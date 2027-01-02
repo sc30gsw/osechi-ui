@@ -3,7 +3,7 @@ import { createMemo, createSignal, createStore, Errored, flush, Loading, Show } 
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { ModalProps, PopoverProps, TransitionName } from "#/src/index.ts";
-import { ended, framesDrawn, heldPartway } from "#/tests/moments.ts";
+import { ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -1138,11 +1138,12 @@ test("a kept dropdown with keepMountedMode display-none leaves with its exit tra
     ...listeners(log),
     keepMounted: true,
     keepMountedMode: "display-none",
+    transitionProps: { duration: endsByHand },
     onExitTransitionEnd: log.say("exit end"),
   });
   await userEvent.click(page.get("target"));
   await page.opens();
-  await atRest(page.get("dropdown"));
+  await ended(page.get("dropdown"));
   await userEvent.click(page.get("target"));
   await heldPartway(page.get("dropdown"));
   expect(page.get("dropdown").checkVisibility()).toBe(true);

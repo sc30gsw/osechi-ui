@@ -251,8 +251,10 @@ const valueEntries: readonly Entry[] = [
     fixture: wheel({ step: 15, onChangeEnd: hears.onChangeEnd }),
     assert: async ({ root }) => {
       heard.length = 0;
+      const release = () => void heard.push("release");
+      document.addEventListener("mouseup", release, { capture: true, once: true });
       await pressAround(root, 92);
-      expect(heard).toEqual(["end 90"]);
+      expect(heard).toEqual(["release", "end 90"]);
     },
   },
   {

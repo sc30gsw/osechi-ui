@@ -59,7 +59,7 @@ export const NamedHue: Story = {
 };
 
 export const Dragged: Story = {
-  args: { onChange: fn(), onChangeEnd: fn(), onScrubStart: fn(), onScrubEnd: fn() },
+  args: { step: 15, onChange: fn(), onChangeEnd: fn(), onScrubStart: fn(), onScrubEnd: fn() },
   play: async ({ args, canvas }) => {
     await dragTo(canvas, 90);
     await waitFor(() => expect(args.onScrubEnd).toHaveBeenCalledOnce());

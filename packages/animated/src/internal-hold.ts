@@ -12,17 +12,18 @@ type HoldGiven = {
 function swallowTheClickOf(press: PointerEvent, page: Document): void {
   const swallowing = new AbortController();
   const first = { capture: true, signal: swallowing.signal };
+  const isOurs = (event: Event) => !("pointerId" in event) || event.pointerId === press.pointerId;
   const end = () => swallowing.abort();
   const swallow = (click: MouseEvent) => {
-    if ("pointerId" in click && click.pointerId !== press.pointerId) return;
+    if (click.detail === 0 || !isOurs(click)) return;
     click.preventDefault();
     click.stopPropagation();
   };
   const endAfterTheClick = (release: PointerEvent) => {
-    if (release.pointerId === press.pointerId) setTimeout(end);
+    if (isOurs(release)) setTimeout(end);
   };
   page.addEventListener("click", swallow, first);
-  page.addEventListener("pointerdown", end, first);
+  page.addEventListener("pointerdown", (next) => isOurs(next) && end(), first);
   page.addEventListener("pointerup", endAfterTheClick, first);
   page.addEventListener("pointercancel", endAfterTheClick, first);
 }

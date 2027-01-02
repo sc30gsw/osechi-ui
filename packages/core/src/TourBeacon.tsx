@@ -1,6 +1,7 @@
+import { createIntersection } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { sizeOf } from "#/src/create-floating.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -114,6 +115,8 @@ const besideTheTarget = {
 } as const;
 const onTheCorner = { position: "top-end", offset: { mainAxis: -4, crossAxis: -4 } } as const;
 
+const pastTheWindow = { rootMargin: "1000000px", threshold: [0, 1e-6] };
+
 export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const tour = useTour("Tour.Beacon");
@@ -134,6 +137,25 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
         direction: towards,
       });
   });
+  const shownPart = createIntersection(() => ({
+    ...pastTheWindow,
+    root: target()?.ownerDocument,
+  }));
+  createEffect(target, (element) => {
+    if (element !== undefined) shownPart.ref(element);
+  });
+  const isClipped = createMemo(() => shownPart.entry()?.intersectionRatio === 0);
+  let hadFocus = false;
+  createEffect(
+    () => ({ element: button(), clipped: isClipped() }),
+    ({ element, clipped }) => {
+      const focused = document.activeElement;
+      if (!clipped && hadFocus && focused === document.body) {
+        element?.focus({ preventScroll: true });
+      }
+      hadFocus = clipped && focused === element;
+    },
+  );
   const persistentLayer = createPersistentLayer();
   const { root, part } = createParts("TourBeacon", styles, props, {
     keep: ["target", "ref"],
@@ -141,8 +163,10 @@ export function TourBeacon(rawProps: TourBeaconProps): JSX.Element {
     carried: tour.carried({ root: "beacon", beaconPulse: "beaconPulse" }),
     winningStyle: () => {
       const placed = place();
-      if (placed === undefined) return {};
-      return { position: "fixed", left: `${placed.x}px`, top: `${placed.y}px` };
+      return {
+        ...(placed && { position: "fixed", left: `${placed.x}px`, top: `${placed.y}px` }),
+        ...(isClipped() && { visibility: "hidden" }),
+      };
     },
   });
   const pulsing = part("beaconPulse");

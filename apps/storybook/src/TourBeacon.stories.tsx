@@ -3,7 +3,8 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
-import { onPage, partOf } from "#/tour-plays.ts";
+import { drawnUntil } from "#/popover-plays.ts";
+import { drawnPart, onPage, partOf, shownPart } from "#/tour-plays.ts";
 
 const meta = {
   component: Tour.Beacon,
@@ -38,5 +39,37 @@ export const BesideAnotherTarget: Story = {
   args: { target: "#tour-beacon-share" },
   play: async () => {
     await waitFor(() => expect(partOf("beacon")).not.toBeNull());
+  },
+};
+
+export const InAListThatScrolls: Story = {
+  args: { target: "#tour-beacon-row" },
+  render: (args) => (
+    <div style={{ padding: "8rem 2rem 2rem" }}>
+      <div
+        data-testid="list"
+        style={{ height: "10rem", width: "14rem", overflow: "auto", border: "1px solid" }}
+      >
+        <div style={{ display: "grid", gap: "1rem", padding: "1rem", "justify-items": "start" }}>
+          <Button id="tour-beacon-row">First</Button>
+          <Button>Second</Button>
+          <Button>Third</Button>
+          <Button>Fourth</Button>
+          <Button>Fifth</Button>
+        </div>
+      </div>
+      <Tour.Root active stepsCount={1}>
+        <Tour.Beacon {...args} />
+      </Tour.Root>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByTestId("list");
+    await expect(await shownPart("beacon")).toBeVisible();
+    list.scrollTo({ top: list.scrollHeight, behavior: "instant" });
+    await drawnUntil(
+      () => getComputedStyle(drawnPart("beacon")).visibility === "hidden",
+      "the beacon floats beside the list",
+    );
   },
 };

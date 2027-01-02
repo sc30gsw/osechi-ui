@@ -168,3 +168,94 @@ test("a target that comes back after the beacons did does not take the focus", a
   await framesDrawn();
   expect(document.activeElement).toBe(page.get("opener"));
 });
+
+function listOfSteps(overflow: "auto" | "clip" = "auto") {
+  const page = shown(() => (
+    <>
+      <button data-testid="before" type="button">
+        Before
+      </button>
+      <div
+        data-testid="list"
+        style={{ position: "relative", height: "100px", width: "200px", overflow }}
+      >
+        <div data-testid="row" style={{ height: "40px" }}>
+          Row
+        </div>
+        <div style={{ height: "400px" }} />
+      </div>
+      <Tour active mode="beacon">
+        <Tour.Step target="[data-testid=row]" title="Row" />
+      </Tour>
+    </>
+  ));
+  const beacon = () => {
+    const found = document.querySelector<HTMLElement>(".osechi-Tour-beacon");
+    if (found === null) throw new Error("the row has no beacon.");
+    return found;
+  };
+  return {
+    beacon,
+    get: page.get,
+    visibility: () => getComputedStyle(beacon()).visibility,
+    scrollTo: (top: number) => page.get("list").scrollTo({ top, behavior: "instant" }),
+    [Symbol.dispose]: page[Symbol.dispose],
+  };
+}
+
+test("a beacon is hidden while its target is scrolled all the way out of a list, and takes no press and no focus", async () => {
+  using page = listOfSteps();
+  await framesDrawn();
+  page.scrollTo(39);
+  await framesDrawn();
+  expect(page.visibility()).toBe("visible");
+  page.scrollTo(40);
+  await expect.poll(page.visibility).toBe("hidden");
+  const [across, down] = middleOf(page.beacon());
+  expect(page.beacon().contains(document.elementFromPoint(across, down))).toBe(false);
+  page.beacon().focus();
+  expect(document.activeElement).not.toBe(page.beacon());
+  page.scrollTo(0);
+  await expect.poll(page.visibility).toBe("visible");
+  await framesDrawn();
+  expect(document.activeElement).not.toBe(page.beacon());
+});
+
+test("a beacon is hidden with a target that is all outside an ancestor that only clips", async () => {
+  using page = listOfSteps("clip");
+  await framesDrawn();
+  expect(page.visibility()).toBe("visible");
+  Object.assign(page.get("row").style, { position: "relative", top: "100px" });
+  await expect.poll(page.visibility).toBe("hidden");
+});
+
+test("a hidden beacon that had the focus takes it back with its target, unless it went elsewhere", async () => {
+  using page = listOfSteps();
+  await framesDrawn();
+  page.beacon().focus();
+  page.scrollTo(200);
+  await expect.poll(page.visibility).toBe("hidden");
+  await expect.poll(() => document.activeElement).toBe(document.body);
+  page.scrollTo(0);
+  await focusIsOn(page.beacon);
+  page.scrollTo(200);
+  await expect.poll(page.visibility).toBe("hidden");
+  page.get("before").focus();
+  page.scrollTo(0);
+  await expect.poll(page.visibility).toBe("visible");
+  await framesDrawn();
+  expect(document.activeElement).toBe(page.get("before"));
+});
+
+test("a beacon stays with a target that is outside the window alone or that its list does not clip", async () => {
+  using page = listOfSteps();
+  await framesDrawn();
+  const row = page.get("row");
+  page.get("list").style.position = "static";
+  Object.assign(row.style, { position: "absolute", top: "300px", left: "0px" });
+  await framesDrawn();
+  expect(page.visibility()).toBe("visible");
+  row.style.top = `${window.innerHeight + 500}px`;
+  await framesDrawn();
+  expect(page.visibility()).toBe("visible");
+});

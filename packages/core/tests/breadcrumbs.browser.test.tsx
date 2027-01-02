@@ -4,7 +4,7 @@ import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Breadcrumbs, Link, Text } = await builtLibraries<LibraryExports>();
+const { Breadcrumbs, IconButton, Link, Text } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -543,4 +543,42 @@ test("a collapsed path inside a breadcrumb that is not drawn comes to rest", asy
   observer.disconnect();
   expect(writes).toBeLessThan(200);
   expect(writes).toBe(first);
+});
+
+test("the button of a collapsed path has the colour of its links and no ground of its own until its menu is open", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "120px" }}>
+      <Breadcrumbs collapse c="rgb(1, 2, 3)">
+        <a href="#a">A folder with a long name</a>
+        <a href="#b">Library</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  const look = () => getComputedStyle(openerOf(host) as Element);
+  const ground = look().backgroundColor;
+  expect([look().color, look().boxShadow]).toEqual(["rgb(1, 2, 3)", "none"]);
+  expect(ground).toBe("rgba(0, 0, 0, 0)");
+  openerOf(host)?.click();
+  await expect.poll(() => look().backgroundColor).not.toBe(ground);
+  openerOf(host)?.click();
+  await expect.poll(() => look().backgroundColor).toBe(ground);
+});
+
+test("the button of a collapsed path takes the colours of the variant that the app gives it", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "120px" }}>
+      <IconButton variant="light">x</IconButton>
+      <Breadcrumbs collapse overflowButtonProps={{ variant: "light" }}>
+        <a href="#a">A folder with a long name</a>
+        <a href="#b">Library</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  const colours = (element: Element | null) => {
+    const { color, backgroundColor } = getComputedStyle(element as Element);
+    return [color, backgroundColor];
+  };
+  expect(colours(openerOf(host))).toEqual(colours(host.querySelector("button")));
 });

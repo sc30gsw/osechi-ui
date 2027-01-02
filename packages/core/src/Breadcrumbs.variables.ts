@@ -28,9 +28,28 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         set: () => ({ opacity: "0.7" }),
       },
       {
+        path: ["[data-breadcrumbs-rest]", "[data-expanded]"],
+        set: () => ({ "background-color": "var(--ai-hover, var(--osechic-variant-hover))" }),
+      },
+      {
         media: "(pointer: coarse)",
-        path: ["[data-breadcrumbs-rest]", "*"],
-        set: (own) => ({ "min-height": own, "min-width": own }),
+        path: ["[data-breadcrumbs-rest]"],
+        set: (own) => ({ "align-items": "center", "min-height": own }),
+      },
+      {
+        media: "(pointer: coarse)",
+        path: ["[data-breadcrumbs-rest]", "*::after"],
+        set: (own) => ({
+          content: '""',
+          position: "absolute",
+          "inset-block": `min(0px, calc((100% - ${own}) / 2))`,
+          "inset-inline": `min(0px, calc((100% - ${own}) / 2))`,
+        }),
+      },
+      {
+        media: "(pointer: coarse)",
+        path: ['[data-breadcrumbs-rest="end"]', "*::after"],
+        set: (own) => ({ "inset-inline": `min(0px, calc(100% - ${own})) 0px` }),
       },
     ],
   },

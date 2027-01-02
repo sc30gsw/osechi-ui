@@ -169,10 +169,10 @@ test("on a touch screen, each link of a wrapped path is at least 44 pixels high 
 });
 
 test.each(["start", "end"] as const)(
-  "on a touch screen, the links and the button of a path collapsed from its %s are at least 44 pixels high, and the button is as wide",
+  "on a touch screen, a press within 44 pixels reaches the links and the button of a path collapsed from its %s, and the button is drawn no larger than elsewhere",
   async (side) => {
     const host = mounted(() => (
-      <div style={{ width: "150px" }}>
+      <div style={{ padding: "20px", width: "150px" }}>
         <Breadcrumbs collapse collapseFrom={side}>
           <Link href="#path">Workspace</Link>
           <Link href="#path">Projects</Link>
@@ -191,8 +191,10 @@ test.each(["start", "end"] as const)(
 
     expect(targets.length).toBeGreaterThan(1);
     expect(targets.map(({ isReached }) => isReached)).toEqual(targets.map(() => true));
-    expect(Math.min(...targets.map(({ height }) => height))).toBeGreaterThanOrEqual(44);
-    expect(targets.at(side === "start" ? 0 : -1)?.width).toBeGreaterThanOrEqual(44);
+    const button = targets.at(side === "start" ? 0 : -1);
+    expect(Math.min(...targets.map(({ reach }) => reach.height))).toBeGreaterThanOrEqual(44);
+    expect(button?.reach.width).toBeGreaterThanOrEqual(44);
+    expect([button?.width, button?.height]).toEqual([24, 24]);
   },
 );
 

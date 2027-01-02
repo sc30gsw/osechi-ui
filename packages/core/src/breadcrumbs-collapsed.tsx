@@ -11,6 +11,7 @@ import {
 import type { Row } from "#/src/breadcrumbs-rows.ts";
 import { leastTarget } from "#/src/breadcrumbs-target.ts";
 import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
+import type { OsechiColor } from "#/src/colors.ts";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
@@ -124,6 +125,8 @@ export function CollapsedPath(props: {
       linksOf(content).map((entry) => ({ ...entry, key: entry.link ?? key })),
     );
   };
+  const buttonColor = (): OsechiColor | undefined =>
+    props.settings.overflowButtonProps?.variant ? undefined : "currentColor";
   const rest = () => (
     <Show when={shown() < total()}>
       <div
@@ -137,12 +140,13 @@ export function CollapsedPath(props: {
           {...props.settings.menuProps}
         >
           <div
-            data-breadcrumbs-rest=""
+            data-breadcrumbs-rest={props.settings.collapseFrom}
             style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
           >
             <Menu.Target>
               <IconButton
-                variant="default"
+                variant="subtle"
+                color={buttonColor()}
                 size={24}
                 unstyled={props.settings.unstyled}
                 aria-label="Show collapsed breadcrumbs"

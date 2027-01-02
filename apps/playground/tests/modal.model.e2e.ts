@@ -182,7 +182,7 @@ const replay: GraphReplay<Seen> = {
   },
   alsoFrom: () => [],
   shown: (_label, to) => to,
-  reset: (page, url) => opened(page, url, "hydrated"),
+  reset: (page, url, timeout) => opened(page, url, "hydrated", { timeout }),
   read,
   agrees,
   count: closings,

@@ -42,6 +42,7 @@ const {
   FileInput,
   Combobox,
   ComboboxPopover,
+  CompareSlider,
   createAccordion,
   createAutocomplete,
   createCombobox,
@@ -981,6 +982,23 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
       return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
     }),
+  },
+  CompareSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <CompareSlider
+          aria-label="Compare"
+          attributes={{ handle: { "data-testid": "target" } }}
+          position={given()}
+          onPositionChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
   },
   Slider: {
     alone: {

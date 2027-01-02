@@ -36,7 +36,7 @@ function naturalWidths(
   const copy = drawn.cloneNode(false) as HTMLTableElement;
   const fitted = new Map<string, HTMLElement>();
   for (const row of drawn.rows) {
-    if (row.matches("[data-empty-row]")) continue;
+    if (row.matches("[data-empty-row], [data-expanded-row]")) continue;
     const copiedRow = row.cloneNode(false) as HTMLTableRowElement;
     for (const cell of row.cells) {
       const isCounted = isFitted(cell);

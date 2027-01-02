@@ -1,0 +1,8 @@
+export function Target(props: { readonly label: string }) {
+  return (
+    <span>
+      <button type="button">{props.label}</button>
+      <button />
+    </span>
+  );
+}

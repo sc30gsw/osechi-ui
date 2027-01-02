@@ -14,7 +14,7 @@ export type GraphReplay<State extends object> = {
   alsoFrom: (state: State) => string[];
   tests?: (from: State, label: string) => boolean;
   shown: (label: string, to: State) => Partial<State>;
-  reset: (page: Page, url: string) => Promise<void>;
+  reset: (page: Page, url: string, limit: number) => Promise<void>;
   read: (page: Page) => Promise<State>;
   agrees: (page: Page, shown: Partial<State>) => Promise<void>;
   count: (page: Page) => Promise<number>;
@@ -79,6 +79,7 @@ export function replayGraph<State extends object>(
   describe(`every step of the model of ${replay.name}`, { serial: true }, () => {
     let page: Page;
     let url: string;
+    let limit: number;
     let started = false;
     let reached: Partial<State> = replay.table.start;
 
@@ -90,7 +91,7 @@ export function replayGraph<State extends object>(
     };
 
     const startOver = async () => {
-      await replay.reset(page, url);
+      await replay.reset(page, url, limit);
       await replay.agrees(page, replay.table.start);
       return replay.table.start;
     };
@@ -126,12 +127,13 @@ export function replayGraph<State extends object>(
     });
 
     for (const { from, label, to, internal, name } of replaysOf(replay)) {
-      test(name, async ({ browser, app, pagePath }) => {
+      test(name, async ({ browser, app, pagePath, hydrationLimit }) => {
+        limit = hydrationLimit;
         url = playgroundUrl(app, pagePath);
         if (!started) await app.open(pagePath);
         page = playwrightPage(browser);
         if (!started) {
-          await replay.reset(page, url);
+          await replay.reset(page, url, limit);
           started = true;
           reached = replay.table.start;
         }

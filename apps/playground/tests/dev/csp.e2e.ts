@@ -1,9 +1,9 @@
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
-import { consoleProblems, servedInDevelopment, test } from "#/tests/support/e2e-playground.ts";
+import { consoleProblems, test } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 
-const base = test.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
+const base = test.extend<{}, {}, typeof config>({});
 const configuredTest = base.extend(showsOnly("../../src/sections/ModalSection.tsx"));
 const violationsKey = "__osechiCspViolations";
 

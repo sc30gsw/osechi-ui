@@ -19,6 +19,7 @@ export { booleanOperators, numberOperators, stringOperators } from "#/src/consta
 export { type ClipboardCopyOptions, copyToClipboard } from "#/src/copy-to-clipboard.ts";
 export { createDataGrid } from "#/src/create-data-grid.ts";
 export { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper.ts";
+export { createDataGridState } from "#/src/create-data-grid-state.ts";
 export { createOperatorFilterFn } from "#/src/create-operator-filter-fn.ts";
 export { exportToCsv } from "#/src/export-to-csv.ts";
 export { type ExportExcelOptions, exportToExcel } from "#/src/export-to-excel.ts";
@@ -51,6 +52,7 @@ export {
   type DataGridLabels,
   type DataGridOptions,
   type DataGridPagination,
+  type DataGridPersistableState,
   type DataGridRow,
   type DataGridRowCounts,
   type DataGridRowPinning,
@@ -59,6 +61,7 @@ export {
   type DataGridSize,
   type DataGridSortFn,
   type DataGridSorting,
+  type DataGridStateOptions,
   type DataGridStore,
   type DataGridTable,
   type DataGridTableOptions,

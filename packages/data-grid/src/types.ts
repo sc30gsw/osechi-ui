@@ -374,6 +374,28 @@ export type DataGridStore<Data extends RowData> = {
   readonly sorting: DataGridSorting;
 };
 
+/** A part of the state of a store that `createDataGridState` can keep. */
+export type DataGridPersistableState =
+  | "sorting"
+  | "columnFilters"
+  | "globalFilter"
+  | "pagination"
+  | "columnSizing"
+  | "columnPinning"
+  | "rowPinning"
+  | "expanded"
+  | "rowSelection";
+
+/** The options of `createDataGridState`. Each may be a getter, and is followed when it changes. */
+export type DataGridStateOptions<Data extends RowData> = {
+  /** The store from `createDataGrid`. */
+  readonly store: DataGridStore<Data>;
+  /** The key of `localStorage` that the state is kept under. Nothing is kept without it. */
+  readonly stateStorageKey?: string | undefined;
+  /** The parts of the state to keep. */
+  readonly persistedState?: readonly DataGridPersistableState[] | undefined;
+};
+
 type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };
 
 /** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected`, `data-striped`, `data-expanded`, `data-depth`, `data-expands-on-press` and `data-takes-press` win over the ones given. */

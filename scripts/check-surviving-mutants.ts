@@ -7,7 +7,6 @@ import {
   fileOf,
   isMeasuredBy,
   type MutationReport,
-  notMeasuredIn,
   survivorsIn,
 } from "#/scripts/surviving-mutants.ts";
 import mutationTests from "#/stryker.config.ts";
@@ -39,7 +38,9 @@ const writeTheList = `run "OSECHI_MUTATED_PACKAGE=${name}${part ? ` OSECHI_MUTAT
 console.log(
   `${name}: ${found.length} changes survive the tests, ${known.length} are listed for the files measured.`,
 );
-for (const left of notMeasuredIn(name, mutationTests)) console.log(`Not measured: ${left}`);
+if (mutationTests.ignoreStatic) {
+  console.log(`Not measured: changes of packages/${name} that run only while a module loads.`);
+}
 if (gone.length > 0) {
   console.log(
     `\nThe report no longer holds these by their listed names, because a test catches them now or the code changed. To write the list again, ${writeTheList}:\n${gone.join("\n")}`,

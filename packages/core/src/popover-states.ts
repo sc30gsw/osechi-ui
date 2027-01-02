@@ -6,7 +6,8 @@ export type PopoverAsk =
   | "escape-elsewhere"
   | "back"
   | "agent-open"
-  | "agent-close";
+  | "agent-close"
+  | "group-close";
 
 export type PopoverSettings = {
   readonly controlled: boolean;
@@ -55,6 +56,7 @@ export function answerTo(
     case "agent-open":
       return opened ? ignored : changed(true);
     case "agent-close":
+    case "group-close":
       return opened ? changed(false) : ignored;
     default: {
       const exhaustive: never = ask;

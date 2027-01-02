@@ -150,7 +150,7 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     flexShrink: 0,
-    inset: { default: null, [isInPlaceOfAnother]: 0 },
+    inset: { default: null, [isInPlaceOfAnother]: "0 -1em" },
     justifyContent: "center",
     opacity: { default: 0, "[data-current]": 1 },
     position: { default: null, [isInPlaceOfAnother]: "absolute" },

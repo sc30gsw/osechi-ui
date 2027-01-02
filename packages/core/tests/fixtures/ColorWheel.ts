@@ -4,6 +4,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 export const colorWheelFixtures = {
   ColorWheel: {
     tag: "div",
+    outOfAnAgentsReach: "a slider",
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,

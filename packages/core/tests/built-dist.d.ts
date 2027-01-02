@@ -29,3 +29,7 @@ declare module "#/dist/radio-arrows.js" {
 declare module "#/dist/authoring.js" {
   export * from "#/src/authoring.ts";
 }
+
+declare module "#/dist/ui-sdk.js" {
+  export * from "#/src/ui-sdk.ts";
+}

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 
@@ -30,6 +31,7 @@ export const clearButtonTarget = compiledClass(styles.clear);
 
 type FieldRightSectionProps = {
   readonly given: JSX.Element;
+  readonly loader: LoaderProps | undefined;
   readonly chevron: JSX.Element;
   readonly clearButton: JSX.Element;
   readonly clearable: boolean;
@@ -41,8 +43,15 @@ export function FieldRightSection(props: FieldRightSectionProps): JSX.Element {
   const given = children(() => props.given);
   const showsClear = () => props.clearable && props.mode !== "rightSection";
   const section = () => (
-    <Show when={rendersSomething(given())} fallback={props.chevron}>
-      {given()}
+    <Show
+      when={props.loader}
+      fallback={
+        <Show when={rendersSomething(given())} fallback={props.chevron}>
+          {given()}
+        </Show>
+      }
+    >
+      {(loader) => <Loader {...loader()} />}
     </Show>
   );
   return (

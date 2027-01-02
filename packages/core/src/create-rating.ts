@@ -1,6 +1,13 @@
 import { createSignal, onSettled, untrack } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { afterFormReset } from "#/src/after-form-reset.ts";
-import { ratingScale, roundedRating, starOf } from "#/src/rating-scale.ts";
+import {
+  ratingOfText,
+  ratingScale,
+  ratingText,
+  roundedRating,
+  starOf,
+} from "#/src/rating-scale.ts";
 import {
   afterRatingSignal,
   type RatingLook,
@@ -67,6 +74,22 @@ export function createRating(props: RatingState) {
   const ask = (to: number) =>
     take({ name: "ask", to, from: value(), clears: props.allowClear === true });
 
+  const tellAgent = agentRef("entry", {
+    component: "rating",
+    value: () => ratingText(value()),
+    limits: () => ({ min: unrated, max: scale().count }),
+    isOff: () => Boolean(props.disabled || props.readOnly),
+    enter: (text) => {
+      const asked = ratingOfText(text, untrack(scale));
+      const isTurnedOff = radios().every((radio) => radio.matches(":disabled"));
+      if (asked === undefined || isTurnedOff) return false;
+      if (asked === untrack(value)) return true;
+      if (asked === unrated && !props.allowClear) return false;
+      ask(asked);
+      return true;
+    },
+  });
+
   afterFormReset(
     () => root,
     () => root?.closest("form"),
@@ -84,6 +107,7 @@ export function createRating(props: RatingState) {
   return {
     adopt: (element: HTMLDivElement) => {
       root = element;
+      tellAgent?.(element);
     },
     scale,
     value,

@@ -24,6 +24,7 @@ import {
   shows,
   soon,
 } from "#/spec/popover-reference.ts";
+import { popoverScrollArea } from "#/spec/popover-scroll-area.ts";
 
 function hasLayerTwentyAndItsOwnRadius(rendered: Rendered) {
   expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
@@ -432,12 +433,25 @@ const statics: readonly PopoverEntry[] = [
   }),
   holds({
     id: "Popover.statics.members",
-    says: "Popover.Target and Popover.Dropdown are the exported PopoverTarget and PopoverDropdown",
+    says: "Popover.Target, Popover.Dropdown and Popover.Group are the exported PopoverTarget, PopoverDropdown and PopoverGroup",
     about: "export PopoverDropdown",
     fixture: popover(),
     assert: ({ exports }) => {
       expect(staticOf(exports, "Popover", "Target")).toBe(exports["PopoverTarget"]);
       expect(staticOf(exports, "Popover", "Dropdown")).toBe(exports["PopoverDropdown"]);
+      expect(staticOf(exports, "Popover", "Group")).toBe(exports["PopoverGroup"]);
+    },
+  }),
+  holds({
+    id: "Popover.group.statics",
+    says: "PopoverGroup.extend gives back the entry it is given, and PopoverGroup.withProps is a function",
+    about: "export PopoverGroup",
+    fixture: popover(),
+    assert: ({ exports }) => {
+      const { extend, withProps } = Object(exports["PopoverGroup"]);
+      const entry = { defaultProps: {} };
+      expect(Reflect.apply(extend, undefined, [entry])).toBe(entry);
+      expect(typeof withProps).toBe("function");
     },
   }),
   holds({
@@ -489,5 +503,6 @@ export const popoverSpec: FunctionSpec<typeof reference> = {
     ...styled,
     ...statics,
     ...popoverMembers,
+    ...popoverScrollArea,
   ],
 };

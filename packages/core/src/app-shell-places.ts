@@ -119,8 +119,8 @@ export function placesOf(
       [from]: "100%",
     },
     layer: {
-      base: appShellShape.overTheBars,
-      [from]: layout === "alt" ? appShellShape.overTheBars : appShellShape.underTheBars,
+      base: appShellShape.overTheBarsInPage,
+      [from]: layout === "alt" ? appShellShape.overTheBarsInPage : appShellShape.underTheBarsInPage,
     },
   };
   const room =

@@ -2,6 +2,7 @@ import type { BrowserCommand } from "vite-plus/test/node";
 import { type Target, targetsOnATouchScreen } from "#/spec/touch-targets.ts";
 
 type Look = {
+  readonly animationPlayState: string;
   readonly background: string;
   readonly color: string;
   readonly opacity: string;
@@ -98,9 +99,17 @@ const looksOnATouchScreen: BrowserCommand<[html: string, drawn: string, pressabl
     const target = page.locator(pressable);
     const look = async (): Promise<Look> => ({
       ...(await page.locator(drawn).evaluate((element) => {
-        const { backgroundColor, color, opacity, transform } = getComputedStyle(element);
+        const { animationPlayState, backgroundColor, color, opacity, transform } =
+          getComputedStyle(element);
         const height = element instanceof HTMLElement ? element.offsetHeight : 0;
-        return { background: backgroundColor, color, opacity, transform, height };
+        return {
+          animationPlayState,
+          background: backgroundColor,
+          color,
+          opacity,
+          transform,
+          height,
+        };
       })),
       isHovered: await target.evaluate((element) => element.matches(":hover")),
     });

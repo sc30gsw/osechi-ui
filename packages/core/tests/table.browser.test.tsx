@@ -150,3 +150,19 @@ test("a Table.DataRenderer with no data draws nothing, and its parts once the da
   flush();
   expect(host.querySelector("table")?.childElementCount).toBe(0);
 });
+
+test("only a native container scrolls its root, for a ScrollArea scrolls its own viewport", () => {
+  const overflowOf = (type?: "native" | "scrollarea") => {
+    const host = mounted(() => (
+      <Table.ScrollContainer minWidth={500} type={type}>
+        <Table>{crops()}</Table>
+      </Table.ScrollContainer>
+    ));
+    return getComputedStyle(host.firstElementChild as Element).overflowX;
+  };
+  expect([overflowOf(), overflowOf("scrollarea"), overflowOf("native")]).toEqual([
+    "hidden",
+    "hidden",
+    "auto",
+  ]);
+});

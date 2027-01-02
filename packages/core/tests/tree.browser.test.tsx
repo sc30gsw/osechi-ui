@@ -251,7 +251,10 @@ test("rows of FlatTreeNode move the focus among each other, open, close and sele
   await page.settled();
   expect(page.values()).toEqual(["src", "package.json", "readme.md"]);
   expect(page.tabStops()).toEqual(["src"]);
+  expect(page.get("src").getAttribute("aria-expanded")).toBe("false");
+  expect(page.get("readme.md").hasAttribute("aria-expanded")).toBe(false);
   await page.click("src");
+  expect(page.get("src").getAttribute("aria-expanded")).toBe("true");
   expect(page.values()).toEqual([
     "src",
     "src/components",

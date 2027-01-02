@@ -101,9 +101,9 @@ export default skillChecks({
     pageBreak(
       "row numbers start again on each page",
       "The numbers go on over the pages.",
-      "packages/data-grid/src/DataGrid.tsx",
-      "? pageIndex * pageSize : 0",
-      "? 0 : 0",
+      "packages/data-grid/src/internal-pinning.ts",
+      "const before = store.pagination.pageIndex * store.pagination.pageSize;",
+      "const before = 0;",
     ),
   ],
 });

@@ -16,7 +16,6 @@ function driving(browser: Browser) {
   const viewport = section.locator("[data-scrollarea-viewport]");
   const header = section.locator("thead");
   const nameHeader = section.locator('th[data-column-id="name"]');
-  const balanceHeader = section.locator('th[data-column-id="balance"]');
   const row = section.locator('tr[data-row-id="person-5"]');
   const distance = async (part: typeof viewport, side: "x" | "y") => {
     const [inner, outer] = [await part.boundingBox(), await viewport.boundingBox()];
@@ -26,8 +25,8 @@ function driving(browser: Browser) {
     viewport,
     header,
     nameHeader,
-    balanceHeader,
     row,
+    rowName: row.locator('[data-column-id="name"]'),
     sticky: section.getByRole("checkbox", { name: dataGridPinsNames.sticky }),
     name: section.getByRole("combobox", { name: dataGridPinsNames.name }),
     balance: section.getByRole("combobox", { name: dataGridPinsNames.balance }),
@@ -42,7 +41,7 @@ describe("The pins of DataGrid in a freshly hydrated page", () => {
   test("a pinned column stays while the others scroll under it", async ({ browser, hydrated }) => {
     await focusOn(browser, dataGridPinsId, component);
     const grid = driving(hydrated);
-    const pinned = { image: "pin-columns", parts: [grid.nameHeader, grid.balanceHeader] };
+    const pinned = { image: "pin-columns", parts: [grid.viewport, grid.name, grid.balance] };
     await caption(browser, component, "固定する前：Name は左端、Balance は右の外にある。", pinned);
     await grid.name.selectOption("start");
     await grid.balance.selectOption("end");
@@ -59,25 +58,19 @@ describe("The pins of DataGrid in a freshly hydrated page", () => {
   test("the header stays only while it is asked to", async ({ browser, hydrated }) => {
     await focusOn(browser, dataGridPinsId, component);
     const grid = driving(hydrated);
-    const sticky = { image: "sticky-header", parts: [grid.header, grid.sticky] };
+    const sticky = { image: "sticky-header", parts: [grid.viewport, grid.sticky] };
     await grid.scrollTo(0, 200);
     await expect.poll(() => grid.distance(grid.header, "y")).toBe(0);
     await caption(browser, component, "付いているとき：下へ動かしても、見出しは上に残る。", sticky);
     await grid.sticky.uncheck();
     await expect.poll(() => grid.distance(grid.header, "y")).toBe(-200);
-    await grid.scrollTo(0, 0);
-    await caption(
-      browser,
-      component,
-      "外したとき：見出しは行と一緒に動く。先頭へ戻すと見える。",
-      sticky,
-    );
+    await caption(browser, component, "外したとき：見出しは行と一緒に上へ消える。", sticky);
   });
 
   test("a pinned row stays over or under the others", async ({ browser, hydrated }) => {
     await focusOn(browser, dataGridPinsId, component);
     const grid = driving(hydrated);
-    const pinned = { image: "pin-row", parts: [grid.row, grid.place] };
+    const pinned = { image: "pin-row", parts: [grid.viewport, grid.rowName, grid.place] };
     await caption(browser, component, "固定する前：5 人目は上から 5 番目にいる。", pinned);
     await grid.place.selectOption("top");
     await grid.scrollTo(0, 200);

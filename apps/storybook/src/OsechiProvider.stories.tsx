@@ -22,10 +22,11 @@ import {
   Text,
   TextInput,
   useTheme,
+  virtualColor,
 } from "@osechi/core";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, spyOn, userEvent, waitFor } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -118,6 +119,8 @@ export const ThemedSpacing: Story = {
 declare module "@osechi/core" {
   interface OsechiPalettes {
     dusk: true;
+    accent: true;
+    action: true;
   }
 }
 
@@ -156,6 +159,40 @@ export const ThemeColours: Story = {
     });
     await expect(button("Dusk 9")).toHaveStyle({ backgroundColor: "rgb(59, 42, 128)" });
     await expect(button("Dusk 9 without autoContrast")).toHaveStyle({ color: themedText.white });
+  },
+};
+
+export const VirtualColourOverAnother: Story = {
+  args: {
+    theme: createTheme({
+      colors: {
+        accent: virtualColor({ name: "accent", light: "teal", dark: "grape" }),
+        action: virtualColor({ name: "action", light: "accent", dark: "accent" }),
+      },
+    }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <For each={["light", "dark"] as const}>
+        {(scheme) => (
+          <Box role="group" aria-label={scheme} data-osechi-color-scheme={scheme} p="md">
+            <Button color="action">Action</Button>
+            <Button color={scheme === "light" ? "teal" : "grape"}>The palette behind it</Button>
+          </Box>
+        )}
+      </For>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    for (const scheme of ["light", "dark"]) {
+      const inScheme = within(canvas.getByRole("group", { name: scheme }));
+      const behind = inScheme.getByRole("button", { name: "The palette behind it" });
+      const { backgroundColor, color } = getComputedStyle(behind);
+      await expect(inScheme.getByRole("button", { name: "Action" })).toHaveStyle({
+        backgroundColor,
+        color,
+      });
+    }
   },
 };
 

@@ -3,8 +3,12 @@ import { commands } from "vite-plus/test/browser";
 
 type ClientModule = { readonly start: (props: object, host: Element) => () => void };
 
-export async function serverPage<Props extends object>(component: string, props: Props) {
-  const { html, boot, client } = await commands.serverPageOf(component, props);
+export async function serverPage<Props extends object>(
+  component: string,
+  props: Props,
+  { forAgents = false } = {},
+) {
+  const { html, boot, client } = await commands.serverPageOf(component, props, forAgents);
   const host = document.body.appendChild(document.createElement("div"));
   onTestFinished(() => host.remove());
   Reflect.deleteProperty(globalThis, "_$HY");

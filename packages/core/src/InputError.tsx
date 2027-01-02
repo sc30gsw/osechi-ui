@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { untrack } from "solid-js";
+import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useInputMessages, wrapperSize } from "#/src/input-wrapper-context.ts";
 import { inputErrorVariables } from "#/src/InputError.variables.ts";
@@ -45,6 +47,7 @@ export function InputError(props: InputErrorProps): JSX.Element;
 export function InputError(rawProps: InputErrorProps) {
   const props = withDefaults(defaults, rawProps, wrapperSize);
   const messages = useInputMessages();
+  const tellAgent = agentRef("error", messages?.field);
   const { root } = createParts(inputErrorVariables, styles, props, {
     keep: ["children", "size"],
     own: { "aria-live": "polite", "aria-atomic": "true" },
@@ -53,7 +56,11 @@ export function InputError(rawProps: InputErrorProps) {
     carried: messages?.carry({ root: "error" }),
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
-  return <Root {...root}>{props.children}</Root>;
+  return (
+    <Root {...root} {...(tellAgent && { ref: [tellAgent, untrack(() => props.ref) ?? []] })}>
+      {props.children}
+    </Root>
+  );
 }
 
 InputError.classes = { root: stableClass("InputError", "root") };

@@ -663,6 +663,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the chosen number is in view as the value changes, so that a list scrolls only to a number that is out of view",
   },
   {
+    file: "packages/core/src/tell-agent-of-error.ts",
+    reason:
+      "it reads which parts of a message's text show and which stand on a line of their own, and whether the message of a secret field shows, each time the page changes the message or its field, so that an agent is told what a person can read then",
+  },
+  {
     file: "packages/core/src/tooltip-hover.ts",
     reason:
       "it reads where the target and the tooltip are as the pointer leaves one of them, to keep the way between the two open",

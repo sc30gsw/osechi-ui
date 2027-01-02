@@ -24,6 +24,24 @@ export async function asksToPress(page: Page, label: string) {
   return (await acts(page, label, "press")).ok;
 }
 
+export function answerTo(page: Page, label: string, value: string) {
+  return page.evaluate(
+    async ([module, ref, asked]) => {
+      const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
+      const agent = await createAgent();
+      const { ok, values } = await agent.act({
+        steps: [{ ref, action: "setValue", args: [asked] }],
+      });
+      const errors = agent
+        .snapshot()
+        .filter((entry) => entry.component === "field" && entry.offPage !== true)
+        .flatMap((entry) => entry.errors ?? []);
+      return { ok, told: Object.values(values), errors };
+    },
+    [headless, label, value] as const,
+  );
+}
+
 function acts(
   page: Page,
   label: string,

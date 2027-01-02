@@ -92,7 +92,13 @@ type InlineFieldMessagesProps = {
 
 export function InlineFieldMessages(props: InlineFieldMessagesProps): JSX.Element {
   return (
-    <InputMessagesContext value={{ carry: props.carrier, size: () => props.size }}>
+    <InputMessagesContext
+      value={{
+        carry: props.carrier,
+        size: () => props.size,
+        field: { controlId: () => props.field.id() },
+      }}
+    >
       <Show when={rendersSomething(props.field.description())}>
         <InputDescription id={inlineMessageId(props.field.id(), "description")}>
           {props.field.description()}

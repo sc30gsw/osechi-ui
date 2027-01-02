@@ -43,6 +43,11 @@ export type TimesFieldHooks = {
   readonly times: () => readonly string[];
 };
 
+export type ErrorHooks = {
+  readonly controlId: () => string;
+  readonly labelId?: () => string | undefined;
+};
+
 export type AgentOption = {
   readonly element: HTMLElement;
   readonly value: RadioValue;
@@ -57,6 +62,7 @@ type AgentRefs = {
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];
   times: [hooks: TimesFieldHooks, element: HTMLElement];
+  error: [hooks: ErrorHooks | undefined, element: HTMLElement];
 };
 
 type HooksOf<Field extends unknown[]> = Field extends [unknown, ...infer Hooks] ? Hooks : never;
@@ -93,3 +99,6 @@ export function agentRef<Kind extends keyof AgentRefs>(
   const tell: TellRefs | null = useContext(TellAgentContext);
   return tell?.[kind](hooks);
 }
+
+export const secretMark = (): { readonly "data-agent-secret"?: "" } =>
+  useContext(TellAgentContext) ? { "data-agent-secret": "" } : {};

@@ -63,6 +63,7 @@ export function YearPickerInput<Type extends DatePickerType = "default">(
       settings={props as PickerInputRootSettings}
       picker={YearPicker}
       firstLevel="decade"
+      period="year"
     />
   );
 }

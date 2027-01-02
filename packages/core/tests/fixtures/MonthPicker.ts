@@ -3,7 +3,6 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const monthPickerFixtures = {
   MonthPicker: {
-    outOfAnAgentsReach: "a date",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

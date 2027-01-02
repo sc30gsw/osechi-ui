@@ -66,6 +66,7 @@ export function WeekPickerInput<Type extends DatePickerType = "default">(
       settings={props as PickerInputRootSettings}
       picker={WeekPicker}
       firstLevel="month"
+      period="week"
       formatter={(input) => weeksText(input, context.getFirstDayOfWeek(props.firstDayOfWeek))}
     />
   );

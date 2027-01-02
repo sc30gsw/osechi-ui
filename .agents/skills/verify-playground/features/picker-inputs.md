@@ -31,6 +31,7 @@ Preconditions:
 - **A modal.** `apps/playground/tests/picker-inputs.e2e.ts` drives "a modal takes the days with its button, in order, and drops them when it closes".
 - **Other periods.** `apps/playground/tests/picker-inputs.e2e.ts` drives "weeks, months, quarters and years are picked from their inputs and opened by the app".
 - **Content of the app and the form.** `apps/playground/tests/picker-inputs.e2e.ts` drives "an input with content of the app keeps its value, and the form sends every named input".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to set `Visit`, then to set it while it is read-only, and then to clear it. Ask it for both ends of `Stay`, then for one. `apps/playground/tests/dev/agent-dates.e2e.ts` drives "fills a DatePickerInput, is told that a read-only one did not change, and clears it" and "gives a range its two ends, and is told that one end alone did not go in".
 
 ## Gotchas
 

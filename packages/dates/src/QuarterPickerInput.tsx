@@ -63,6 +63,7 @@ export function QuarterPickerInput<Type extends DatePickerType = "default">(
       settings={props as PickerInputRootSettings}
       picker={QuarterPicker}
       firstLevel="year"
+      period="quarter"
     />
   );
 }

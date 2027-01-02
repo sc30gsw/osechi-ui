@@ -56,6 +56,7 @@ export function createPickerInputValue(options: PickerInputValueOptions) {
     },
   );
   return {
+    ask,
     isDrafting: options.isDrafting,
     canClear: () => !isEmptySelection(value()),
     shown: () => (options.isDrafting() && isShown() ? draft() : value()),

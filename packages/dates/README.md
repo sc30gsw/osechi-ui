@@ -172,7 +172,7 @@ The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separate
 
 Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
 
-## An agent that fills in times
+## An agent that fills in dates and times
 
 Put `AgentFields` from `@osechi/core/agent` around the pickers, and an agent of UI SDK finds them by their labels. It fills a `TimePicker` with a text such as `9:05` or `2:30 PM`. Seconds in the text count only with `withSeconds`. It reads the times of a `TimeGrid` and chooses one by its value or by the text its button shows.
 
@@ -191,6 +191,17 @@ import { getTimeRange, TimeGrid, TimePicker } from "@osechi/dates";
 ```
 
 The agent is told that a request failed when the time is outside `min` and `max`, when the text is no time, when the button of that time is disabled, or when the picker is disabled or read-only. For a `TimePicker`, the answer says whether the time went into the fields. It clears a `TimeGrid` only with `allowDeselect`.
+
+The pickers of dates and their inputs, from `DatePicker` to `YearPickerInput`, take a date as `2026-04-12`. A month is also `2026-04`, and a year `2026`. Any date of a week, a month, a quarter or a year stands for the whole of it. `type="multiple"` and `type="range"` take a list of dates, and a range needs both its ends. A standalone picker also turns to the month of the new date. The calendar of an input stays closed.
+
+```tsx
+<AgentFields>
+  <DatePickerInput label="Arrival" minDate="2026-04-01" clearable />
+  <DatePicker role="group" aria-label="Stay" type="range" />
+</AgentFields>
+```
+
+The agent is told that a request failed for a date that a person could not pick: one outside `minDate` and `maxDate`, one that `excludeDate` or `getDayProps` turns off, and any date while the picker is disabled or read-only. It empties one date only with `clearable` or `allowDeselect`, and a range with `allowSingleDateInRange` only with `clearable`.
 
 ## Temporal
 

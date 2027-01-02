@@ -1,6 +1,6 @@
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { dynamic } from "@solidjs/web";
-import { pickProps, stableClassesLike, inOnePress } from "@osechi/core/authoring";
+import { inOnePress, pickProps, stableClassesLike, ToldAsAWhole } from "@osechi/core/authoring";
 import { createMemo, createRenderEffect, merge, omit, untrack } from "solid-js";
 import {
   createPickerInput,
@@ -13,6 +13,7 @@ import { getFormattedDate } from "#/src/get-formatted-date.ts";
 import { clampLevel } from "#/src/internal-calendar-levels.ts";
 import { calendarSettings } from "#/src/internal-calendar-settings.ts";
 import { createHeldDates } from "#/src/internal-held-dates.ts";
+import { agentOfDates, type PickedPeriod } from "#/src/internal-picker-agent.ts";
 import type { SettingsOfAPicker } from "#/src/internal-picker.tsx";
 import { createPickerInputValue } from "#/src/internal-picker-input-value.ts";
 import {
@@ -105,6 +106,7 @@ type PickerInputRootProps = {
   settings: PickerInputRootSettings;
   picker: ValidComponent;
   firstLevel: CalendarLevel;
+  period: PickedPeriod;
   formatter?: DateFormatter;
 };
 
@@ -149,6 +151,7 @@ function createOwnController(props: PickerInputRootProps): PickerInputController
 
 export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
   const context = useDatesContext();
+  let input: HTMLButtonElement | undefined;
   const own = untrack(() => createOwnController(props));
   const controller = createMemo(() => props.settings.controller ?? own);
   const held = createHeldDates(props.settings);
@@ -177,6 +180,18 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
     },
   };
   createRenderEffect(controller, (current) => current.registerPickerInput(registered));
+  const tellAgent = agentOfDates("date-picker", {
+    settings: props.settings,
+    period: untrack(() => props.period),
+    firstDayOfWeek: () => context.getFirstDayOfWeek(props.settings.firstDayOfWeek),
+    held: held.selected,
+    hasClearButton: () => Boolean(props.root.clearable),
+    isOff: () =>
+      isOff() ||
+      Boolean(props.settings.dropdownType !== "modal" && props.settings.popoverProps?.disabled),
+    isOffOnThePage: () => input?.matches(":disabled") === true,
+    ask: value.ask,
+  });
   const formattedValue = () =>
     getFormattedDate({
       type: props.settings.type,
@@ -203,6 +218,13 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
   return (
     <PickerInputBase
       {...props.root}
+      ref={[
+        (element: HTMLButtonElement) => {
+          input = element;
+          tellAgent?.(element);
+        },
+        untrack(() => props.root.ref) ?? [],
+      ]}
       disabled={props.settings.disabled}
       size={props.settings.size}
       variant={props.settings.variant}
@@ -217,16 +239,18 @@ export function PickerInputRoot(props: PickerInputRootProps): JSX.Element {
       submitDisabled={!value.canSubmit()}
       withPresets={props.settings.presets !== undefined}
     >
-      <Picker
-        {...pickProps(props.settings, pickerKeys)}
-        {...styling}
-        defaultValue={undefined}
-        controller={controller()}
-        value={value.shown().value}
-        onChange={(next: DatePickerValue<DatePickerType>) =>
-          value.choose(datesOf(props.settings.type, next))
-        }
-      />
+      <ToldAsAWhole>
+        <Picker
+          {...pickProps(props.settings, pickerKeys)}
+          {...styling}
+          defaultValue={undefined}
+          controller={controller()}
+          value={value.shown().value}
+          onChange={(next: DatePickerValue<DatePickerType>) =>
+            value.choose(datesOf(props.settings.type, next))
+          }
+        />
+      </ToldAsAWhole>
     </PickerInputBase>
   );
 }

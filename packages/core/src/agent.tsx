@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { type TellAgent, TellAgentContext } from "#/src/agent-fields.ts";
 import { tellAgentOfCheck } from "#/src/tell-agent-of-checks.ts";
 import { tellAgentOfChoice } from "#/src/tell-agent-of-choice.ts";
+import { tellAgentOfDates } from "#/src/tell-agent-of-dates.ts";
 import { tellAgentOfEntry } from "#/src/tell-agent-of-entry.ts";
 import { tellAgentOfRadios, tellAgentOfTimes } from "#/src/tell-agent-of-options.ts";
 import { tellAgentOfButton } from "#/src/tell-agent-of-button.ts";
@@ -13,6 +14,7 @@ const tellAgent: TellAgent = {
   radios: tellAgentOfRadios,
   entry: tellAgentOfEntry,
   times: tellAgentOfTimes,
+  dates: tellAgentOfDates,
   input: (element, hooks) => tellAgentOfText("input", element, hooks),
   select: tellAgentOfChoice,
   textarea: (element, hooks) => tellAgentOfText("textarea", element, hooks),

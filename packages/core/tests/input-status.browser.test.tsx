@@ -201,6 +201,7 @@ const fields = {
       | "ComboboxChevron"
       | "InputPlaceholder"
       | "InputWrapper"
+      | "Listbox"
       | "RadioGroup"
       | "Switch"
       | "SwitchGroup"

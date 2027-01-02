@@ -55,6 +55,7 @@ const {
   Input,
   InputBase,
   MaskInput,
+  Listbox,
   Menu,
   JsonInput,
   NativeSelect,
@@ -894,6 +895,46 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         onSearchChange={changed}
       />
     )),
+  },
+  Listbox: {
+    "its value": {
+      view: holding<string | null>("a", ({ given, changed }) => (
+        <Listbox
+          aria-label="Listbox"
+          data={["a", "b"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: pressesAnOption,
+      state: hiddenValue,
+    },
+    "its values": listHeldBy(pressesAnOption, ({ given, changed }) => (
+      <Listbox
+        aria-label="Listbox"
+        data={["a", "b"]}
+        data-testid="target"
+        multiple
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": {
+      view: holding("", ({ given, changed }) => (
+        <Listbox
+          aria-label="Listbox"
+          data={["a"]}
+          data-testid="target"
+          searchable
+          searchValue={given()}
+          onSearchChange={changed}
+        />
+      )),
+      act: (target, round) =>
+        userEvent.fill(target.querySelector('input[type="search"]') as HTMLElement, `${round}`),
+      state: (target) => target.querySelector<HTMLInputElement>('input[type="search"]')?.value,
+    },
   },
   createMultiSelect: {
     "its values": listHeldBy(pressesAnOption, ({ given, changed }) => {

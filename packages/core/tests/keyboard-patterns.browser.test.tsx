@@ -19,6 +19,7 @@ const {
   CompareSlider,
   createCombobox,
   HueSlider,
+  Listbox,
   Menu,
   Modal,
   Popover,
@@ -276,7 +277,17 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       ),
     },
   },
-  listbox: noComponentYet,
+  listbox: {
+    "Listbox of pages": {
+      builtBy: ["packages/core/src/Listbox.tsx"],
+      view: () => (
+        <Listbox
+          aria-label="Pages"
+          data={names.map((value) => ({ value, disabled: value === "two" }))}
+        />
+      ),
+    },
+  },
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
   menubar: noComponentYet,
   "radio-group": {

@@ -133,6 +133,7 @@ export { Kbd, type KbdProps } from "#/src/Kbd.tsx";
 export { Link, type LinkProps } from "#/src/Link.tsx";
 export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
+export { Listbox, type ListboxProps } from "#/src/Listbox.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";

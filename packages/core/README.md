@@ -67,6 +67,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Kbd`, with `KbdProps`
 - `Link`, with `LinkProps`
 - `List`, with `ListProps`, carries `List.Item`
+- `Listbox`, with `ListboxProps`
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`

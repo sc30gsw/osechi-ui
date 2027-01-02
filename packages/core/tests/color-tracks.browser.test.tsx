@@ -21,3 +21,11 @@ test.for(tracks)("the thin line in the track of %s grows with the theme's scale"
   const line = [...page.host.querySelectorAll('[class*="-sliderOverlay"]')].at(-1);
   expect(line && getComputedStyle(line).boxShadow).toBe("rgba(0, 0, 0, 0.1) 0px 0px 0px 2px inset");
 });
+
+test("the checkerboard in the track of AlphaSlider grows with the theme's scale", () => {
+  using page = shown(() => <AlphaSlider value={0.5} aria-label="Opacity" color="#ff0000" />);
+  page.host.style.setProperty("--osechi-scale", "2");
+
+  const checkers = page.host.querySelector('[class*="-sliderOverlay"]');
+  expect(checkers && getComputedStyle(checkers).backgroundSize).toBe("32px 32px");
+});

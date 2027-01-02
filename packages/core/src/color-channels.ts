@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import type { ColorSliderChannel } from "#/src/color-slider.tsx";
 import { isWritableValue } from "#/src/css-syntax.ts";
-import { remOf } from "#/src/scale.ts";
+import { remOf, scaled } from "#/src/scale.ts";
 
 const shownColor = "--osechic-slider-color";
 
@@ -12,7 +12,7 @@ const innerLine: JSX.CSSProperties = {
 
 const checkers: JSX.CSSProperties = {
   "--color-slider-image": checkerboard.image,
-  "--color-slider-tile": checkerboard.size,
+  "--color-slider-tile": scaled(checkerboard.size),
 };
 
 function gradientBetweenCaps(colors: readonly string[]): string {

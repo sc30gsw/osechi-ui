@@ -1,1 +1,1 @@
-export const ColorWheel = { "aria-label": "Hue", defaultValue: 210 };
+export const ColorWheel = { "aria-label": "Hue", defaultValue: 45 };

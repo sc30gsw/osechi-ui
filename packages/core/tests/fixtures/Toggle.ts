@@ -9,6 +9,7 @@ export const toggleFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Bold" },
+    keptOff: { active: true, size: "lg" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -3,17 +3,22 @@ import { createSignal, For } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
+  AlphaSlider,
   Cascader,
   Checkbox,
   Chip,
   Combobox,
   createCombobox,
+  HueSlider,
   Menu,
+  Menubar,
   Modal,
   Popover,
   Radio,
@@ -24,6 +29,7 @@ const {
   Toolbar,
   Tree,
 } = library;
+const { ExpandingStatus } = await builtLibraries<LibraryExports>();
 
 type Case = {
   readonly builtBy: readonly string[];
@@ -149,6 +155,38 @@ const menu = () => (
   </Menu>
 );
 
+const menubar = () => (
+  <Menubar aria-label="Document">
+    <For each={names}>
+      {(name) => (
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target disabled={name === "two"}>{name}</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Item>{name}</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      )}
+    </For>
+  </Menubar>
+);
+
+const hueSlider = () => {
+  const [value, setValue] = createSignal(180);
+  return <HueSlider aria-label="Hue" value={value()} onChange={(hue) => setValue(hue)} />;
+};
+
+const alphaSlider = () => {
+  const [value, setValue] = createSignal(0.5);
+  return (
+    <AlphaSlider
+      aria-label="Opacity"
+      color="red"
+      value={value()}
+      onChange={(alpha) => setValue(alpha)}
+    />
+  );
+};
+
 const radios = () => (
   <Radio.Group defaultValue="one" label="Way">
     <For each={names}>
@@ -238,10 +276,25 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
+  disclosure: {
+    ExpandingStatus: {
+      builtBy: ["packages/animated/src/ExpandingStatus.tsx"],
+      view: () => (
+        <ExpandingStatus>
+          <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+          <ExpandingStatus.Details>
+            <button type="button">Hang up</button>
+          </ExpandingStatus.Details>
+        </ExpandingStatus>
+      ),
+    },
+    Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) },
+  },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
-  menubar: noComponentYet,
+  menubar: {
+    "Menubar with a disabled menu": { builtBy: ["packages/core/src/Menubar.tsx"], view: menubar },
+  },
   "radio-group": {
     "Radio.Group": {
       builtBy: ["packages/core/src/Radio.tsx", "packages/core/src/RadioGroup.tsx"],
@@ -277,6 +330,8 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       builtBy: ["packages/core/src/slider-thumb.tsx"],
       view: () => <Slider defaultValue={40} orientation="vertical" thumbLabel="Volume" />,
     },
+    HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
+    AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
   },
   switch: {
     "Switch with a label": {

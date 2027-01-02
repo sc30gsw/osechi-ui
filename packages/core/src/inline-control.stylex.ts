@@ -18,5 +18,4 @@ export const inlineControlMotion = stylex.defineConsts({
   iconDuration: "100ms",
   lineDuration: "150ms",
   pressDuration: "300ms",
-  pressedTransform: "scale(0.95)",
 });

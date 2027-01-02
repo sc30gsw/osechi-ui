@@ -152,13 +152,17 @@ const fields = {
         return createComponent(library.ComboboxSearch, { ...named, error: true });
       },
     }),
+  DatePickerInput: () => createComponent(library.DatePickerInput, { ...named, error: "Wrong" }),
   FileInput: () => createComponent(library.FileInput, { ...named, error: "Wrong" }),
   Input: () => createComponent(library.Input, { ...named, error: true }),
   InputBase: () => createComponent(library.InputBase, { ...named, error: "Wrong" }),
   MaskInput: () => createComponent(library.MaskInput, { ...named, error: "Wrong", mask: "999" }),
+  MonthPickerInput: () => createComponent(library.MonthPickerInput, { ...named, error: "Wrong" }),
   MultiSelect: () =>
     createComponent(library.MultiSelect, { ...named, data: ["a"], error: "Wrong" }),
   NativeSelect: () => createComponent(library.NativeSelect, { ...named, data: ["a"], error: true }),
+  NumberInput: () => createComponent(library.NumberInput, { ...named, error: "Wrong" }),
+  PasswordInput: () => createComponent(library.PasswordInput, { ...named, error: "Wrong" }),
   PillsInput: () =>
     createComponent(library.PillsInput, {
       error: "Wrong",
@@ -166,7 +170,17 @@ const fields = {
         return createComponent(library.PillsInput.Field, named);
       },
     }),
+  PickerInputBase: () =>
+    createComponent(library.PickerInputBase, {
+      ...named,
+      type: "default",
+      dropdownOpened: false,
+      onDropdownChange: () => undefined,
+      error: "Wrong",
+    }),
   PinInput: () => createComponent(library.PinInput, { ...named, error: true, length: 1 }),
+  QuarterPickerInput: () =>
+    createComponent(library.QuarterPickerInput, { ...named, error: "Wrong" }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   Select: () => createComponent(library.Select, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
@@ -174,6 +188,8 @@ const fields = {
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
   TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),
+  WeekPickerInput: () => createComponent(library.WeekPickerInput, { ...named, error: "Wrong" }),
+  YearPickerInput: () => createComponent(library.YearPickerInput, { ...named, error: "Wrong" }),
 } satisfies {
   readonly [
     Name in keyof LibraryExports as Name extends Exclude<

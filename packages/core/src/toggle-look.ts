@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 export const variantsOfToggle = ["light", "filled"] as const;
@@ -79,10 +79,12 @@ export const toggleLook = stylex.create({
     textDecorationLine: "none",
     transform: {
       default: null,
-      ":active:not([data-disabled], [data-joined])": "scale(0.97)",
-      '[data-size="xs"]:active:not([data-disabled], [data-joined])': "scale(0.98)",
-      '[data-size="md"]:active:not([data-disabled], [data-joined])': "scale(0.96)",
+      ":active:not([data-disabled], [data-joined])": shrinks.to97,
+      '[data-size="xs"]:active:not([data-disabled], [data-joined])': shrinks.to98,
+      '[data-size="md"]:active:not([data-disabled], [data-joined])': shrinks.to96,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color, box-shadow",

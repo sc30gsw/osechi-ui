@@ -67,12 +67,16 @@ const required = (name: string) => ({
 });
 
 function aroundOf(name: string) {
-  const fixture: { readonly within?: keyof typeof fixtures } = Object.hasOwn(fixtures, name)
-    ? fixtures[name as keyof typeof fixtures]
-    : {};
-  const { within } = fixture;
+  if (!Object.hasOwn(fixtures, name)) return undefined;
+  const { within, withinProps } = fixtures[name as keyof typeof fixtures];
   if (within === undefined) return undefined;
-  return { component: library[within] as unknown as Untyped, props: fixtures[within].props };
+  const held: Readonly<
+    Record<string, { readonly props: Readonly<Record<string, unknown>> } | undefined>
+  > = fixtures;
+  return {
+    component: library[within] as unknown as Untyped,
+    props: withinProps ?? held[within]?.props ?? {},
+  };
 }
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
@@ -218,10 +222,13 @@ type WithoutParts = {
     : never;
 }[keyof LibraryExports];
 
-const followedInItsOwnTest = "TooltipGroup";
+const followedInTheirOwnTest = ["MenubarMenu", "TooltipGroup"] as const;
+
+const isFollowedInItsOwnTest = (name: string) =>
+  followedInTheirOwnTest.some((each) => each === name);
 
 const followed: {
-  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+  readonly [Name in Exclude<WithoutParts, (typeof followedInTheirOwnTest)[number]>]: Followed;
 } = {
   Combobox: {
     prop: "withOverlay",
@@ -328,7 +335,7 @@ const followed: {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
+test.for(themed.filter((name) => !Object.hasOwn(followed, name) && !isFollowedInItsOwnTest(name)))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

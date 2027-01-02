@@ -1,5 +1,8 @@
 import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
+import { headOnSource } from "#/scripts/pull-request-check/forge.ts";
 import {
+  type PullRequest,
+  type SourceCopy,
   describeStatus,
   parseCheckRuns,
   parseOwners,
@@ -8,6 +11,24 @@ import {
 } from "#/scripts/pull-request-status.ts";
 
 const usage = "usage: check-pull-request-status.ts <pull request number>";
+
+function holdsOnGithub(pull: PullRequest, commit: string): boolean {
+  try {
+    const compared = ghApiJson(`repos/{owner}/{repo}/compare/${commit}...${pull.headSha}`);
+    return field(compared, "status") === "ahead";
+  } catch (error) {
+    if (!String(error).includes("HTTP 404")) throw error;
+    return false;
+  }
+}
+
+function sourceCopyOf(pull: PullRequest): SourceCopy {
+  if (pull.state !== "open") return { kind: "absent" };
+  const headSha = headOnSource(process.cwd(), pull.headRef);
+  if (headSha === undefined) return { kind: "absent" };
+  if (headSha === pull.headSha) return { kind: "same" };
+  return { kind: holdsOnGithub(pull, headSha) ? "behind" : "apart", headSha };
+}
 
 function main(args: readonly string[]): number {
   const [number, ...extra] = args;
@@ -40,6 +61,7 @@ function main(args: readonly string[]): number {
       runs: parseCheckRuns(
         ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
       ),
+      copy: sourceCopyOf(pull),
     });
     const text = describeStatus(status);
     if (status.verdict === "can merge") console.log(text);

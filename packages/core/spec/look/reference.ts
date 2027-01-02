@@ -225,3 +225,25 @@ export function mix(one: string, percent: number, other: string, otherPercent?: 
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
 }
+
+export function fieldOnASurface(scheme: keyof typeof visualReference) {
+  const { fill, foreground, neutral, surface } = visualReference[scheme];
+  const raised = `color-mix(in oklch, ${neutral} 50%, ${surface})`;
+  const lineOnGrey = `inset 0 0 0 1px ${mix(foreground, 14, "transparent")}`;
+  return scheme === "light"
+    ? {
+        background: `color-mix(in srgb, ${foreground} ${fill}%, ${surface})`,
+        onGrey: surface,
+        line: `inset 0 0 0 1px ${mix(surface, 100, surface)}`,
+        lineOnGrey,
+      }
+    : {
+        background: raised,
+        onGrey: raised,
+        line: lineOnGrey,
+        lineOnGrey,
+      };
+}
+
+export const edgedThumbShadow = (scheme: (typeof schemes)[number]) =>
+  `0 0 0 1px rgb(0 0 0 / 0.6), ${visualReference[scheme].overlayShadow}`;

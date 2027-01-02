@@ -16,14 +16,14 @@ type ClearSectionProps = {
 export function ClearSection(props: ClearSectionProps): JSX.Element {
   const given = children(() => (props.mode === "clear" ? undefined : props.rightSection));
   const loader = () => (props.mode === "clear" ? undefined : props.loader);
-  const isBesideAnother = () => Boolean(loader()) || rendersSomething(given());
+  const isBesideTheGiven = () => !loader() && rendersSomething(given());
   return (
     <Show when={props.clears} fallback={given()}>
       <Group
         gap={2}
         wrap="nowrap"
-        justify={isBesideAnother() ? undefined : "center"}
-        pe={isBesideAnother() ? 8 : undefined}
+        justify={isBesideTheGiven() ? undefined : "center"}
+        pe={isBesideTheGiven() ? 8 : undefined}
       >
         {props.button}
         <Show when={loader()} fallback={given()}>

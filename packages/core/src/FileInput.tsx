@@ -11,7 +11,7 @@ import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles, filesOf } from "#/src/held-files.ts";
 import { madeInInput } from "#/src/input-context.ts";
-import { createLoaderBesideClear, widthOfTwoSections } from "#/src/loader-beside-clear.ts";
+import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
@@ -91,6 +91,8 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
   },
   InputWrapperPart | InputFieldPart
 >;
+
+const widthOfBoth = "calc(var(--input-height) * 2)";
 
 const defaults = defaultsOf<FileInputProps>(
   "FileInput",
@@ -237,7 +239,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       rightSectionWidth={
         props.rightSectionWidth ??
         besideClear.width() ??
-        (isClearable() && showsTheGiven() ? widthOfTwoSections : undefined)
+        (isClearable() && showsTheGiven() ? widthOfBoth : undefined)
       }
       size={props.size}
       variant={props.variant}

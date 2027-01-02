@@ -1,8 +1,12 @@
 import type { ClearSectionMode } from "#/src/field-right-section.tsx";
 import type { InputFieldProps } from "#/src/input-field-props.ts";
 import type { LoaderProps } from "#/src/Loader.tsx";
+import { scaled } from "#/src/scale.ts";
 
-type LoadingField = Pick<InputFieldProps, "loaderProps" | "loading" | "loadingPosition"> & {
+type LoadingField = Pick<
+  InputFieldProps,
+  "loaderProps" | "loading" | "loadingPosition" | "size"
+> & {
   readonly clearSectionMode?: ClearSectionMode;
 };
 
@@ -14,7 +18,17 @@ type LoaderBesideClear = {
 
 const atNoSideOfInput = "beside-clear" as "right";
 
-export const widthOfTwoSections = "calc(var(--input-height) * 2)";
+const roomForTheClearButton: Readonly<Record<string, string>> = {
+  xs: "0.75rem",
+  sm: "1rem",
+  md: "1.375rem",
+  lg: "1.75rem",
+  xl: "2.375rem",
+};
+
+export function widthBesideClear(size: unknown): string {
+  return scaled(`calc(var(--input-height) + ${roomForTheClearButton[String(size)] ?? "1rem"})`);
+}
 
 /**
  * Keeps the clear button of a field while its loader is at the right.
@@ -35,7 +49,8 @@ export function createLoaderBesideClear(
             ...field.loaderProps,
           }
         : undefined,
-    width: () => (isBeside() && field.clearSectionMode === "both" ? widthOfTwoSections : undefined),
+    width: () =>
+      isBeside() && field.clearSectionMode === "both" ? widthBesideClear(field.size) : undefined,
     input: {
       get loadingPosition() {
         return isBeside() ? atNoSideOfInput : field.loadingPosition;

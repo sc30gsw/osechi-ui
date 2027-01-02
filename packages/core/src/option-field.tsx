@@ -27,7 +27,7 @@ import {
 import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
-import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
+import { createLoaderBesideClear, widthBesideClear } from "#/src/loader-beside-clear.ts";
 import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import { type OptionLook, OptionsDropdown, type DropdownBody } from "#/src/options-dropdown.tsx";
 import {
@@ -38,7 +38,6 @@ import { compiledClass } from "#/src/part-sources.ts";
 import type { PillsInputProps } from "#/src/PillsInput.tsx";
 import type { PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 import { given, rendersSomething } from "#/src/renders-something.ts";
-import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 
@@ -138,14 +137,6 @@ const ownStyle = (style: unknown) =>
 
 const opensQuickly = { duration: 150 } as const;
 
-const roomForTheClearButton: Readonly<Record<string, string>> = {
-  xs: "0.75rem",
-  sm: "1rem",
-  md: "1.375rem",
-  lg: "1.75rem",
-  xl: "2.375rem",
-};
-
 type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 
 type FieldGiven = Omit<OptionFieldOwnProps, "maxDropdownHeight"> &
@@ -226,9 +217,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     const isBesideAnother =
       setup.withChevron || Boolean(besideClear.loader()) || rendersSomething(ownSection());
     if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
-    return scaled(
-      `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
-    );
+    return widthBesideClear(of.size);
   };
   let isLeaving = false;
   const press = () => {

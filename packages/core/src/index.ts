@@ -524,12 +524,12 @@ export { type PillSize } from "#/src/pill-sizes.ts";
 export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
-export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverContextMenu,
   type PopoverContextMenuChildProps,
   type PopoverContextMenuProps,
 } from "#/src/popover-context-menu.tsx";
+export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

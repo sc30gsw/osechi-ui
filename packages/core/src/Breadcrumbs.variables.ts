@@ -28,7 +28,7 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         set: () => ({ opacity: "0.7" }),
       },
       {
-        path: ["[data-breadcrumbs-rest][data-styled]", "[data-expanded]"],
+        path: ["[data-breadcrumbs-styled]", "[data-expanded]"],
         set: () => ({ "background-color": "var(--ai-hover, var(--osechic-variant-hover))" }),
       },
       {
@@ -58,13 +58,13 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
         path: ["[data-breadcrumbs-rest]", "*::after"],
         set: (own) => ({
           "inset-block": `min(0px, calc((100% - ${own}) / 2))`,
-          "inset-inline-end": `min(0px, calc(100% + 1px - ${own}))`,
+          "inset-inline-end": `min(0px, calc(100% - ${own} * 43 / 44))`,
         }),
       },
       {
         media: "(pointer: coarse)",
         path: ['[data-breadcrumbs-rest="end"]', "*::after"],
-        set: (own) => ({ "inset-inline": `min(0px, calc(100% + 1px - ${own})) 0px` }),
+        set: (own) => ({ "inset-inline": `min(0px, calc(100% - ${own} * 43 / 44)) 0px` }),
       },
       {
         media: "(pointer: coarse)",

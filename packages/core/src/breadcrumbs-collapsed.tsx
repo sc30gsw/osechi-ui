@@ -161,7 +161,7 @@ export function CollapsedPath(props: {
         >
           <div
             data-breadcrumbs-rest={pressAnchor()}
-            data-styled={button().unstyled ? undefined : ""}
+            data-breadcrumbs-styled={button().unstyled ? undefined : ""}
             style={{ display: "flex", flex: "none" }}
           >
             <Menu.Target>

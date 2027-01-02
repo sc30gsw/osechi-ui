@@ -661,5 +661,5 @@ test("a collapsed path without the library's look keeps a button without it wher
   ));
   await expect.poll(() => openerOf(host)).not.toBeNull();
   expect(getComputedStyle(openerOf(host) as Element).borderRadius).not.toBe("24px");
-  expect(openerOf(host)?.parentElement?.dataset.styled).toBeUndefined();
+  expect(openerOf(host)?.parentElement?.dataset.breadcrumbsStyled).toBeUndefined();
 });

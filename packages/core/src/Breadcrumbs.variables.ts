@@ -33,7 +33,11 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
       },
       {
         path: ["[data-breadcrumbs-rest]"],
-        set: () => ({ "align-items": "center", position: "relative" }),
+        set: () => ({
+          "align-items": "center",
+          "min-height": "1lh",
+          position: "relative",
+        }),
       },
       {
         path: ["[data-breadcrumbs-rest]", "*::after"],
@@ -51,25 +55,23 @@ export const breadcrumbsVariables = defineVariables("Breadcrumbs", {
       },
       {
         media: "(pointer: coarse)",
-        path: ['[data-breadcrumbs-rest="start"]', "*::after"],
+        path: ["[data-breadcrumbs-rest]", "*::after"],
         set: (own) => ({
           "inset-block": `min(0px, calc((100% - ${own}) / 2))`,
-          "inset-inline": `-1px min(0px, calc(100% + 1px - ${own}))`,
+          "inset-inline-end": `min(0px, calc(100% + 1px - ${own}))`,
         }),
       },
       {
         media: "(pointer: coarse)",
         path: ['[data-breadcrumbs-rest="end"]', "*::after"],
-        set: (own) => ({
-          "inset-block": `min(0px, calc((100% - ${own}) / 2))`,
-          "inset-inline": `min(0px, calc(100% + 1px - ${own})) -1px`,
-        }),
+        set: (own) => ({ "inset-inline": `min(0px, calc(100% + 1px - ${own})) 0px` }),
       },
       {
         media: "(pointer: coarse)",
         path: [":is([data-breadcrumbs-item] > *):not([data-breadcrumb])"],
         set: (own) => ({
           "min-width": `calc(${own} * 20 / 44 - 2 * var(--bc-separator-margin, 0.25rem))`,
+          "pointer-events": "none",
         }),
       },
     ],

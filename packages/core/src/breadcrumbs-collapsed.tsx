@@ -11,7 +11,6 @@ import {
 import type { Row } from "#/src/breadcrumbs-rows.ts";
 import { leastTarget } from "#/src/breadcrumbs-target.ts";
 import { breadcrumbsVariables } from "#/src/Breadcrumbs.variables.ts";
-import type { OsechiColor } from "#/src/colors.ts";
 import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
@@ -126,19 +125,25 @@ export function CollapsedPath(props: {
       linksOf(content).map((entry) => ({ ...entry, key: entry.link ?? key })),
     );
   };
-  const isButtonUnstyled = () =>
-    Boolean(props.settings.overflowButtonProps?.unstyled ?? props.settings.unstyled);
-  const buttonVariant = () => props.settings.overflowButtonProps?.variant ?? "subtle";
-  const buttonColor = (): OsechiColor | undefined => {
-    const given = props.settings.overflowButtonProps?.color;
-    if (given !== undefined) return given;
-    return buttonVariant() === "subtle" ? "currentColor" : undefined;
-  };
-  const buttonShape = (): Pick<IconButtonProps, "bd" | "h" | "mih"> => {
-    if (isButtonUnstyled()) return {};
+  const button = (): IconButtonProps => {
+    const given: IconButtonProps = props.settings.overflowButtonProps ?? {};
+    const unstyled = given.unstyled ?? props.settings.unstyled;
+    const variant = given.variant ?? "subtle";
+    const isPlain = variant === "subtle";
+    const isPill = !unstyled && given.size === undefined;
+    const border =
+      isPlain && !unstyled ? `1px solid ${tokens["--osechi-color-border"]}` : undefined;
     return {
-      ...(buttonVariant() === "subtle" && { bd: `1px solid ${tokens["--osechi-color-border"]}` }),
-      ...(props.settings.overflowButtonProps?.size === undefined && { h: "1rem", mih: 0 }),
+      "aria-label": given["aria-label"] ?? "Show collapsed breadcrumbs",
+      bd: given.bd ?? border,
+      ...(isPlain && given.color === undefined
+        ? { color: "currentColor" }
+        : { color: given.color }),
+      h: given.h ?? (isPill ? 16 : undefined),
+      mih: given.mih ?? (isPill ? 0 : undefined),
+      size: given.size ?? 24,
+      unstyled,
+      variant,
     };
   };
   const rest = () => (
@@ -154,20 +159,12 @@ export function CollapsedPath(props: {
           {...props.settings.menuProps}
         >
           <div
-            data-breadcrumbs-rest={props.settings.collapseFrom}
-            data-styled={isButtonUnstyled() ? undefined : ""}
-            style={{ display: "flex", flex: "none", "margin-block": "-2px" }}
+            data-breadcrumbs-rest={shown() === 0 ? "start" : props.settings.collapseFrom}
+            data-styled={button().unstyled ? undefined : ""}
+            style={{ display: "flex", flex: "none" }}
           >
             <Menu.Target>
-              <IconButton
-                {...buttonShape()}
-                size={24}
-                unstyled={props.settings.unstyled}
-                aria-label="Show collapsed breadcrumbs"
-                {...props.settings.overflowButtonProps}
-                variant={buttonVariant()}
-                color={buttonColor()}
-              >
+              <IconButton {...props.settings.overflowButtonProps} {...button()}>
                 {props.settings.overflowButtonProps?.children ?? <BreadcrumbsDots />}
               </IconButton>
             </Menu.Target>

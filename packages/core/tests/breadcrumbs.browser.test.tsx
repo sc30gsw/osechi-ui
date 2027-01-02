@@ -611,3 +611,55 @@ test("an open menu gives no ground to a button without the library's look", asyn
   await expect.poll(() => openerOf(host)?.getAttribute("aria-expanded")).toBe("true");
   expect(coloursOf(openerOf(host))).toEqual(atRest);
 });
+
+test.each([
+  { scale: 1, size: undefined, drawn: ["24px", "16px"] },
+  { scale: 1.5, size: undefined, drawn: ["36px", "24px"] },
+  { scale: 1, size: 40, drawn: ["40px", "40px"] },
+])(
+  "the button of a collapsed path given the size $size in a theme of scale $scale is $drawn",
+  async ({ scale, size, drawn }) => {
+    const host = mounted(() => (
+      <div style={{ "--osechi-scale": String(scale), width: "120px" }}>
+        <Breadcrumbs collapse overflowButtonProps={{ size, "aria-label": undefined }}>
+          <a href="#a">A folder with a long name</a>
+          <a href="#b">Library</a>
+        </Breadcrumbs>
+      </div>
+    ));
+    await expect.poll(() => openerOf(host)).not.toBeNull();
+    const { width, height } = getComputedStyle(openerOf(host) as Element);
+    expect([width, height]).toEqual(drawn);
+  },
+);
+
+test("a collapsed path is as high when only its button is left as when links fit", async () => {
+  const [width, setWidth] = createSignal(160);
+  const host = mounted(() => (
+    <div style={{ width: `${width()}px` }}>
+      <Breadcrumbs collapse>
+        <a href="#a">A folder with a long name</a>
+        <a href="#b">Library</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => inThePath(host)).toEqual(["Library"]);
+  const height = host.getBoundingClientRect().height;
+  setWidth(40);
+  await expect.poll(() => inThePath(host)).toEqual([]);
+  expect(host.getBoundingClientRect().height).toBe(height);
+});
+
+test("a collapsed path without the library's look keeps a button without it where the app gives an undefined one", async () => {
+  const host = mounted(() => (
+    <div style={{ width: "160px" }}>
+      <Breadcrumbs collapse unstyled overflowButtonProps={{ unstyled: undefined }}>
+        <a href="#a">A folder with a long name</a>
+        <a href="#b">Library</a>
+      </Breadcrumbs>
+    </div>
+  ));
+  await expect.poll(() => openerOf(host)).not.toBeNull();
+  expect(getComputedStyle(openerOf(host) as Element).borderRadius).not.toBe("24px");
+  expect(openerOf(host)?.parentElement?.dataset.styled).toBeUndefined();
+});

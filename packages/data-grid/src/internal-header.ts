@@ -2,15 +2,26 @@ import type { RowData } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type { DataGridHeader } from "#/src/types.ts";
 
+export type HeaderInPlace<Data extends RowData> = {
+  readonly header: DataGridHeader<Data>;
+  readonly key: string;
+};
+
 const ariaSortOf = { asc: "ascending", desc: "descending", none: "none" } as const;
 
 function isGroup<Data extends RowData>(header: DataGridHeader<Data>): boolean {
   return header.subHeaders.length > 0;
 }
 
-export function headerKey<Data extends RowData>(header: DataGridHeader<Data>): string {
-  const places = header.headerGroup?.headers.filter(({ column }) => column.id === header.column.id);
-  return `${places?.indexOf(header)}_${header.column.id}`;
+export function headersInPlace<Data extends RowData>(
+  headers: readonly DataGridHeader<Data>[],
+): HeaderInPlace<Data>[] {
+  const places = new Map<string, number>();
+  return headers.map((header) => {
+    const place = places.get(header.column.id) ?? 0;
+    places.set(header.column.id, place + 1);
+    return { header, key: `${place}_${header.column.id}` };
+  });
 }
 
 export function sortOf<Data extends RowData>(

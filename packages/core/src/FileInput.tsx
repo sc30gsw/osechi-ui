@@ -74,7 +74,7 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
     valueComponent?: Component<FileInputValueProps>;
     /** Shows a button that clears the field while it holds a file and can be changed. */
     clearable?: boolean;
-    /** What stands at the end of the field. A paper clip, in the place of which the clear button comes, unless given. `null` leaves the place empty. */
+    /** What stands at the end of the field. A paper clip unless given, whose place the clear button takes. A `readOnly` field and a `clearSectionMode` of `clear` have no clip, and `null` leaves the place empty. */
     rightSection?: JSX.Element;
     /** What the right section shows: `both` the clear button and `rightSection` side by side, or only one of the two. */
     clearSectionMode?: ClearSectionMode;
@@ -134,8 +134,9 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   const showsTheGiven = () =>
     props.clearSectionMode !== "clear" && rendersSomething(rightSection());
   const showsTheIcon = () => {
+    if (props.clearSectionMode === "clear" || props.readOnly || isClearable()) return false;
     const given = rightSection();
-    return given === undefined && !isClearable() && !props.readOnly;
+    return given === undefined;
   };
   const loadsAtTheRight = () => props.loading && props.loadingPosition !== "left";
   const { root, part } = createParts("FileInput", styles, props, {

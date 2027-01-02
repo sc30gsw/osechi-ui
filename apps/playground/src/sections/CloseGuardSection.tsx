@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal } from "solid-js";
 import {
   Box,
   Button,
@@ -78,11 +78,9 @@ function NoteInDrawer(props: NoteProps) {
         label="Note"
         value={text()}
         onInput={(event) => setText(event.currentTarget.value)}
+        error={refused() ? "Save the note first, then close it." : undefined}
       />
-      <p role="status">
-        <Show when={refused()}>Save the note first, then close it.</Show>
-      </p>
-      <Group>
+      <Group mt="md">
         <Button
           onClick={() => {
             props.onSave(text());

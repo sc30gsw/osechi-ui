@@ -113,7 +113,12 @@ export function SwipeActionsSection() {
                 <Text>A row that is open at first</Text>
               </SwipeActions.Content>
               <SwipeActions.Actions side="end">
-                <SwipeActions.Action onClick={() => setTold("Pinned Eve")}>Pin</SwipeActions.Action>
+                <SwipeActions.Action
+                  leftSection={<span aria-hidden="true">★</span>}
+                  onClick={() => setTold("Pinned Eve")}
+                >
+                  Pin
+                </SwipeActions.Action>
               </SwipeActions.Actions>
             </SwipeActions.Row>
           </SwipeActions>

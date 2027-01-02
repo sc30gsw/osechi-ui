@@ -19,6 +19,7 @@
     "scripts/refuse-forbidden-commands.mjs",
     "scripts/run-project-hooks.mjs",
     "scripts/check-push-fast-forward.ts",
+    "scripts/check-push-to-main.ts",
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-records.ts",

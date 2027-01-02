@@ -66,7 +66,7 @@ beforeEach(() => {
     "app.ts": "export const a = 1;\n",
     "tests/app.test.ts": "export {};\n",
   });
-  expect(push("-u", "origin", "main").status).toBe(0);
+  git(clone, "push", "-q", "-u", "origin", "main");
   git(clone, "checkout", "-q", "-b", "work");
 });
 

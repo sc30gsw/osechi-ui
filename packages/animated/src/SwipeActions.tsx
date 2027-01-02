@@ -20,6 +20,7 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, flush, untrack } from "solid-js";
 import {
+  findsAgain,
   inDocumentOrder,
   type JoinedRow,
   type SwipeActionsCarriedPart,
@@ -184,9 +185,9 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
           leave: (key, action, isMain) => {
             if (unfinished.has(key)) return;
             const side = action.side();
-            const at = rowOf(key)?.actionsOn(side).indexOf(action) ?? -1;
+            const pressed = findsAgain(action, () => rowOf(key)?.actionsOn(side) ?? []);
             behaviour.api.leave(key, side, isMain);
-            runsOnceGone(key, (row) => row.actionsOn(side)[at]?.leaveEnd()?.());
+            runsOnceGone(key, () => pressed()?.leaveEnd()?.());
           },
           settle,
           join,

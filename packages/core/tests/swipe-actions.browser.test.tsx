@@ -188,6 +188,73 @@ test("a second press while a row leaves changes nothing", async () => {
   expect(heard).toEqual(["delete"]);
 });
 
+test.each([
+  { pressed: "archive", gone: "read", runs: ["archive"] },
+  { pressed: "delete", gone: "archive", runs: ["delete"] },
+  { pressed: "archive", gone: "archive", runs: [] },
+])(
+  "after a press on $pressed, with $gone gone while the row leaves, $runs runs",
+  async ({ pressed, gone, runs }) => {
+    const heard: string[] = [];
+    const [names, setNames] = createSignal<readonly string[]>(["read", "archive", "delete"]);
+    using page = shown(() => (
+      <SwipeActions
+        rowDescription="Arrows show the actions"
+        w={400}
+        defaultOpened={{ value: "a", side: "end" }}
+      >
+        <SwipeActions.Row value="a" data-testid="row a">
+          <SwipeActions.Content>a</SwipeActions.Content>
+          <SwipeActions.Actions side="end">
+            <For each={names()}>
+              {(name) => (
+                <SwipeActions.Action data-testid={name} onRowLeaveEnd={() => void heard.push(name)}>
+                  {name}
+                </SwipeActions.Action>
+              )}
+            </For>
+          </SwipeActions.Actions>
+        </SwipeActions.Row>
+      </SwipeActions>
+    ));
+    page.get(pressed).click();
+    setNames((all) => all.filter((name) => name !== gone));
+    flush();
+    await expect.poll(isBack(page, "a")).toBe(true);
+    expect(heard).toEqual(runs);
+  },
+);
+
+test("an action that takes the place of the pressed one does not run", async () => {
+  const heard: string[] = [];
+  const [name, setName] = createSignal("archive");
+  using page = shown(() => (
+    <SwipeActions
+      rowDescription="Arrows show the actions"
+      w={400}
+      defaultOpened={{ value: "a", side: "end" }}
+    >
+      <SwipeActions.Row value="a" data-testid="row a">
+        <SwipeActions.Content>a</SwipeActions.Content>
+        <SwipeActions.Actions side="end">
+          <For each={[name()]}>
+            {(each) => (
+              <SwipeActions.Action data-testid={each} onRowLeaveEnd={() => void heard.push(each)}>
+                {each}
+              </SwipeActions.Action>
+            )}
+          </For>
+        </SwipeActions.Actions>
+      </SwipeActions.Row>
+    </SwipeActions>
+  ));
+  page.get("archive").click();
+  setName("delete");
+  flush();
+  await expect.poll(isBack(page, "a")).toBe(true);
+  expect(heard).toEqual([]);
+});
+
 test("a name is free again when its row takes another one while it leaves", async () => {
   const [ids, setIds] = createSignal<readonly string[]>(["a"]);
   using page = shown(() => (

@@ -105,7 +105,7 @@ export type SwipeActionsActionProps = ElementProps<
     leftSection?: JSX.Element;
     /** A palette, a palette's shade or any CSS colour. The primary palette unless given. */
     color?: OsechiColor;
-    /** Makes the row leave after a press, and runs once the list has closed the gap. Take the row out of your data here: a row that is still there comes back. It does not run when the row or the list is gone before that. An `onClick` that calls `preventDefault` keeps the row. */
+    /** Makes the row leave after a press, and runs once the list has closed the gap. Take the row out of your data here: a row that is still there comes back. It does not run when this action, the row or the list is gone before that. An `onClick` that calls `preventDefault` keeps the row. */
     onRowLeaveEnd?: () => void;
     type?: never;
   }

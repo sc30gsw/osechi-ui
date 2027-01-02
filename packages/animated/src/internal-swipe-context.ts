@@ -51,6 +51,21 @@ export function inDocumentOrder<Joined extends { readonly element: () => HTMLEle
   });
 }
 
+export function findsAgain(
+  action: JoinedAction,
+  actionsNow: () => readonly JoinedAction[],
+): () => JoinedAction | undefined {
+  const before = actionsNow();
+  const at = before.indexOf(action);
+  const text = action.element()?.textContent;
+  return () => {
+    const now = actionsNow();
+    if (now.includes(action)) return action;
+    const other = now.length === before.length ? now[at] : undefined;
+    return other?.element()?.textContent === text ? other : undefined;
+  };
+}
+
 export const SwipeActionsContext = createContext<SwipeActionsContextValue | null>(null);
 
 export function useSwipeActions(part: string): SwipeActionsContextValue {

@@ -61,16 +61,24 @@ The package exports each component below with its props type, such as `CalendarP
 - `Calendar`, with `CalendarProps`
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `DatePicker`, with `DatePickerProps`
+- `DatePickerInput`, with `DatePickerInputProps`
 - `Day`, with `DayProps`
 - `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
 - `MonthPicker`, with `MonthPickerProps`
+- `MonthPickerInput`, with `MonthPickerInputProps`
 - `PickerControl`, with `PickerControlProps`
+- `PickerInputBase`, with `PickerInputBaseProps`
+- `QuarterPicker`, with `QuarterPickerProps`
+- `QuarterPickerInput`, with `QuarterPickerInputProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `TimePicker`, with `TimePickerProps`
+- `WeekPicker`, with `WeekPickerProps`
+- `WeekPickerInput`, with `WeekPickerInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearPicker`, with `YearPickerProps`
+- `YearPickerInput`, with `YearPickerInputProps`
 
 ## Settings
 
@@ -90,9 +98,9 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
-## Picking days, months and years
+## Picking days, weeks, months, quarters and years
 
-`DatePicker`, `MonthPicker` and `YearPicker` are a `Calendar` that holds what is picked. `type` says how much: one date, several with `multiple`, or a `range`. Give `value` and `onChange` to hold it yourself, or `defaultValue` to start from.
+`DatePicker`, `WeekPicker`, `MonthPicker`, `QuarterPicker` and `YearPicker` are a `Calendar` that holds what is picked. `type` says how much: one date, several with `multiple`, or a `range`. Give `value` and `onChange` to hold it yourself, or `defaultValue` to start from.
 
 ```tsx
 <DatePicker defaultValue="2026-03-14" onChange={(day) => save(day)} />;
@@ -104,7 +112,19 @@ A component of your own reads the same settings with `useDatesContext`. Read eac
 />;
 ```
 
-A date comes back as `YYYY-MM-DD`, the first day of the month or year pressed. A preset comes back as you gave it, without its time. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
+A date comes back as `YYYY-MM-DD`, the first day of the week, month, quarter or year pressed. A preset of `DatePicker`, `MonthPicker` or `YearPicker` comes back as you gave it, without its time; one of `WeekPicker` or `QuarterPicker`, as the first day of its week or quarter. A range comes back with `null` as its end until the second press. Pressed in either order, its dates come back in date order.
+
+## Picking them in a form
+
+`DatePickerInput`, `WeekPickerInput`, `MonthPickerInput`, `QuarterPickerInput` and `YearPickerInput` show what is picked as text, and open its picker when they are pressed. `name` sends the dates with a form.
+
+```tsx
+<DatePickerInput label="Visit" name="visit" clearable onChange={(day) => save(day)} />;
+<DatePickerInput type="range" label="Stay" valueFormat="YYYY/MM/DD" labelSeparator="to" />;
+<DatePickerInput type="multiple" label="Days off" dropdownType="modal" />;
+```
+
+The dropdown closes once a date or a whole range is picked, unless `closeOnChange` is `false`. In a modal the dates wait for its button, unless `applyOnSubmit` is `false`. `createDatePickerInput` and the four like it open and close the dropdown from outside. `PickerInputBase` is the same input around content of your own.
 
 ## A calendar turned from outside
 
@@ -151,6 +171,26 @@ import { HiddenDatesInput } from "@osechi/dates";
 The form sends `2026-03-14 – 2026-03-20` as `stay`. Several dates are separated by `, `. A range that has no end yet sends `2026-03-14 –`. No date, and a range without a start, send an empty text.
 
 Give strings here when the server renders the form. A `Date` gives the day of the zone it is read in, and the browser keeps the text the server wrote until the value changes.
+
+## An agent that fills in times
+
+Put `AgentFields` from `@osechi/core/agent` around the pickers, and an agent of UI SDK finds them by their labels. It fills a `TimePicker` with a text such as `9:05` or `2:30 PM`. Seconds in the text count only with `withSeconds`. It reads the times of a `TimeGrid` and chooses one by its value or by the text its button shows.
+
+```tsx
+import { AgentFields } from "@osechi/core/agent";
+import { getTimeRange, TimeGrid, TimePicker } from "@osechi/dates";
+
+<AgentFields>
+  <TimePicker label="Start" min="10:00" max="18:00" />
+  <TimeGrid
+    role="group"
+    aria-label="Visit"
+    data={getTimeRange({ startTime: "10:00", endTime: "13:30", interval: "00:30" })}
+  />
+</AgentFields>;
+```
+
+The agent is told that a request failed when the time is outside `min` and `max`, when the text is no time, when the button of that time is disabled, or when the picker is disabled or read-only. For a `TimePicker`, the answer says whether the time went into the fields. It clears a `TimeGrid` only with `allowDeselect`.
 
 ## Temporal
 

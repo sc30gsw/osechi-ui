@@ -108,7 +108,10 @@ function step(from: DateStringValue, command: StepCommand, view: DayView): Focus
   const reached = firstEnabled(next, command.days, gridsAt(view.date, view), view.isDisabled);
   if (reached.column !== nowhere) return reached;
   const to = command.days < 0 ? "previous" : "next";
-  if (!view.canTurn(to) || isOutOfBounds(reached.date, "day", view)) return undefined;
+  const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0;
+  if (!view.canTurn(to) || isOutOfBounds(addPeriods(reached.date, edge, "day"), "day", view)) {
+    return undefined;
+  }
   const showing = turnedDate(to, view, "month");
   const entered = firstEnabled(reached.date, command.days, gridsAt(showing, view), view.isDisabled);
   return entered.column === nowhere ? undefined : { ...entered, turn: { to, showing } };
@@ -165,13 +168,16 @@ function toPage(from: Placed, command: PageCommand, view: DayView): FocusMove | 
   return { date, column: columnAt(showing), turn: { to: command.to, showing } };
 }
 
+const hasControl = (date: DateStringValue, view: DayView) =>
+  view.controls === "days" || startOfWeek(date, view.firstDayOfWeek) === date;
+
 function jump(from: Placed, command: YearJump, view: DayView): FocusMove | undefined {
   const showing = jumpedDate(view, command);
   if (showing === undefined) return undefined;
   const target = addPeriods(from.date, monthsBetween(view.date, showing), "month");
   const enabled = [1, -1].flatMap((days) => {
     for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, days, "day")) {
-      if (!view.isDisabled(day)) return [day];
+      if (hasControl(day, view) && !view.isDisabled(day)) return [day];
     }
     return [];
   });

@@ -12,7 +12,9 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@osechi/animated": "workspace:*",
     "@osechi/carousel": "workspace:*",
+    "@osechi/colors-generator": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/data-grid": "workspace:*",
     "@osechi/dates": "workspace:*",

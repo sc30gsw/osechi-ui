@@ -24,6 +24,7 @@ import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { serverPageCommands } from "#/packages/core/tests/server-page-command.ts";
 import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
@@ -41,7 +42,7 @@ const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests =
-  "packages/{carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
+  "packages/{animated,carousel,data-grid,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const fullscreenTests = "packages/primitives/tests/create-fullscreen-*.browser.test.ts";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
@@ -69,7 +70,7 @@ if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) 
   process.stderr.write(`${seedNoticeText}\n`);
 }
 
-const sequenceGroup = { browser: 1, fullscreen: 2, others: 3, storySpec: 4 } as const;
+const sequenceGroup = { browser: 1, fullscreen: 2, node: 3, others: 4, storySpec: 5 } as const;
 const timeouts = { testTimeout: 30_000, hookTimeout: 30_000 } as const;
 
 function inGroup(groupOrder: number) {
@@ -195,30 +196,30 @@ const projects = [
       leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
     }),
   ),
-  ...[
-    {
-      extends: true,
-      plugins: [storyControls()],
-      test: {
-        name: "node",
-        environment: "node",
-        include: [...nodeTestFiles],
-        exclude: [
-          "**/node_modules/**",
-          browserTests,
-          configuratorTests,
-          specTests,
-          ...ruleFixtures,
-          ...rulesTests,
-          storySpec,
-        ],
-        globalSetup: ["tests/support/global-setup.ts"],
-        setupFiles: [
-          "apps/playground/tests/support/console-check.ts",
-          "tests/support/solid-diagnostics-check.ts",
-        ],
-      },
+  inGroup(sequenceGroup.node)({
+    extends: true,
+    plugins: [storyControls()],
+    test: {
+      name: "node",
+      environment: "node",
+      include: [...nodeTestFiles],
+      exclude: [
+        "**/node_modules/**",
+        browserTests,
+        configuratorTests,
+        specTests,
+        ...ruleFixtures,
+        ...rulesTests,
+        storySpec,
+      ],
+      globalSetup: ["tests/support/global-setup.ts"],
+      setupFiles: [
+        "apps/playground/tests/support/console-check.ts",
+        "tests/support/solid-diagnostics-check.ts",
+      ],
     },
+  }),
+  ...[
     withoutRefresh(
       inEveryEngine({
         name: "component spec",
@@ -226,7 +227,7 @@ const projects = [
         include: specTestsInTheirRoot,
         preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
-        commands: { ...specCommands, ...formalCommands },
+        commands: { ...specCommands, ...formalCommands, ...serverPageCommands },
       }),
     ),
     {

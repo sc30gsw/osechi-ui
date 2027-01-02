@@ -1,6 +1,7 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { SimpleGrid, type SimpleGridProps } from "@osechi/core";
 import {
+  agentRef,
   createConsumerValue,
   createParts,
   defaultsOf,
@@ -15,7 +16,7 @@ import {
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { For } from "solid-js";
@@ -84,7 +85,9 @@ const styles = stylex.create({
     paddingInline: "1em",
     textAlign: "center",
     touchAction: "manipulation",
-    transform: { default: null, ":active:not(:disabled, [data-disabled])": "scale(0.97)" },
+    transform: { default: null, ":active:not(:disabled, [data-disabled])": shrinks.to97 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}`,
     transitionProperty: {
       default: "transform, background-color",
@@ -187,13 +190,17 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
       disabled: props.disabled,
       withSeconds: withSeconds(),
     });
+  const tellAgent = agentRef("times", {
+    chosen: () => props.data.find(isChosen) ?? value(),
+    times: () => props.data,
+  });
   const choose = (time: string) => {
     const chosen = value();
     const next = props.allowDeselect && chosen !== null && isChosen(time) ? null : time;
     if (next !== chosen) setValue(next);
   };
   return (
-    <div {...root}>
+    <div {...root} ref={tellAgent}>
       <SimpleGrid
         unstyled={props.unstyled}
         {...part("simpleGrid", () => props.simpleGridProps ?? defaultGrid)}

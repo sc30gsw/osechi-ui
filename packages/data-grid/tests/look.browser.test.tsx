@@ -216,6 +216,7 @@ test("every part has the class that is named for it", () => {
     );
   expect(found()).toEqual({
     root: 1,
+    frame: 1,
     scrollContainer: 1,
     table: 1,
     thead: 1,
@@ -231,8 +232,21 @@ test("every part has the class that is named for it", () => {
     selectAllCheckbox: 0,
     selectionCheckbox: 0,
     selectionControl: 0,
+    dragHandle: 0,
     rowNumber: 0,
     emptyState: 0,
+    toolbar: 0,
+    globalFilter: 0,
+    rowCount: 0,
+    selectionBar: 0,
+    selectionBarCount: 0,
+    selectionBarClose: 0,
+    clearSelection: 0,
+    footer: 0,
+    footerStatus: 0,
+    footerPageSize: 0,
+    footerPagination: 0,
+    footerPages: 0,
   });
   setData([]);
   flush();

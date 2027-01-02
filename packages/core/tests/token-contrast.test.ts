@@ -17,6 +17,7 @@ import {
   variantAttribute,
 } from "#/src/color-table.ts";
 import { stableClass, stableClassPrefix } from "#/src/stable-class.ts";
+import { componentDrawnIn } from "../../../tests/support/drawing-modules.ts";
 import { typographyStyles } from "#/src/typography-look.ts";
 import { sharedLookCall } from "../../../tests/support/shared-look-call.ts";
 import { colorContrastRule, partContrasts } from "../../../tests/support/contrast-exceptions.ts";
@@ -29,6 +30,7 @@ import {
   rootOf,
   variantPart,
 } from "../../../tests/support/contrast-parts.ts";
+import { colorContrastRuleOf } from "../../../tests/support/contrast-rule.ts";
 import { ruleReadFromDisk } from "../../../tests/support/contrast-rule-on-disk.ts";
 import {
   contrastOn,
@@ -83,10 +85,14 @@ const graphicMinimum: Minimum = { ratio: 3, criterion: "WCAG 1.4.11" };
 const drawnOverAPart = partContrasts.flatMap(([, part]) => part.drawnOverAPart ?? []);
 
 const drawsAnIconAlone = (component: string, name: string, condition: string) =>
-  component === "CloseButton" &&
   name === "root" &&
-  condition.startsWith('[data-variant="subtle"]') &&
-  !condition.includes(":has(> :nth-child(2))");
+  ((component === "CloseButton" &&
+    condition.startsWith('[data-variant="subtle"]') &&
+    !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "InputClearButton" &&
+      condition.startsWith("[data-default-look]") &&
+      !condition.includes(":has(> :nth-child(2))")) ||
+    (component === "PaginationDots" && condition === ":has(> [data-dots])"));
 
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
@@ -95,6 +101,8 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const paginationLookFile = join(repositoryRoot, sourceDirectory, "pagination-look.stylex.ts");
+const rangeColorsFile = join(repositoryRoot, "packages/dates/src/internal-range.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -118,7 +126,23 @@ const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
+const fillPerScheme =
+  /^var\(--osechic-in-dark, var\((?<light>--[\w-]+)\)\) var\(--osechic-in-light, oklch\(from var\((?<dark>--[\w-]+)\) (?<lightness>[\d.]+) min\(c, (?<chroma>[\d.]+)\) h\)\)$/;
+const betweenTheEnds = "the fill between the ends of a range";
+
+function fillBetweenTheEnds(): string {
+  const written = tokenValues(relative(repositoryRoot, rangeColorsFile))["between"] ?? "";
+  const { light = "", dark = "", lightness, chroma } = fillPerScheme.exec(written)?.groups ?? {};
+  const inLight = schemeValues(tokens[light])?.light;
+  const inDark = parsedOklch(schemeValues(tokens[dark])?.dark ?? "");
+  if (inLight === undefined || inDark === undefined) {
+    throw new Error(`rangeColors.between is "${written}", which this test cannot measure.`);
+  }
+  return `light-dark(${inLight}, oklch(${lightness} ${Math.min(inDark.chroma, Number(chroma))} ${inDark.hue}))`;
+}
+
 const namedColours: Readonly<Record<string, string>> = {
+  [betweenTheEnds]: fillBetweenTheEnds(),
   black: "light-dark(oklch(0 0 0), oklch(0 0 0))",
   white: "light-dark(oklch(1 0 0), oklch(1 0 0))",
 };
@@ -426,12 +450,15 @@ function tokenReferencedBy(
   if (ts.isTemplateExpression(value) && value.head.text === givenLinkColourElse) {
     return tokenReferencedBy(value.templateSpans[0]?.expression, property);
   }
-  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+  if (keyOf(value) === "between" && constantValue(value, rangeColorsFile) !== undefined) {
+    return betweenTheEnds;
+  }
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile, paginationLookFile]
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
   const written = colourWrittenIn(value);
-  if (written !== undefined) return tokenReferencedBy(written, property);
+  if (written !== undefined) return tokenReferencedBy(withoutItsType(written), property);
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
@@ -448,7 +475,7 @@ function colourWrittenIn(value: ts.Expression): ts.Expression | undefined {
   if (!value.head.text.startsWith("color-mix(")) return undefined;
   const [share, rest] = value.templateSpans;
   return share !== undefined &&
-    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) \/ \d+\)), $/.test(share.literal.text) &&
+    /^ (?:var\(--[\w-]+, 0%\)|calc\(var\(--[\w-]+, 0%\) [*/] \d+\)), $/.test(share.literal.text) &&
     rest?.literal.text === ")"
     ? rest?.expression
     : undefined;
@@ -474,12 +501,37 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
   ),
 );
 
+const lookSetByTheRootOf = Object.entries({ "stepper-look.stylex.ts": "Stepper" }).map(
+  ([look, component]) => ({
+    look: join(repositoryRoot, sourceDirectory, look),
+    root: stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${component}.tsx`))).find(
+      ({ name }) => name === "root",
+    ),
+  }),
+);
+
+function shadeThroughALook(value: ts.Expression): Shade | undefined {
+  for (const { look, root } of lookSetByTheRootOf) {
+    const inherited = constantReadBy(value, look);
+    if (inherited === undefined) continue;
+    const given = root?.properties.get(inherited)?.get("default");
+    return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+  }
+  return undefined;
+}
+
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
-  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+  if (value === undefined) return undefined;
+  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeThroughALook(value);
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
-  return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
+  return (
+    value !== undefined &&
+    ts.isStringLiteral(value) &&
+    value.text !== "currentColor" &&
+    takesTheTextColour.test(value.text)
+  );
 }
 
 function side(
@@ -683,6 +735,20 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
+
+const forcedColors = "@media (forced-colors: active)";
+
+const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
+  const written = values.get(condition) ?? values.get(forcedColors);
+  return (
+    condition.startsWith(forcedColors) &&
+    written !== undefined &&
+    ts.isStringLiteral(written) &&
+    systemColours.has(written.text)
+  );
+};
+
 function variantFixedOn(source: ts.SourceFile, part: string): string | undefined {
   const fixed = descendants(source)
     .filter(ts.isJsxAttributes)
@@ -715,13 +781,20 @@ const partsOfAWhole: readonly {
   readonly component: string;
   readonly whole: string;
   readonly over?: Readonly<Record<string, string>>;
+  readonly neverAlone?: readonly string[];
 }[] = [
+  {
+    component: "EmptyStateIndicator",
+    whole: "EmptyState",
+    neverAlone: ["[data-variant]"],
+  },
   { component: "TableTd", whole: "Table" },
   {
     component: "TableTh",
     whole: "Table",
     over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
   },
+  { component: "TimelineItem", whole: "Timeline" },
 ];
 
 function withVariablesOf(whole: string, own: Block | undefined): Block {
@@ -741,11 +814,15 @@ function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
 ): Pairing[] {
-  const component = basename(file, ".tsx");
+  const component = componentDrawnIn(basename(file, ".tsx"));
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
-  const { whole, over: behind } = partsOfAWhole.find((each) => each.component === component) ?? {};
+  const {
+    whole,
+    over: behind,
+    neverAlone = [],
+  } = partsOfAWhole.find((each) => each.component === component) ?? {};
   const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties: written }) => {
     const variant = variantFixedOn(source, name);
@@ -794,13 +871,18 @@ function pairingsIn(
     const isThrough = (part: string, condition: string) =>
       part === "root" && behind !== undefined && condition in behind;
     return [...conditions]
+      .filter((condition) => !neverAlone.includes(condition))
       .filter(
         (condition) =>
           over.length === 0 || over.some(({ shownIn }) => condition.startsWith(shownIn)),
       )
       .flatMap((condition) =>
         foregrounds
-          .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
+          .filter(
+            ({ property, values }) =>
+              !isTheBrowsersBorder(property, values, condition) &&
+              !isTheUsersOwn(condition, values),
+          )
           .map(({ property, values, minimum }) => ({
             where: `${file} styles.${name} (${condition})`,
             part: partUnder(condition),
@@ -829,7 +911,8 @@ function pairingsIn(
 }
 
 const onlyElement = /^:where\(([^:]*)\)$/;
-const onlyColorToken = /^var\((--osechi-color-[\w-]+)\)$/;
+const onlyColorToken =
+  /^var\((?:--osechi-color-surface-[\w-]+, ?var\()?(--osechi-color-[\w-]+)\)?\)$/;
 
 function typographyPairings(): Pairing[] {
   const rules = typographyStyles.map(([selector, declarations]) => ({
@@ -1060,6 +1143,16 @@ test.for([
     `borderColor: tokens["--osechi-color-gray-1"], backgroundColor: tokens["--osechi-color-gray-1"]`,
     "styles.root (default): borderColor --osechi-color-gray-1 on the page --osechi-color-body",
   ],
+  [
+    "a system colour is drawn while the user forces none",
+    `borderColor: "GrayText"`,
+    'styles.root (default): borderColor is "GrayText", which is not a token',
+  ],
+  [
+    "a colour that is no system colour is drawn over the user's own",
+    `borderColor: { default: ${text}, "@media (forced-colors: active)": "red" }`,
+    'styles.root (@media (forced-colors: active)): borderColor is "red", which is not a token',
+  ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);
 
@@ -1081,6 +1174,26 @@ test("each graphic the contrast check compares with the part under it names that
   });
 
   expect(unknown).toEqual([]);
+});
+
+test.for(["inherit", "var(--set-by-an-app, inherit)"])(
+  "the contrast check reads a colour of %s as the one the part inherits",
+  (inherited) => {
+    const root = `color: ${text}`;
+
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(root, `color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${body}`)).toEqual([]);
+    expect(violationsOf(`color: "${inherited}", backgroundColor: ${text}`)).not.toEqual([]);
+  },
+);
+
+test("the contrast check leaves out a system colour that stays while another part of the block changes with a state", () => {
+  const forced = "@media (forced-colors: active)";
+  const border = `borderColor: { default: ${text}, "${forced}": "CanvasText" }`;
+  const background = `backgroundColor: { default: ${body}, '${forced}[data-x]': "Canvas" }`;
+
+  expect(violationsOf(`${border}, ${background}`)).toEqual([]);
 });
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
@@ -1134,6 +1247,22 @@ test("a part's own background under a condition wins over the root's under anoth
 
 test("the end-to-end tests, which read the exceptions files from the disk, give axe the rule that every other test gives it", () => {
   expect(ruleReadFromDisk).toEqual(colorContrastRule);
+});
+
+test("axe compares an element with the exceptions of a class only when the element has that class", () => {
+  const exceptions = (
+    ["[data-dark] .a[data-x]", ".b > .a:not(.c .d)", "cite", ".b.c"] as const
+  ).map((drawnIn) => ({
+    foreground: "red",
+    background: "white",
+    scheme: "light" as const,
+    kind: "text" as const,
+    drawnIn,
+  }));
+
+  expect(colorContrastRuleOf([{ exceptions, labels: ["l", "m"] }]).selector).toBe(
+    "*:not(:is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)), :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) > bdi, :is(.a:is([data-dark] .a[data-x], .b > .a:not(.c .d)), cite, .b:is(.b.c)) :is(.l, .m))",
+  );
 });
 
 test("an exceptions file excuses only what its own component or a part of it draws, and only the file of the palettes excuses a whole variant", () => {

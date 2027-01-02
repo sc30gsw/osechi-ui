@@ -14,19 +14,25 @@ import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import type { IdOf, MemberEntry } from "#/spec/system-props.ts";
 
-type OptionField = "Autocomplete" | "Select";
+type OptionField = "Autocomplete" | "MultiSelect" | "Select";
+
+type OpenedField = OptionField | "Cascader";
+
+type OpeningEntry = MemberEntry<
+  | "prop dropdownOpened"
+  | "prop onDropdownOpen"
+  | "prop openOnFocus"
+  | "prop readOnly"
+  | "prop size"
+  | "shared attributes"
+>;
 
 type Entry = MemberEntry<
   | "prop data"
   | "prop limit"
   | "prop filter"
   | "prop selectFirstOptionOnChange"
-  | "prop dropdownOpened"
-  | "prop onDropdownOpen"
-  | "prop openOnFocus"
   | "prop selectFirstOptionOnDropdownOpen"
-  | "prop autoSelectOnBlur"
-  | "prop readOnly"
   | "prop comboboxProps"
   | "prop scrollAreaProps"
   | "prop withScrollArea"
@@ -35,20 +41,21 @@ type Entry = MemberEntry<
   | "prop scrollBehavior"
   | "prop clearButtonProps"
   | "part dropdown"
-  | "shared attributes"
   | "prop label"
-  | "prop size"
 >;
 
-const holds = (entry: Omit<Entry, "status">): Entry => ({ ...entry, status: "holds" });
+const holds = <About extends (Entry | OpeningEntry)["about"] | "prop autoSelectOnBlur">(
+  entry: Omit<MemberEntry<About>, "status">,
+): MemberEntry<About> => ({ ...entry, status: "holds" });
 
 export const cities = ["Tokyo", "Osaka", "Kyoto"];
 
-export function optionField(component: OptionField) {
+export function optionField(component: OpenedField) {
+  const data = component === "Cascader" ? cities.map((value) => ({ value })) : cities;
   const field = (props: Props = {}) =>
     unbuilt(component, {
       "aria-label": "City",
-      data: cities,
+      data,
       ...props,
       comboboxProps: { withinPortal: false, ...Object(props["comboboxProps"]) },
     });
@@ -56,13 +63,21 @@ export function optionField(component: OptionField) {
   return { field, opened };
 }
 
-export const fieldOf = ({ at }: Pick<Rendered, "at">) => at({ part: "input" }) as HTMLInputElement;
+export function fieldOf({ at }: Pick<Rendered, "at">): HTMLInputElement {
+  const input = at({ part: "input" });
+  const field = input instanceof HTMLInputElement ? input : input.querySelector("input");
+  if (field === null) throw new Error("The fixture holds no field to type in.");
+  return field;
+}
 
 export const labelsOf = (rendered: Pick<Rendered, "all">) =>
   optionsOf(rendered).map((option) => option.textContent);
 
 export const clearOf = ({ all }: Pick<Rendered, "all">) =>
   all({ of: "InputClearButton", part: "root" })[0];
+
+export const pillsOf = ({ all }: Pick<Rendered, "all">) =>
+  all({ part: "pill" }).map((pill) => pill.textContent);
 
 const scrolledHeight = (rendered: Pick<Rendered, "at">) =>
   listOf(rendered).closest<HTMLElement>("[data-scrollarea-viewport]")?.offsetHeight;
@@ -82,10 +97,108 @@ export async function write(rendered: Pick<Rendered, "at">, text: string) {
   await soon(() => expect(field.value).toBe(text));
 }
 
-export function optionFieldEntries(component: OptionField, id: IdOf): readonly Entry[] {
+export function openingEntries(component: OpenedField, id: IdOf): readonly OpeningEntry[] {
   const { field, opened } = optionField(component);
-  const takingText = component === "Select" ? { searchable: true } : {};
+  const takingText = component === "Autocomplete" ? {} : { searchable: true };
   return [
+    holds({
+      id: id("dropdown.held"),
+      says: "dropdownOpened holds the dropdown open and shut, and onDropdownClose hears that it is to close",
+      about: "prop dropdownOpened",
+      fixture: field({ dropdownOpened: true, onDropdownClose: hears("close") }),
+      assert: async (rendered) => {
+        heard.length = 0;
+        await shows(rendered);
+        key(fieldOf(rendered), "Escape");
+        expect(heard, "told").toEqual([["close", "keyboard"]]);
+        expect(isShown(rendered), "still open").toBe(true);
+        rendered.update({ dropdownOpened: false });
+        await shows(rendered, false);
+      },
+    }),
+    holds({
+      id: id("dropdown.told"),
+      says: "onDropdownOpen hears what opened it",
+      about: "prop onDropdownOpen",
+      fixture: field({ onDropdownOpen: hears("open") }),
+      assert: async (rendered) => {
+        heard.length = 0;
+        fieldOf(rendered).click();
+        await shows(rendered);
+        expect(heard).toEqual([["open", "mouse"]]);
+      },
+    }),
+    holds({
+      id: id("dropdown.focus"),
+      says: "the focus opens a field that takes text, but not with openOnFocus={false}",
+      about: "prop openOnFocus",
+      fixture: field({ ...takingText, openOnFocus: false }),
+      assert: async (rendered) => {
+        fieldOf(rendered).focus();
+        expect(fieldOf(rendered).getAttribute("aria-expanded"), "openOnFocus={false}").toBe(
+          "false",
+        );
+        fieldOf(rendered).blur();
+        rendered.update({ openOnFocus: undefined });
+        fieldOf(rendered).focus();
+        await shows(rendered);
+      },
+    }),
+    holds({
+      id: id("dropdown.read-only"),
+      says: "readOnly keeps the dropdown shut and marks the field read-only",
+      about: "prop readOnly",
+      fixture: opened({ readOnly: true, ...takingText }),
+      assert: (rendered) => {
+        fieldOf(rendered).click();
+        expect(isShown(rendered), "the dropdown").toBe(false);
+        expect(fieldOf(rendered).readOnly, "readonly").toBe(true);
+      },
+    }),
+    holds({
+      id: id("section.size"),
+      says: "size is the size of the field and of the text of its options",
+      about: "prop size",
+      fixture: opened({ size: "xs" }),
+      assert: async (rendered) => {
+        await shows(rendered);
+        const sizes = () => ({
+          field: rendered.at({ part: "input" }).offsetHeight,
+          option: Number.parseFloat(computed(optionAt(rendered, 0), "font-size")),
+        });
+        const small = sizes();
+        rendered.update({ size: "xl" });
+        expect(sizes().field, "the field").toBeGreaterThan(small.field);
+        expect(sizes().option, "an option").toBeGreaterThan(small.option);
+      },
+    }),
+    holds({
+      id: id("aria.closed"),
+      says: "the field is a combobox that says its list is shut and of what kind it is",
+      about: "shared attributes",
+      fixture: field(),
+      assert: (rendered) => {
+        const read = ["role", "aria-expanded", "aria-haspopup"].map((name) =>
+          fieldOf(rendered).getAttribute(name),
+        );
+        expect(read).toEqual(["combobox", "false", "listbox"]);
+      },
+    }),
+  ];
+}
+
+export function optionFieldEntries(
+  component: OptionField,
+  id: IdOf,
+): readonly (Entry | OpeningEntry)[] {
+  const { field, opened } = optionField(component);
+  const takingText = component === "Autocomplete" ? {} : { searchable: true };
+  const takesSeveral = component === "MultiSelect";
+  const chosen = takesSeveral ? ["Tokyo"] : "Tokyo";
+  const chosenIn = (rendered: Rendered) =>
+    takesSeveral ? pillsOf(rendered) : fieldOf(rendered).value;
+  return [
+    ...openingEntries(component, id),
     holds({
       id: id("data.shapes"),
       says: "data takes values, items with a label and groups, in order, and a value alone is its own label",
@@ -158,49 +271,6 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
       },
     }),
     holds({
-      id: id("dropdown.held"),
-      says: "dropdownOpened holds the dropdown open and shut, and onDropdownClose hears that it is to close",
-      about: "prop dropdownOpened",
-      fixture: field({ dropdownOpened: true, onDropdownClose: hears("close") }),
-      assert: async (rendered) => {
-        heard.length = 0;
-        await shows(rendered);
-        key(fieldOf(rendered), "Escape");
-        expect(heard, "told").toEqual([["close", "keyboard"]]);
-        expect(isShown(rendered), "still open").toBe(true);
-        rendered.update({ dropdownOpened: false });
-        await shows(rendered, false);
-      },
-    }),
-    holds({
-      id: id("dropdown.told"),
-      says: "onDropdownOpen hears what opened it",
-      about: "prop onDropdownOpen",
-      fixture: field({ onDropdownOpen: hears("open") }),
-      assert: async (rendered) => {
-        heard.length = 0;
-        fieldOf(rendered).click();
-        await shows(rendered);
-        expect(heard).toEqual([["open", "mouse"]]);
-      },
-    }),
-    holds({
-      id: id("dropdown.focus"),
-      says: "the focus opens a field that takes text, but not with openOnFocus={false}",
-      about: "prop openOnFocus",
-      fixture: field({ ...takingText, openOnFocus: false }),
-      assert: async (rendered) => {
-        fieldOf(rendered).focus();
-        expect(fieldOf(rendered).getAttribute("aria-expanded"), "openOnFocus={false}").toBe(
-          "false",
-        );
-        fieldOf(rendered).blur();
-        rendered.update({ openOnFocus: undefined });
-        fieldOf(rendered).focus();
-        await shows(rendered);
-      },
-    }),
-    holds({
       id: id("dropdown.first-option"),
       says: "selectFirstOptionOnDropdownOpen selects the first option as the dropdown opens",
       about: "prop selectFirstOptionOnDropdownOpen",
@@ -208,31 +278,6 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
       assert: async (rendered) => {
         fieldOf(rendered).click();
         await soon(() => expect(marked(rendered)).toEqual([0]));
-      },
-    }),
-    holds({
-      id: id("dropdown.blur"),
-      says: "autoSelectOnBlur chooses the option the keys have selected when the focus leaves",
-      about: "prop autoSelectOnBlur",
-      fixture: field({ autoSelectOnBlur: true }),
-      assert: async (rendered) => {
-        fieldOf(rendered).focus();
-        fieldOf(rendered).click();
-        await shows(rendered);
-        key(fieldOf(rendered), "ArrowDown");
-        fieldOf(rendered).blur();
-        await soon(() => expect(fieldOf(rendered).value).toBe("Tokyo"));
-      },
-    }),
-    holds({
-      id: id("dropdown.read-only"),
-      says: "readOnly keeps the dropdown shut and marks the field read-only",
-      about: "prop readOnly",
-      fixture: opened({ readOnly: true, ...takingText }),
-      assert: (rendered) => {
-        fieldOf(rendered).click();
-        expect(isShown(rendered), "the dropdown").toBe(false);
-        expect(fieldOf(rendered).readOnly, "readonly").toBe(true);
       },
     }),
     holds({
@@ -248,7 +293,7 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
         expect(computed(dropdownOf(rendered), "padding-top"), "dropdownPadding").toBe("20px");
         optionAt(rendered, 0).click();
         expect(heard.length, "onOptionSubmit").toBe(1);
-        await soon(() => expect(fieldOf(rendered).value, "the choice").toBe("Tokyo"));
+        await soon(() => expect(chosenIn(rendered), "the choice").toEqual(chosen));
       },
     }),
     holds({
@@ -322,28 +367,11 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
       about: "prop clearButtonProps",
       fixture: field({
         clearable: true,
-        defaultValue: "Tokyo",
+        defaultValue: chosen,
         clearButtonProps: { "aria-label": "Clear the city" },
       }),
       assert: (rendered) => {
         expect(clearOf(rendered)?.getAttribute("aria-label")).toBe("Clear the city");
-      },
-    }),
-    holds({
-      id: id("section.size"),
-      says: "size is the size of the field and of the text of its options",
-      about: "prop size",
-      fixture: opened({ size: "xs" }),
-      assert: async (rendered) => {
-        await shows(rendered);
-        const sizes = () => ({
-          field: fieldOf(rendered).offsetHeight,
-          option: Number.parseFloat(computed(optionAt(rendered, 0), "font-size")),
-        });
-        const small = sizes();
-        rendered.update({ size: "xl" });
-        expect(sizes().field, "the field").toBeGreaterThan(small.field);
-        expect(sizes().option, "an option").toBeGreaterThan(small.option);
       },
     }),
     holds({
@@ -370,25 +398,13 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
       },
     }),
     holds({
-      id: id("aria.closed"),
-      says: "the field is a combobox that says its list is shut and of what kind it is",
-      about: "shared attributes",
-      fixture: field(),
-      assert: (rendered) => {
-        const read = ["role", "aria-expanded", "aria-haspopup"].map((name) =>
-          fieldOf(rendered).getAttribute(name),
-        );
-        expect(read).toEqual(["combobox", "false", "listbox"]);
-      },
-    }),
-    holds({
       id: id("aria.axe"),
       says: "axe finds nothing on an open field with a label, groups and a chosen option",
       about: "prop label",
       fixture: opened({
         "aria-label": undefined,
         label: "City",
-        defaultValue: "Tokyo",
+        defaultValue: chosen,
         data: ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }],
       }),
       assert: async (rendered) => {
@@ -400,4 +416,25 @@ export function optionFieldEntries(component: OptionField, id: IdOf): readonly E
       },
     }),
   ];
+}
+
+export function blurEntry(
+  component: Exclude<OptionField, "MultiSelect">,
+  id: IdOf,
+): MemberEntry<"prop autoSelectOnBlur"> {
+  const { field } = optionField(component);
+  return holds({
+    id: id("dropdown.blur"),
+    says: "autoSelectOnBlur chooses the option the keys have selected when the focus leaves",
+    about: "prop autoSelectOnBlur",
+    fixture: field({ autoSelectOnBlur: true }),
+    assert: async (rendered) => {
+      fieldOf(rendered).focus();
+      fieldOf(rendered).click();
+      await shows(rendered);
+      key(fieldOf(rendered), "ArrowDown");
+      fieldOf(rendered).blur();
+      await soon(() => expect(fieldOf(rendered).value).toBe("Tokyo"));
+    },
+  });
 }

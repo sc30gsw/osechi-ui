@@ -90,11 +90,17 @@ describe("Tree in a freshly hydrated page", () => {
     await readme.press("Escape");
     expect((await valuesIn(tree))[0]).toBe("readme.md");
     await readme.press("Control+ArrowDown");
-    await caption(browser, name, "Control と矢印で readme.md をつかみ、置く場所に線が出ました。");
+    const still = { image: "keyboard-move", parts: [rowIn(tree, "readme.md")] };
+    await caption(
+      browser,
+      name,
+      "Control と矢印で readme.md をつかみ、置く場所に線が出ました。",
+      still,
+    );
     await readme.press("Enter");
     await expect.poll(async () => (await valuesIn(tree))[0]).toBe("src");
     await expect.poll(() => holdsFocus(readme)).toBe(true);
-    await caption(browser, name, "Enter で置きました。フォーカスは readme.md に残ります。");
+    await caption(browser, name, "Enter で置きました。フォーカスは readme.md に残ります。", still);
   });
 
   test("each setting changes the lines, the selection, the checkboxes, the handle, the closed nodes and the room", async ({

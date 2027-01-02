@@ -1,5 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { builtStableClass, renderBuilt, renderBuiltUnder } from "#/tests/built-library.ts";
+import {
+  type Around,
+  builtStableClass,
+  renderBuilt,
+  renderBuiltUnder,
+  renderBuiltWithin,
+} from "#/tests/built-library.ts";
 import { components, fixtures } from "#/tests/fixtures.ts";
 import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
@@ -61,6 +67,17 @@ const propsToDraw = (name: string, part: string) => {
   return { ...propsOf(name), ...drawnWith[part] };
 };
 
+const aroundOf = (name: string): Around | undefined => {
+  const { within, carrier = within, carrierProps = {} } = fixturesByName.get(name) ?? {};
+  return carrier === undefined ? undefined : { carrier, props: carrierProps };
+};
+
+const renderedToDraw = (name: string, part: string, given: Record<string, unknown> = {}) => {
+  const props = { ...propsToDraw(name, part), ...given };
+  const around = aroundOf(name);
+  return around === undefined ? renderBuilt(name, props) : renderBuiltWithin(around, name, props);
+};
+
 const partsDrawnByAComponent = components.flatMap(
   ([name, { drawnBy = {}, drawnWith = {}, partsMissingFromServerMarkup: late = [] }]) =>
     Object.entries<string | { readonly component: string; readonly part: string }>(drawnBy)
@@ -81,7 +98,7 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
   "an attributes entry named like a prop of the component that draws the part is an attribute, on the $name part $part",
   ({ name, part }) => {
     const given = { "data-given": "v", c: false, p: "5", component: "b" };
-    const html = renderBuilt(name, { ...propsToDraw(name, part), attributes: { [part]: given } });
+    const html = renderedToDraw(name, part, { attributes: { [part]: given } });
     const drawn = elementsOf(html).filter((element) => valuesOf(element, "data-given").length > 0);
     expect(drawn).not.toEqual([]);
     for (const { attributes } of drawn) {
@@ -93,11 +110,8 @@ test.each([...partsDrawnByAComponent, ...rootsDrawnByAComponent])(
 test.each(partsDrawnByAComponent)(
   "an attributes entry named like a style prop changes no style, on the $name part $part",
   ({ name, part }) => {
-    const plain = renderBuilt(name, propsToDraw(name, part));
-    const given = renderBuilt(name, {
-      ...propsToDraw(name, part),
-      attributes: { [part]: { p: "5" } },
-    });
+    const plain = renderedToDraw(name, part);
+    const given = renderedToDraw(name, part, { attributes: { [part]: { p: "5" } } });
     expect(given).toContain(' p="5"');
     expect(given.replaceAll(' p="5"', "")).toBe(plain);
   },
@@ -150,7 +164,7 @@ test.each([...partsDrawnByAComponent, tableScroller])(
         theme,
         name,
         { ...propsToDraw(name, part), attributes },
-        undefined,
+        aroundOf(name),
       );
       expect(html).toContain('data-theme="v"');
     }

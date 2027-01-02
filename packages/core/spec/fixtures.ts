@@ -12,6 +12,7 @@ import type {
   PropsOf,
   Rendered,
   Reference,
+  Unbuilt,
 } from "#/spec/format.ts";
 
 export function fixture<C extends ComponentPath>(
@@ -26,11 +27,25 @@ export function fixture<C extends ComponentPath>(
   };
 }
 
+const makers = new WeakMap<object, (library: Rendered["exports"]) => unknown>();
+
+export function madeFromLibrary<T extends object>(
+  make: (library: Rendered["exports"]) => unknown,
+): T {
+  const standIn = {};
+  makers.set(standIn, make);
+  return standIn as T;
+}
+
+export function madeValue(value: unknown, library: Rendered["exports"]): unknown {
+  return makers.get(Object(value) as object)?.(library) ?? value;
+}
+
 export function unbuilt<C extends ComponentPath>(
   component: C,
   props: Props,
   children?: Children,
-): Node<C> {
+): Unbuilt<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
 }
 

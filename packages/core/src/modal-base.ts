@@ -1,14 +1,5 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  latest,
-  onCleanup,
-  untrack,
-  useContext,
-} from "solid-js";
-import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
+import { createEffect, createMemo, createUniqueId, latest, untrack, useContext } from "solid-js";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { callEach } from "#/src/call-each.ts";
 import type { GuardedLayer } from "#/src/close-guard-in.ts";
@@ -38,6 +29,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tellSwallowedPress } from "#/src/swallowed-press.ts";
+import { createNamer, type Namer } from "#/src/namer.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -186,11 +178,6 @@ type PartTransition = () => ModalPartTransitionProps | undefined;
 
 type Motion = () => JSX.CSSProperties;
 
-type Namer = {
-  readonly current: () => string | undefined;
-  readonly add: (given: () => unknown) => () => string;
-};
-
 export function modalLook(props: Pick<ModalRootOwnProps, "centered" | "fullScreen">): ModalLook {
   return {
     content: () => ({
@@ -236,32 +223,6 @@ const dialogContent = "[data-slot=dialog-content]";
 function initialFocusIn(content: HTMLElement | undefined): HTMLElement | "auto" {
   const marked = content?.querySelectorAll<HTMLElement>("[data-autofocus]") ?? [];
   return [...marked].find((element) => element.closest(dialogContent) === content) ?? "auto";
-}
-
-function createNamer(firstId: () => string): Namer {
-  let ids: readonly (() => string)[] = [];
-  const [changed, setChanged] = createSignal(0, { ownedWrite: true });
-  const change = (next: readonly (() => string)[]) => {
-    ids = next;
-    if (!isServer) setChanged((count) => count + 1);
-  };
-  return {
-    current: () => {
-      changed();
-      return ids[0]?.();
-    },
-    add: (given) => {
-      const laterId = createUniqueId();
-      const fallback = ids.length === 0 ? firstId : () => laterId;
-      const id = () => {
-        const own = given();
-        return typeof own === "string" ? own : fallback();
-      };
-      change([...ids, id]);
-      if (!isServer) onCleanup(() => change(ids.filter((each) => each !== id)));
-      return id;
-    },
-  };
 }
 
 export const openedIn = (props: Pick<OpenedProps, "opened">): boolean =>

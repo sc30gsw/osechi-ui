@@ -1,10 +1,14 @@
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import {
+  chromiumStoryRuns,
+  darkChromiumStoryRuns,
   everyStoryRuns,
   firefoxStoryRuns,
+  mostStoryFilesInOneChromium,
   mostStoryFilesInOneFirefox,
   mostStoryFilesInOneWebkit,
   partsOf,
@@ -13,7 +17,8 @@ import {
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -85,6 +90,16 @@ test(
 );
 
 test.each([
+  {
+    engine: "Chromium",
+    runs: chromiumStoryRuns.map(({ playedStories }) => ({ files: playedStories })),
+    most: mostStoryFilesInOneChromium,
+  },
+  {
+    engine: "Chromium in the dark scheme",
+    runs: darkChromiumStoryRuns,
+    most: mostStoryFilesInOneChromium,
+  },
   { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },
   { engine: "Firefox", runs: firefoxStoryRuns, most: mostStoryFilesInOneFirefox },
 ])(
@@ -98,6 +113,20 @@ test.each([
 );
 
 test(
+  "each run of the light stories in Chromium plays the files it judges, and each component and the props that all share are judged in one run",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const judged = chromiumStoryRuns.map(({ files, playedStories, unreachedComponents }) => {
+      expect(files).toEqual([...playedStories, "apps/storybook/tests/story-spec.test.ts"]);
+      return storyFiles.map(storyNameOf).filter((name) => !unreachedComponents.includes(name));
+    });
+
+    expect(judged.flat().sort()).toEqual(storyFiles.map(storyNameOf).sort());
+    expect(storyFiles).toContain(storiesOfTheSharedProps);
+  },
+);
+
+test(
   "one story file more than a browser takes makes one more part, of about the same size",
   { tags: ["rule:check-skills-run-every-story"] },
   () => {
@@ -107,6 +136,21 @@ test(
     ]);
     expect(partsOf(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
     expect(partsOf([], 2)).toEqual([]);
+  },
+);
+
+test(
+  "the daily run gets one WebKit machine for each part of the story files, from the script that its workflow runs",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const { stdout } = spawnSync(process.execPath, ["scripts/webkit-story-shards.ts"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+    const count = Math.ceil(storyFiles.length / mostStoryFilesInOneWebkit);
+    const shards = Array.from({ length: count }, (_, at) => `${at + 1}/${count}`);
+
+    expect(stdout).toBe(`shards=${JSON.stringify(shards)}\n`);
   },
 );
 

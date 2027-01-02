@@ -8,7 +8,11 @@ import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildArguments, inTheCacheKey, removeBuildOutputs } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
-import { playedStoriesVariable, unreachedComponentsVariable } from "#/scripts/repository.ts";
+import {
+  environmentJudging,
+  playedStoriesVariable,
+  unreachedComponentsVariable,
+} from "#/scripts/repository.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
@@ -380,7 +384,7 @@ export async function defaultExecute(
       vp,
       args,
       worktreeDirectory,
-      { ...env, [observedTestsVariable]: reportFile },
+      { ...env, ...environmentJudging(run), [observedTestsVariable]: reportFile },
       timeoutMs,
     );
     const tests =

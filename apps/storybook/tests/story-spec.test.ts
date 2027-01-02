@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, inject, test } from "vite-plus/test";
 import type { Option } from "../../../scripts/component-props.ts";
-import { repositoryRoot } from "../../../scripts/repository.ts";
+import { repositoryRoot, storiesOfTheSharedProps } from "../../../scripts/repository.ts";
 import { type RecordedStory, recordedStories } from "#/story-records-command.ts";
 import {
   openSpecProgram,
@@ -19,20 +19,21 @@ import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
 type Held = { readonly holder: Holder; readonly prop: SpecProp };
 type Received = {
+  readonly storyFile: string | undefined;
   readonly component: string;
   readonly prop: string;
   readonly value: unknown;
 };
+type ReceivedBySlot = ReadonlyMap<string, readonly Received[]>;
 
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
 let components: SpecComponent[] = [];
-let judged: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
 let playedStories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
-let received: Received[] = [];
-let played: Received[] = [];
+let received: ReceivedBySlot = new Map();
+let played: ReceivedBySlot = new Map();
 
 beforeAll(async () => {
   const directory = inject("storyRecords");
@@ -43,43 +44,78 @@ beforeAll(async () => {
   }
   stories = await storyIndex();
   playedStories = stories.filter((story) => isPlayed(storyFileOf(story)));
-  const indexed = new Set(playedStories.map(({ id }) => id));
-  records = recordedStories(directory).filter(({ storyId }) => indexed.has(storyId));
-  received = records.flatMap(({ mounts }) =>
-    mounts.flatMap(({ component, given, values }) =>
-      given.flatMap((prop) =>
-        (values[prop] ?? [undefined]).map((value) => ({ component, prop, value })),
+  const fileOfStory = new Map(playedStories.map((story) => [story.id, storyFileOf(story)]));
+  records = recordedStories(directory).filter(({ storyId }) => fileOfStory.has(storyId));
+  received = bySlot(
+    records.flatMap(({ storyId, mounts }) =>
+      mounts.flatMap(({ component, given, values }) =>
+        given.flatMap((prop) =>
+          (values[prop] ?? [undefined]).map((value) => ({
+            storyFile: fileOfStory.get(storyId),
+            component,
+            prop,
+            value,
+          })),
+        ),
       ),
     ),
   );
-  played = records.flatMap(({ mounts }) =>
-    mounts.flatMap((mount) =>
-      mount.played.map(({ prop, value }) => ({ component: mount.component, prop, value })),
+  played = bySlot(
+    records.flatMap(({ storyId, mounts }) =>
+      mounts.flatMap((mount) =>
+        mount.played.map(({ prop, value }) => ({
+          storyFile: fileOfStory.get(storyId),
+          component: mount.component,
+          prop,
+          value,
+        })),
+      ),
     ),
   );
   const opened = openSpecProgram();
   components = opened.components;
-  judged = everyStoryIsPlayed ? components : components.filter(({ name }) => isReached(name));
   opened.program.dispose();
 }, indexTimeout);
 
-function held(keep: (prop: SpecProp) => boolean, among: readonly SpecComponent[] = judged): Held[] {
+function slotOf(storyFile: string | undefined, prop: string): string {
+  return `${storyFile} ${prop}`;
+}
+
+function bySlot(all: readonly Received[]): ReceivedBySlot {
+  return Map.groupBy(all, ({ storyFile, prop }) => slotOf(storyFile, prop));
+}
+
+function everyHeld(keep: (prop: SpecProp) => boolean): Held[] {
   const shared = new Set<string>();
-  return among.flatMap((component) =>
+  return components.flatMap((component) =>
     component.props.filter(keep).flatMap((prop): Held[] => {
       if (!prop.common) return [{ holder: { kind: "component", name: component.name }, prop }];
-      if (shared.has(prop.name) || (among === judged && !everyStoryIsPlayed)) return [];
+      if (shared.has(prop.name)) return [];
       shared.add(prop.name);
       return [{ holder: { kind: "shared" }, prop }];
     }),
   );
 }
 
-function receivedBy({ holder, prop }: Held, among: readonly Received[] = received): Received[] {
-  return among.filter(
-    (entry) =>
-      entry.prop === prop.name && (holder.kind === "shared" || entry.component === holder.name),
+function held(keep: (prop: SpecProp) => boolean): Held[] {
+  return everyHeld(keep).filter(({ holder }) =>
+    holder.kind === "shared"
+      ? isPlayed(storiesOfTheSharedProps)
+      : everyStoryIsPlayed || isReached(holder.name),
   );
+}
+
+function storyFileThatShows(holder: Holder): string {
+  return holder.kind === "shared"
+    ? storiesOfTheSharedProps
+    : `apps/storybook/src/${holder.name}.stories.tsx`;
+}
+
+function receivedBy({ holder, prop }: Held, among: ReceivedBySlot = received): readonly Received[] {
+  const inItsStories = among.get(slotOf(storyFileThatShows(holder), prop.name)) ?? [];
+  return holder.kind === "shared"
+    ? inItsStories
+    : inItsStories.filter(({ component }) => component === holder.name);
 }
 
 function named({ holder, prop }: Held): string {
@@ -89,7 +125,7 @@ function named({ holder, prop }: Held): string {
 }
 
 function where({ holder }: Held): string {
-  return holder.kind === "component" ? `a story of ${holder.name}` : "any story";
+  return `a story of ${storyFileThatShows(holder)}`;
 }
 
 test("every indexed story ran in the stories projects of this run and sent a record of the library components it mounted", () => {
@@ -147,22 +183,22 @@ test("every indexed story whose module gives it a play function carries the play
 });
 
 test("every prop with behaviour has another value to substitute for it, which its type gives", () => {
-  const unplayable = held(({ behaviour }) => behaviour, components)
+  const unplayable = everyHeld(({ behaviour }) => behaviour)
     .filter(({ prop }) => prop.substitute === undefined)
     .map(
       (entry) =>
-        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, or a promise of these, a type that takes null gives null; give it such a type.`,
+        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, no keys for an object whose keys are all optional, or a promise of these, a type that takes null gives null; give it such a type.`,
     );
 
   expect(unplayable).toEqual([]);
 });
 
-test("every own prop of every component was received by that component, mounted in the canvas of an indexed story, and every prop the element components share by some component", () => {
+test("every own prop of every component was received by that component, mounted in the canvas of an indexed story of its own file, and every prop the element components share by some component of CommonProps.stories.tsx", () => {
   const unused = held(() => true)
     .filter((entry) => receivedBy(entry).length === 0)
     .map(
       (entry) =>
-        `No indexed story mounted a component that received ${named(entry)}. Give it in ${where(entry)}.`,
+        `No story of its own file mounted a component that received ${named(entry)}. Give it in ${where(entry)}.`,
     );
 
   expect(unused, unused.join("\n")).toEqual([]);
@@ -182,7 +218,7 @@ test(
         : [
             entry.prop.behaviour
               ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it; give the default value as an arg in the story whose play checks it.`
-              : `No indexed story mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
+              : `No story of its own file mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
           ];
     });
 
@@ -199,6 +235,6 @@ test("every prop with behaviour, which its type tells, played: a component in it
         `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it; give the default value as an arg in the story whose play checks it.`,
     );
 
-  expect(held(({ behaviour }) => behaviour, components).length).toBeGreaterThan(0);
+  expect(everyHeld(({ behaviour }) => behaviour).length).toBeGreaterThan(0);
   expect(unplayed, unplayed.join("\n")).toEqual([]);
 });

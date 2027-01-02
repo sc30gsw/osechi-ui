@@ -9,6 +9,8 @@ import {
   type ScrollAreaProps,
 } from "@osechi/core";
 import {
+  agentRef,
+  answerEscape,
   callHandler,
   createParts,
   defaultsOf,
@@ -27,7 +29,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -41,6 +43,7 @@ import {
 } from "solid-js";
 import { createTimePicker, type TimePickerController } from "#/src/create-time-picker.ts";
 import { ClearSection, type ClearSectionMode } from "#/src/internal-clear-section.tsx";
+import { timeWithin } from "#/src/internal-time-picker.ts";
 import { DayPeriodInput } from "#/src/internal-day-period-input.tsx";
 import { clampTime, digitsOfHours } from "#/src/internal-time.ts";
 import { SpinInput } from "#/src/internal-spin-input.tsx";
@@ -104,7 +107,9 @@ const choiceLook = {
   paddingInline: "0.5rem",
   textAlign: "center",
   touchAction: "manipulation",
-  transform: { default: null, ":active:not([data-disabled])": "scale(0.98)" },
+  transform: { default: null, ":active:not([data-disabled])": shrinks.to98 },
+  "--osechic-press-x": "50%",
+  "--osechic-press-y": "50%",
   transitionDuration: "250ms",
   transitionProperty: {
     default: "transform",
@@ -402,6 +407,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const isDuration = () => settings().type === "duration";
   const isTwelveHours = () => settings().format === "12h";
   const isFixed = () => Boolean(props.disabled || props.readOnly);
+  const showsNoDropdown = () =>
+    props.popoverProps?.disabled ?? (isFixed() || !props.withDropdown || isDuration());
+  const showsDropdown = () => !showsNoDropdown() && (props.popoverProps?.opened ?? isOpen());
   const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
     hours: {
@@ -446,6 +454,21 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     focus(field);
   };
   const paste = (text: string) => change((shown) => shown.paste(text));
+  const tellAgent = agentRef("entry", {
+    component: "time-picker",
+    value: () => time().getValue(),
+    isOff: isFixed,
+    reads: (text) => untrack(() => timeWithin(text, settings())),
+    enter: (text) =>
+      untrack(() => {
+        const asked = timeWithin(text, settings());
+        if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false;
+        const shown = time();
+        const isHeld = asked ? shown.getValue() === asked : !shown.hasValue();
+        if (!isHeld) change((picker) => picker.setValue(asked));
+        return time().getValue() === asked;
+      }),
+  });
   const choosePreset = (preset: string) => {
     change((shown) => shown.setValue(clampTime(preset, settings())));
     if (props.closeDropdownOnPresetSelect) close();
@@ -491,7 +514,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       transitionProps={{ duration: 0 }}
       position="bottom-start"
       withRoles={false}
-      disabled={isFixed() || !props.withDropdown || isDuration()}
+      disabled={showsNoDropdown()}
       unstyled={props.unstyled}
       {...props.popoverProps}
     >
@@ -516,7 +539,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                 rightSection={props.rightSection}
               />
             }
-            ref={untrack(() => [target.ref, props.ref])}
+            ref={untrack(() => [target.ref, tellAgent, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);
               focus("hours");
@@ -529,7 +552,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             onKeyDown={(event) => {
               callHandler(props.onKeyDown, event);
               const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false;
-              if (closes && isOpen()) close();
+              if (!closes || !showsDropdown()) return;
+              answerEscape(event);
+              close();
             }}
             onFocusIn={(event) => {
               setIsOpen(true);

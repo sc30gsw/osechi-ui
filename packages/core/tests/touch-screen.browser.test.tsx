@@ -10,7 +10,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Day, NavLink } = library;
+const { AlphaSlider, Day, HueSlider, NavLink, Rating, SegmentedControl, Slider } = library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -71,14 +71,72 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
         Nested links
       </NavLink>
     ));
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), "button");
+
+    expect(height).toBeGreaterThanOrEqual(44);
+  },
+);
+
+test.for(["xs", "md", "xl"] as const)(
+  "on a touch screen, a thin Slider of size %s takes a press over at least 44 pixels of height",
+  async (size) => {
+    const host = mounted(() => <Slider aria-label="Volume" look="thin" size={size} />);
     const { height } = await commands.pressAreaOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
-      "button",
+      pageOf(host.innerHTML),
+      ".osechi-Slider-trackContainer",
     );
 
     expect(height).toBeGreaterThanOrEqual(44);
   },
 );
+
+test("on a touch screen, two thin colour sliders on one another each take a press over at least 44 pixels of height", async () => {
+  const host = mounted(() => (
+    <>
+      <HueSlider aria-label="Hue" value={120} look="thin" size="xs" />
+      <AlphaSlider aria-label="Opacity" value={0.5} color="red" look="thin" size="xs" />
+    </>
+  ));
+  for (const slider of ["[data-hue]", "[data-alpha]"]) {
+    const { height } = await commands.pressAreaOnATouchScreen(pageOf(host.innerHTML), slider);
+
+    expect(height, slider).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("on a touch screen, each star takes a press over 44 pixels of height and 36 of width, ten of them share a narrower page, and stars that only show keep their size", async () => {
+  const shown = (props: Parameters<typeof Rating>[0]) =>
+    pageOf(mounted(() => <Rating aria-label="Tea" count={10} {...props} />).innerHTML);
+  const stars = await commands.targetsOnATouchScreen(shown({}), `input:not([value="0"])`);
+  const narrow = await commands.targetsOnATouchScreen(
+    `<div style="width: 328px">${shown({})}</div>`,
+    `input:not([value="0"])`,
+  );
+  const read = await commands.targetsOnATouchScreen(
+    shown({ readOnly: true, value: 4 }),
+    ".osechi-Rating-symbolGroup",
+  );
+
+  expect(stars.map(({ width, height }) => [width, height])).toEqual(Array(10).fill([36, 44]));
+  expect(stars.every(({ isReached }) => isReached)).toBe(true);
+  expect(narrow.reduce((sum, { width }) => sum + width, 0)).toBeCloseTo(328, 0);
+  expect(narrow.every(({ isReached }) => isReached)).toBe(true);
+  expect(read.map(({ width, height }) => [width, height])).toEqual(Array(10).fill([24, 24]));
+});
+
+test("on a touch screen, a SegmentedControl in a row takes a press over its whole height, 40 pixels, and one in a column only where its segments are", async () => {
+  const shown = (orientation: "horizontal" | "vertical") =>
+    pageOf(
+      mounted(() => (
+        <SegmentedControl aria-label="View" data={["Day", "Week"]} orientation={orientation} />
+      )).innerHTML,
+    );
+  const row = await commands.targetsOnATouchScreen(shown("horizontal"), "input");
+  const column = await commands.targetsOnATouchScreen(shown("vertical"), "input");
+
+  expect(row.map(({ height }) => height)).toEqual([40, 40]);
+  expect(column.map(({ height }) => height)).toEqual([32, 32]);
+});
 
 test.for(casesOf("tap"))(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
@@ -171,7 +229,7 @@ test.for(["xs", "sm", "md", "lg", "xl"] as const)(
   async (size) => {
     const host = mounted(() => <TableOfContents size={size} scrollSpyOptions={thisPage} />);
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );
@@ -187,7 +245,7 @@ test("on a touch screen, a control whose text takes three lines keeps its height
       <TableOfContents w={120} mah={mah} style={{ overflow: "auto" }} scrollSpyOptions={lines} />
     ));
     const { atRest } = await commands.looksOnATouchScreen(
-      `<!doctype html><style>${stylesOfThePage()}</style>${host.innerHTML}`,
+      pageOf(host.innerHTML),
       "button",
       "button",
     );

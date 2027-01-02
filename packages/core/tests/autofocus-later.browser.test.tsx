@@ -16,8 +16,11 @@ const {
   IconButton,
   Input,
   InputBase,
+  MaskInput,
   JsonInput,
   NativeSelect,
+  NumberInput,
+  PasswordInput,
   PickerControl,
   PinInput,
   Textarea,
@@ -99,6 +102,7 @@ const controls: Record<string, readonly [() => JSX.Element, string]> = {
   ],
   InputBase: [() => <InputBase label="Name" autofocus />, "input"],
   Input: [() => <Input aria-label="Name" autofocus />, "input"],
+  MaskInput: [() => <MaskInput label="Phone" mask="999" autofocus />, "input"],
   "Input as a select": [
     () => (
       <Input component="select" aria-label="City" defaultValue="Nara" autofocus>
@@ -117,6 +121,8 @@ const controls: Record<string, readonly [() => JSX.Element, string]> = {
     "select",
   ],
   NativeSelect: [() => <NativeSelect label="Size" data={["s", "m"]} autofocus />, "select"],
+  NumberInput: [() => <NumberInput label="Price" autofocus />, "input"],
+  PasswordInput: [() => <PasswordInput label="Password" autofocus />, "input"],
   PickerControl: [() => <PickerControl autofocus>May</PickerControl>, "button"],
   PinInput: [() => <PinInput autoFocus />, "input"],
   JsonInput: [() => <JsonInput label="Settings" autofocus />, "textarea"],

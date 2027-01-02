@@ -21,7 +21,7 @@ const pageBreak = (
   edits: [{ file, replace, with: by }],
   steps: [
     {
-      run: { tool: "vitest" as const, files: [page], testNamePattern: test },
+      run: { tool: "vitest" as const, files: [page] },
       expect: { fail: [{ file: page, test }] },
     },
   ],

@@ -534,6 +534,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/compare-slider-pointer.ts",
+    reason:
+      "it reads where the slider lies at each move of the mouse, so that the divider goes under the pointer",
+  },
+  {
     file: "packages/core/src/cascader-hover.ts",
     reason:
       "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
@@ -1064,6 +1069,14 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/AngleSlider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
+  {
     file: "packages/animated/src/DeviceFrame.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -1084,6 +1097,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/CompareSlider.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>*>[data-hidden]:focus-visible)":"solid"}',
+    alone: false,
+    reason:
+      "without its handle the divider has nothing to draw a ring around, so the whole slider takes it while the unseen handle has the focus of the keyboard",
   },
   {
     file: "packages/core/src/color-slider-look.ts",

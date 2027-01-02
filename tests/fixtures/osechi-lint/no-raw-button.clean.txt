@@ -1,0 +1,11 @@
+import { UnstyledButton } from "@osechi/core";
+
+export type TargetProps = { readonly component?: "button" };
+
+export function Target(props: { readonly button: string }) {
+  return (
+    <UnstyledButton component="button">
+      <span>{props.button}</span>
+    </UnstyledButton>
+  );
+}

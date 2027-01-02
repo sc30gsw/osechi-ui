@@ -64,9 +64,4 @@ export {
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";
 export { textId } from "#/src/text-id.ts";
-export {
-  createDebouncedCallback,
-  createWindowEvent,
-  readLocalStorageValue,
-  writeLocalStorageValue,
-} from "@osechi/primitives";
+export { createLateSave, readStored, writeStored } from "#/src/late-save.ts";

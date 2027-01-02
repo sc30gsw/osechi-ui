@@ -1,9 +1,4 @@
-import {
-  createDebouncedCallback,
-  createWindowEvent,
-  readLocalStorageValue,
-  writeLocalStorageValue,
-} from "@osechi/core/authoring";
+import { createLateSave, readStored, writeStored } from "@osechi/core/authoring";
 import { createEffect, createMemo } from "solid-js";
 import { isRecord, restoreState, type SavedState } from "#/src/internal-saved-state.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
@@ -14,7 +9,7 @@ type Kept = { readonly key: string; readonly state: SavedState; readonly text: s
 const quietTime = 300;
 
 function savedUnder(key: string): SavedState {
-  const saved = readLocalStorageValue<unknown>({ key });
+  const saved = readStored(key);
   return isRecord(saved) ? saved : {};
 }
 
@@ -50,16 +45,15 @@ export function createDataGridState<Data extends RowData>(
     const state = Object.fromEntries(names().map((name) => [name, table().atoms[name].get()]));
     return { key, state, text: JSON.stringify(state) };
   });
-  const save = createDebouncedCallback(
-    (now: Kept) =>
-      writeLocalStorageValue({ key: now.key, value: { ...savedUnder(now.key), ...now.state } }),
-    { delay: quietTime, flushOnUnmount: true },
+  const save = createLateSave(
+    (now: Kept) => writeStored(now.key, { ...savedUnder(now.key), ...now.state }),
+    quietTime,
   );
   let restored = new Set<string>();
   createEffect(
     () => ({ key: place(), names: names(), table: table() }),
     (now, before) => {
-      save.flush();
+      save.now();
       const { key } = now;
       const isSame = before?.key === key && before?.table === now.table;
       restored = new Set(isSame ? now.names.filter((name) => restored.has(name)) : []);
@@ -88,7 +82,6 @@ export function createDataGridState<Data extends RowData>(
   createEffect(kept, (now, before) => {
     if (!now || now.key !== before?.key || now.text === before.text) return;
     const back = Object.entries(now.state).filter(([name]) => restored.has(name));
-    if (back.length > 0) save({ ...now, state: Object.fromEntries(back) });
+    if (back.length > 0) save.soon({ ...now, state: Object.fromEntries(back) });
   });
-  createWindowEvent("pagehide", save.flush);
 }

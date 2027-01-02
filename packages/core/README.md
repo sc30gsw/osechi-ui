@@ -68,6 +68,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `Marquee`, with `MarqueeProps`
 - `MaskInput`, with `MaskInputProps`
 - `MenuDivider`, with `MenuDividerProps`
 - `MenuDropdown`, with `MenuDropdownProps`

@@ -111,3 +111,14 @@ test("one ref on a Scroller and on its two controls is called once for each, wit
   ));
   expect(given.map(({ tagName }) => tagName).sort()).toEqual(["BUTTON", "BUTTON", "DIV"]);
 });
+
+test("each of two refs on a Marquee is called once, with its root", () => {
+  const second: Element[] = [];
+  const { given } = refCalls((ref) => (
+    <library.Marquee ref={[ref, (element: Element) => second.push(element)]} class="news">
+      News
+    </library.Marquee>
+  ));
+  expect(given.map(({ classList }) => classList.contains("news"))).toEqual([true]);
+  expect(second).toEqual(given);
+});

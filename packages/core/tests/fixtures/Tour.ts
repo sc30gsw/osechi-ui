@@ -64,6 +64,7 @@ export const tourFixtures = {
     tag: "svg",
     elementProps: {},
     props: { targetRect: { top: 0, left: 0, width: 10, height: 10 } },
+    placedFromTheLeft: ["spotlight"],
   },
   TourRoot: {
     ...aDiv,

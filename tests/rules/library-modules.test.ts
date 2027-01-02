@@ -1064,6 +1064,14 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/AngleSlider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
+  {
     file: "packages/animated/src/DeviceFrame.tsx",
     property: "outlineStyle",
     value: '"none"',

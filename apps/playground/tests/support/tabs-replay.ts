@@ -242,7 +242,7 @@ export function rovingReplay(graph: StateGraph, setup: TabsSetup): GraphReplay<S
     ],
     shown: (label, to) =>
       parseAction(label).action === "clickDisabled" ? { selected: to.selected } : to,
-    reset: (page, url) => opened(page, url, "hydrated"),
+    reset: (page, url, timeout) => opened(page, url, "hydrated", { timeout }),
     read: (page) => selectionOn(page, setup.list, names),
     agrees: (page, shown) => listAgrees(page, setup.list, names, rovingStop(roving), shown),
     count: noCount,
@@ -327,12 +327,14 @@ function controlledReplay(
         }
       : {}),
     shown: (label, to) => (label === refusedClick ? { value: to.value } : to),
-    reset: (page, url) =>
+    reset: (page, url, timeout) =>
       opened(
         page,
         url,
         "hydrated",
-        driver === "agent" && !setup.follows ? { reportsToTheConsole: heldValueWarning } : {},
+        driver === "agent" && !setup.follows
+          ? { timeout, reportsToTheConsole: heldValueWarning }
+          : { timeout },
       ),
     read: async (page) => ({
       value: await app.value(page, names),

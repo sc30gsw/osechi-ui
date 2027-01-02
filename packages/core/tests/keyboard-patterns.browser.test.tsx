@@ -11,6 +11,7 @@ import { files } from "#/tests/tree-pages.tsx";
 const {
   Accordion,
   AlphaSlider,
+  AngleSlider,
   Cascader,
   Checkbox,
   Chip,
@@ -314,6 +315,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     },
     HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
     AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
+    AngleSlider: {
+      builtBy: ["packages/core/src/AngleSlider.tsx"],
+      view: () => <AngleSlider defaultValue={90} aria-label="Heading" />,
+    },
   },
   switch: {
     "Switch with a label": {

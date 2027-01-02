@@ -86,7 +86,7 @@ test("over maxValues the options left are disabled, and a press on one tells the
   expect([pills(), onMaxValues.mock.calls.length]).toEqual([["Apple"], 1]);
   await userEvent.click(page.option("Apple"));
   await userEvent.click(page.option("Banana"));
-  expect(pills()).toEqual(["Banana"]);
+  expect([pills(), onMaxValues.mock.calls.length]).toEqual([["Banana"], 1]);
 });
 
 test("renderOption is told which options are disabled over maxValues, with their labels", async () => {

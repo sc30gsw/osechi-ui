@@ -34,6 +34,19 @@ test("a clear button given as the right section of FileInput takes the size of t
   ).toBe("xl");
 });
 
+test("the clear button of a Select takes the size of the field and the class it is given", () => {
+  const page = optionFieldPage(() => (
+    <Select
+      size="xl"
+      data={["Apple"]}
+      defaultValue="Apple"
+      clearable
+      clearButtonProps={{ class: "own-clear" }}
+    />
+  ));
+  expect(found(page.host.querySelector("button.own-clear")).getAttribute("data-size")).toBe("xl");
+});
+
 test("a clearable Autocomplete is given a wider section only beside a section of its own", () => {
   const widthWith = (rightSection?: string) =>
     found(

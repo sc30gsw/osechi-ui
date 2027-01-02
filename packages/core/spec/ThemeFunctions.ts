@@ -173,6 +173,20 @@ export const themeFunctionsSpec: FunctionSpec<typeof reference> = {
       },
     }),
     functionEntry({
+      id: "ThemeFunctions.mergeThemes.surfaces",
+      says: "mergeThemes keeps each surface of a colour scheme that a later theme does not give",
+      about: "export mergeThemes",
+      assert: (rendered) => {
+        const { mergeThemes } = libraryOf(rendered);
+        const first = {
+          surfaces: { light: { page: "#eee", panel: "#fff" }, dark: { page: "#111" } },
+        };
+        expect(mergeThemes(first, { surfaces: { light: { panel: "#fafafa" } } })).toEqual({
+          surfaces: { light: { page: "#eee", panel: "#fafafa" }, dark: { page: "#111" } },
+        });
+      },
+    }),
+    functionEntry({
       id: "ThemeFunctions.mergeThemes.laterPalette",
       says: "mergeThemes keeps a primary colour and a gradient's stop that name a palette a later theme gives",
       about: "export mergeThemes",

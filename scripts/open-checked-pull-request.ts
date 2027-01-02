@@ -10,6 +10,7 @@ import {
   type Forge,
   github,
   keepBodyOnGithub,
+  minutesSpentUntil,
   runOnSource,
   source,
 } from "#/scripts/pull-request-check/forge.ts";
@@ -131,6 +132,13 @@ function sendSummary(branch: string, summary: string): void {
 function startOnce(record: PullRequestRecord, branch: string): void {
   const before = runOnSource(cwd, record, branch);
   if (before === undefined) {
+    const until = minutesSpentUntil(cwd);
+    if (until !== undefined) {
+      process.stdout.write(
+        `Source has no CI minutes left until ${until}, so no run started. The checks here passed. Run this again after that day for the run on Source.\n`,
+      );
+      return;
+    }
     const input = `record=${JSON.stringify(record)}`;
     const start = ["ci", "start", "pull-request", "--ref", branch, "-f", input];
     run("The run on Source did not start.", "src", start);

@@ -163,6 +163,30 @@ export const IconOfTheApp: Story = {
   },
 };
 
+export const WordsWithElements: Story = {
+  render: (args) => (
+    <SlideConfirm
+      {...args}
+      label={
+        <span>
+          Slide to pay <b>¥1,200</b>
+        </span>
+      }
+      hint={
+        <span>
+          Press again to pay <b>¥1,200</b>
+        </span>
+      }
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Slide to pay ¥1,200" });
+    await userEvent.click(button);
+    await expect(shownIn(button)).toHaveTextContent("Press again to pay ¥1,200");
+    await expect(shownIn(button)?.querySelector("b")).not.toBeNull();
+  },
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ args, canvas }) => {

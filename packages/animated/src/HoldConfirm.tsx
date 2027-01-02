@@ -11,6 +11,7 @@ import {
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
+import { shrinks } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
@@ -47,7 +48,7 @@ const styles = stylex.create({
       '[data-status="pending"]': "none",
       '[data-status="done"]': "none",
     },
-    transform: { default: null, "[data-holding]": "scale(0.97)" },
+    transform: { default: null, "[data-holding]": shrinks.to97 },
     "::before": {
       backgroundColor: {
         default: "color-mix(in srgb, currentColor 12%, transparent)",
@@ -117,8 +118,8 @@ export type HoldConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** How long the button must be held, in milliseconds. */
     holdDuration?: number;
-    /** Tells how to confirm. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. Keep it short: the longest text sets the width of the button. */
-    hint: string;
+    /** Tells how to confirm. Its text describes the button to assistive technology, and it takes the place of the label for 3 seconds after a short press. An icon alone is not read out. Keep it short: the widest message sets the width of the button. */
+    hint: JSX.Element;
     /** Shown beside a loader while the action runs, and read out. Without it only the loader shows. */
     pendingLabel?: JSX.Element;
     /** Shown beside a tick once the action is done, and read out. Without it only the tick shows. */
@@ -218,6 +219,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: arm.isArmed,
+    hint: () => props.hint,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
@@ -225,8 +227,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const isNamed = (message: Message) => message === "label" && !hasWords(shown());
 
   const hintId = createUniqueId();
+  const isDescribing = () => shown() !== "hint" && hasWords("hint");
   const description = () =>
-    [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+    [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
+    undefined;
 
   const drawn = (message: Message, content: () => JSX.Element) => (
     <span
@@ -241,7 +245,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       {content()}
     </span>
   );
-  const withIcon = (message: keyof typeof given, icon: () => JSX.Element) =>
+  const withIcon = (message: Exclude<keyof typeof given, "hint">, icon: () => JSX.Element) =>
     drawn(message, () => (
       <>
         <span {...part("icon")} aria-hidden="true">
@@ -276,7 +280,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     >
       <span {...part("messages")}>
         {drawn("label", () => props.children)}
-        {drawn("hint", () => props.hint)}
+        {drawn("hint", given.hint)}
         {withIcon("pending", () => (
           <Loader
             aria-hidden="true"

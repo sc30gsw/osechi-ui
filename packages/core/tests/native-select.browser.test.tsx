@@ -169,8 +169,41 @@ test.for([undefined, null])(
     choose(select, "Kyoto");
     await settled();
     expect(select.value, "the user's choice").toBe("Kyoto");
+    setValue("Tokyo");
+    flush();
+    await settled();
+    expect(select.value, "given again").toBe("Tokyo");
   },
 );
+
+test("a value of null at the start leaves the defaultValue to choose", () => {
+  const [none] = createSignal<string | null>(null);
+  const { select } = mounted(() => (
+    <NativeSelect data={cities} value={none() as string} defaultValue="Osaka" />
+  ));
+  expect(select.value).toBe("Osaka");
+});
+
+test("a reset brings back the first option of the defaultValue, and an option the app marks as selected wins over it", () => {
+  const { host } = mounted(() => (
+    <form>
+      <NativeSelect defaultValue="Osaka">
+        <option>Tokyo</option>
+        <option value="Osaka">Umeda</option>
+        <option value="Osaka">Namba</option>
+      </NativeSelect>
+      <NativeSelect defaultValue="Osaka">
+        <option>Tokyo</option>
+        <option ref={(option) => option.setAttribute("selected", "")}>Kyoto</option>
+        <option>Osaka</option>
+      </NativeSelect>
+    </form>
+  ));
+  host.querySelector("form")?.reset();
+  expect(
+    [...host.querySelectorAll("select")].map((select) => select.selectedOptions[0].text),
+  ).toEqual(["Umeda", "Kyoto"]);
+});
 
 test("a form's own onChange hears the option the user chose with a key, and the select shows it once the app takes it", async () => {
   const [city, setCity] = createSignal("Tokyo");

@@ -321,6 +321,20 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.hint.empty",
+    says: "a hint that says nothing describes nothing, and a press leaves the label",
+    about: "prop hint",
+    fixture: button({ hint: undefined }),
+    assert: ({ root }) => {
+      expect(root.getAttribute("aria-describedby")).toBeNull();
+      return withHands(root, async ({ press }) => {
+        await press();
+        expect(shownText(root)).toBe(label);
+      });
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.hint.second-press",
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",
@@ -534,6 +548,37 @@ const statusEntries: SlideConfirmEntry[] = [
           expect(spoken(), status).toBe("");
         }
       }),
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.failed-label.width",
+    says: "without failedLabel the cross that comes beside a long label does not change the width of the button",
+    about: "prop failedLabel",
+    fixture: button({ label: "Slide to pay for the whole order" }),
+    assert: ({ root, update }) => {
+      const width = root.offsetWidth;
+      update({ status: "failed" });
+      expect(root.offsetWidth).toBe(width);
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.done-label.named-after-a-failure",
+    says: "without words for a status the button has its name at once when it leaves a failure",
+    about: "prop doneLabel",
+    fixture: button(),
+    assert: ({ root, update, all }) => {
+      for (const status of ["pending", "done", "idle"] as const) {
+        update({ status: "failed" });
+        expect(root.offsetWidth).toBeGreaterThan(0);
+        for (const motion of root.getAnimations({ subtree: true })) motion.finish();
+        update({ status });
+        const words = all({ part: "message" })
+          .filter((message) => getComputedStyle(message).visibility === "visible")
+          .map(({ textContent }) => textContent);
+        expect(words.join(""), status).toContain(label);
+      }
+    },
     status: "holds",
   },
   {

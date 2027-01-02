@@ -324,6 +324,7 @@ export function SendButton(rawProps: SendButtonProps): JSX.Element {
   const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: () => false,
+    hint: () => undefined,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,

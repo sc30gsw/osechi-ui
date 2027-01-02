@@ -29,6 +29,7 @@ import {
   Match,
   onCleanup,
   onFlush,
+  Show,
   Switch,
   untrack,
 } from "solid-js";
@@ -207,6 +208,10 @@ const styles = stylex.create({
     display: "inline-flex",
     gap: tokens["--osechi-spacing-xs"],
     gridArea: "1 / 1",
+    paddingInline: {
+      default: null,
+      "[data-leaves-room]": `calc((1em + ${tokens["--osechi-spacing-xs"]}) / 2)`,
+    },
     opacity: {
       default: 0,
       "[data-shown]": 1,
@@ -215,6 +220,11 @@ const styles = stylex.create({
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, visibility",
+      "[data-named]": {
+        default: "opacity",
+        "[data-sliding]": "none",
+        [reducedMotion]: "none",
+      },
       "[data-shown]": {
         default: "opacity",
         "[data-sliding]": "none",
@@ -240,10 +250,10 @@ export type SlideConfirmProps = ElementProps<
   {
     /** Runs when the handle is let go at the end, or on a second press 0.5 to 3 seconds after the first. The button is `pending` until its promise settles. */
     onConfirm: () => unknown;
-    /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place. */
-    label: string;
-    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a press. Keep it short: the longest text sets the width of the button. */
-    hint: string;
+    /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place, so an element must hold text. */
+    label: JSX.Element;
+    /** Tells how to confirm without a slide, such as "Press again to pay". Its text describes the button to assistive technology, and it takes the place of `label` for 3 seconds after a press. An icon alone is not read out. Keep it short: the widest message sets the width of the button. */
+    hint: JSX.Element;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
     /** What the handle shows while the button is `idle` or `failed`. An arrow when left out. */
@@ -403,17 +413,22 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: arm.isArmed,
+    hint: () => props.hint,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
   });
   const icon = children(() => props.icon);
+  const label = children(() => <span>{props.label}</span>);
+  const isBesideTheCross = () => shown() === "failed" && !hasWords("failed");
   const keepsItsName = () => shown() !== "failed" && !hasWords(shown());
   const isNamed = (message: Message) => message === "label" && keepsItsName();
 
   const hintId = createUniqueId();
+  const isDescribing = () => shown() !== "hint" && hasWords("hint");
   const description = () =>
-    [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+    [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
+    undefined;
   const outcome = createMemo<Outcome>((before) => outcomeAfter(before, action.status()));
   const shakes = () => {
     const { status, failures } = outcome();
@@ -430,6 +445,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       data-message={message}
       data-shown={shown() === message ? "" : undefined}
       data-named={isNamed(message) ? "" : undefined}
+      data-leaves-room={message === "label" && !hasWords("failed") ? "" : undefined}
       data-fades={message === "pending" || message === "done" ? undefined : ""}
       data-sliding={slidingMark()}
       hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
@@ -479,8 +495,10 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
         }))}
       >
         <span {...part("messages")}>
-          {drawn("label", () => props.label)}
-          {drawn("hint", () => props.hint)}
+          {drawn("label", () => (
+            <Show when={!isBesideTheCross()}>{label()}</Show>
+          ))}
+          {drawn("hint", given.hint)}
           {drawn("pending", given.pending)}
           {drawn("done", given.done)}
           {drawn("failed", () => (
@@ -488,7 +506,8 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
               <span {...part("icon")} aria-hidden="true">
                 <CrossIcon />
               </span>
-              {hasWords("failed") ? given.failed() : props.label}
+              <Show when={isBesideTheCross()}>{label()}</Show>
+              <Show when={hasWords("failed")}>{given.failed()}</Show>
             </>
           ))}
         </span>

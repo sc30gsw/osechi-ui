@@ -22,7 +22,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { isLabel, labelFromTheme, themeEntryOf } from "#/src/theme-entry.ts";
-import { finger, fingerRoom } from "#/src/target-size.stylex.ts";
+import { finger } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
@@ -131,7 +131,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   action: {
-    [fingerRoom.property]: { default: null, [finger.media]: fingerRoom.given },
+    "--osechic-finger-room": { default: null, [finger.media]: '""' },
     alignItems: "center",
     display: "flex",
     flexWrap: "wrap",

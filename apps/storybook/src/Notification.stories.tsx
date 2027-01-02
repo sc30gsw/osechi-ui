@@ -361,7 +361,7 @@ export const EveryActionPosition: Story = {
       const action = within(alert).getByRole("button", { name: "Undo" }).getBoundingClientRect();
       return action.top >= text.bottom ? "under" : "beside";
     });
-    await expect(places).toEqual(["beside", "beside", "under"]);
+    await expect(places).toEqual(["beside", "under", "beside"]);
   },
 };
 

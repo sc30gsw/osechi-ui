@@ -3,7 +3,7 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { raised } from "#/src/raised.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import { fingerRoom, targetSize } from "#/src/target-size.stylex.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 import { writingDirection } from "#/src/writing-direction.stylex.ts";
@@ -65,7 +65,7 @@ export const buttonLook = stylex.create({
     transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
     userSelect: "none",
     "::after": {
-      content: `var(${fingerRoom.property}, none)`,
+      content: "var(--osechic-finger-room, none)",
       inset: `min(0px, (100% - ${targetSize.finger}) / 2)`,
       position: "absolute",
     },

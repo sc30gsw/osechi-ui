@@ -86,7 +86,7 @@ const defaults = defaultsOf<SkipLinkProps>("SkipLink")({});
 export function SkipLink(rawProps: SkipLinkProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("SkipLink", styles, props, {
-    keep: ["onClick", "target"],
+    keep: ["onClick", "target", "children"],
     isPressable: () => true,
   });
   return (
@@ -97,7 +97,9 @@ export function SkipLink(rawProps: SkipLinkProps): JSX.Element {
         callHandler(props.onClick, event);
         if (!event.defaultPrevented) skipTo(props.target, event);
       }}
-    />
+    >
+      {props.children}
+    </a>
   );
 }
 

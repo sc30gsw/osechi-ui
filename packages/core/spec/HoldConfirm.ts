@@ -725,7 +725,7 @@ const statusEntries: HoldConfirmEntry[] = [
         return (left + right) / 2;
       };
       expect(Math.abs(middle(at({ part: "loader" })) - middle(root))).toBeLessThan(1);
-      expect(getComputedStyle(at({ part: "label" })).opacity).toBe("0");
+      expect(at({ part: "label" }).checkVisibility({ opacityProperty: true })).toBe(false);
       expect(shownText(root)).toBe("Deleting everything in the project");
       update({ pendingLabel: undefined });
       expect(root.offsetWidth).toBe(width);

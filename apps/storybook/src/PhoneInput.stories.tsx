@@ -157,20 +157,29 @@ export const WithoutAnExtension: Story = {
   },
 };
 
-export const CountryFromTheDigits: Story = {
-  args: { withCountryAutoDetect: true, defaultValue: "+12025551234" },
-  play: async ({ canvas }) => {
-    await userEvent.clear(field(canvas));
-    await types(canvas, "+44");
-    await waitFor(() => expect(button(canvas)).toHaveAccessibleName("United Kingdom"));
+const detecting = (withCountryAutoDetect: boolean, shown: string) => ({
+  args: { withCountryAutoDetect, defaultCountry: "us" },
+  play: async ({ canvas }: CanvasContext) => {
+    await types(canvas, "2045551234");
+    await holds(canvas, "+1 (204) 555-1234");
+    await expect(button(canvas)).toHaveAccessibleName(shown);
   },
+});
+
+export const CountryFromTheDigits: Story = {
+  ...detecting(true, "Canada"),
+  play: detecting(true, "Canada").play,
 };
 
 export const CountryKept: Story = {
-  args: { withCountryAutoDetect: false, international: false, defaultCountry: "us" },
+  ...detecting(false, "United States"),
+  play: detecting(false, "United States").play,
+};
+
+export const FilledByTheBrowser: Story = {
+  args: { autocomplete: "tel" },
   play: async ({ canvas }) => {
-    await types(canvas, "44");
-    await expect(button(canvas)).toHaveAccessibleName("United States");
+    await expect(field(canvas)).toHaveAttribute("autocomplete", "tel");
   },
 };
 
@@ -188,8 +197,11 @@ export const PrefixAuto: Story = {
 };
 
 export const PrefixDropped: Story = {
-  ...prefixed("strip", "7911 123456"),
-  play: prefixed("strip", "7911 123456").play,
+  args: { nationalPrefixBehavior: "strip", defaultCountry: "ru" },
+  play: async ({ canvas }) => {
+    await types(canvas, "88");
+    await holds(canvas, "+7 (8");
+  },
 };
 
 export const PrefixPreserved: Story = {

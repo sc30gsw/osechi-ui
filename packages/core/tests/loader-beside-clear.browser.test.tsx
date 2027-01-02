@@ -23,6 +23,7 @@ type Given = {
   readonly loading: boolean;
   readonly loadingPosition?: "left" | "right";
   readonly clearSectionMode?: Library.ClearSectionMode;
+  readonly size?: string;
 };
 
 const field = { label: "Tea", clearable: true } as const;
@@ -45,6 +46,9 @@ function mounted(view: (given: Given) => JSX.Element, first: Given) {
         },
         get clearSectionMode() {
           return given().clearSectionMode;
+        },
+        get size() {
+          return given().size;
         },
       }),
     host,
@@ -76,12 +80,18 @@ function clearsWhileItLoads(name: string, view: (given: Given) => JSX.Element) {
     expect(clear(), "the same button").toBe(button);
     expect(loaders()).toHaveLength(1);
     expect(busy(), "one busy control").toBe(1);
-    const [pressed, turning, section] = [button, loaders()[0], right()].map((each) =>
-      (each as HTMLElement).getBoundingClientRect(),
-    ) as [DOMRect, DOMRect, DOMRect];
-    expect(turning.left).toBeGreaterThanOrEqual(pressed.right - 1);
-    expect(pressed.left).toBeGreaterThanOrEqual(section.left);
-    expect(turning.right).toBeLessThanOrEqual(section.right);
+    const unsized = right()?.getBoundingClientRect().width;
+    give({ loading: true, size: "sm" });
+    expect(unsized, "no size is sm").toBe(right()?.getBoundingClientRect().width);
+    for (const size of ["xs", "sm", "md", "lg", "xl", "60px"]) {
+      give({ loading: true, size });
+      const [pressed, turning, section] = [button, loaders()[0], right()].map((each) =>
+        (each as HTMLElement).getBoundingClientRect(),
+      ) as [DOMRect, DOMRect, DOMRect];
+      expect(turning.left, `${size}: apart`).toBeGreaterThanOrEqual(pressed.right - 1);
+      expect(pressed.left, `${size}: start`).toBeGreaterThanOrEqual(section.left);
+      expect(turning.right, `${size}: end`).toBeLessThanOrEqual(section.right);
+    }
 
     await userEvent.click(button as HTMLElement);
     await expect.poll(clear).toBeUndefined();

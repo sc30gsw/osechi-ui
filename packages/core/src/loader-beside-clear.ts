@@ -1,7 +1,7 @@
 import type { ClearSectionMode } from "#/src/field-right-section.tsx";
 import type { InputFieldProps } from "#/src/input-field-props.ts";
 import type { LoaderProps } from "#/src/Loader.tsx";
-import { scaled } from "#/src/scale.ts";
+import { remOf } from "#/src/scale.ts";
 
 type LoadingField = Pick<
   InputFieldProps,
@@ -18,16 +18,23 @@ type LoaderBesideClear = {
 
 const atNoSideOfInput = "beside-clear" as "right";
 
-const roomForTheClearButton: Readonly<Record<string, string>> = {
-  xs: "0.75rem",
-  sm: "1rem",
-  md: "1.375rem",
-  lg: "1.75rem",
-  xl: "2.375rem",
+const pixelsForTheClearButton: Readonly<Record<string, number>> = {
+  xs: 12,
+  sm: 16,
+  md: 22,
+  lg: 28,
+  xl: 38,
 };
 
-export function widthBesideClear(size: unknown): string {
-  return scaled(`calc(var(--input-height) + ${roomForTheClearButton[String(size)] ?? "1rem"})`);
+const gapBesideTheClearButton = 2;
+
+export function widthBesideClear(size: InputFieldProps["size"]): string {
+  const pixels = pixelsForTheClearButton[String(size ?? "sm")];
+  const room =
+    pixels === undefined
+      ? `var(--input-height) + ${remOf(gapBesideTheClearButton)}`
+      : remOf(pixels);
+  return `calc(var(--input-height) + ${room})`;
 }
 
 /**

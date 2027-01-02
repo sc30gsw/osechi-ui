@@ -214,9 +214,8 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   );
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
-    const isBesideAnother =
-      setup.withChevron || Boolean(besideClear.loader()) || rendersSomething(ownSection());
-    if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
+    const isBesideAnother = setup.withChevron || rendersSomething(ownSection());
+    if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return besideClear.width();
     return widthBesideClear(of.size);
   };
   let isLeaving = false;

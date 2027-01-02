@@ -355,7 +355,6 @@ export function pointerEventsOf(
   };
 }
 
-/** What a field that loads does with its clear button: the button stands before the loader, inside the right section, and empties the field while the loader stays. */
 export async function clearsBesideALoader({
   canvasElement,
 }: {

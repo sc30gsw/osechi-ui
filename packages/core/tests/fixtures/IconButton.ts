@@ -10,6 +10,7 @@ export const iconButtonFixtures = {
     elementProps: { children: true },
     props: { children: "★", loading: true },
     drawings: [{ loading: true }],
+    paintsAColor: true,
   },
   IconButtonGroup: {
     tag: "div",

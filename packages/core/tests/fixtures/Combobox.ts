@@ -110,6 +110,7 @@ export const comboboxFixtures = {
     carrierProps: {},
   },
   ComboboxSearch: {
+    outOfAnAgentsReach: "a list that opens",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

@@ -599,6 +599,16 @@ function expectNothingFrom(
   }
 }
 
+function expectOneElementOnly(
+  prop: string,
+  refusal: string,
+  renderedWith: (value: unknown) => string,
+): void {
+  for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
+    expect(() => renderedWith(other), `${prop}={${JSON.stringify(other)}}`).toThrow(refusal);
+  }
+}
+
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
@@ -619,12 +629,9 @@ test.each(servedComponents)(
     const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
       if (kind === "sole") {
-        for (const other of [0, "plain words", ...valuesThePlatformRendersNothingFor]) {
-          expect(
-            () => render(name, { [prop]: other }),
-            `${prop}={${JSON.stringify(other)}}`,
-          ).toThrow(`${refusesAs} takes one element`);
-        }
+        expectOneElementOnly(prop, `${refusesAs} takes one element`, (value) =>
+          render(name, { [prop]: value }),
+        );
         continue;
       }
       const hiding = hides.get(prop);

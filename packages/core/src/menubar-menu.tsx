@@ -5,6 +5,7 @@ import { MenubarMenuContext, useMenubar } from "#/src/menubar-context.ts";
 import { menubarDismissal, menubarOpen } from "#/src/menubar-states.ts";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { isFlushing } from "#/src/shown-value.ts";
 
 /** @public */
 export type MenubarMenuProps = Omit<
@@ -72,7 +73,7 @@ export function MenubarMenu(rawProps: MenubarMenuProps): JSX.Element {
     event instanceof KeyboardEvent && event.key !== "Escape" && menubar.holds(event.target);
   const change = (next: boolean) =>
     untrack(() => {
-      if (isKeyOfTheBar(window.event)) return;
+      if (!isFlushing() && isKeyOfTheBar(window.event)) return;
       const now = bar().now();
       bar().follow(
         next ? menubarOpen(index(), "click") : menubarDismissal(index(), now, holdsTheFocus()),

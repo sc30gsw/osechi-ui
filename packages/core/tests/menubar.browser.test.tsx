@@ -9,7 +9,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const { createMenubar, DirectionProvider, Menu, Menubar, Modal, OsechiProvider } = library;
+const { createMenubar, DirectionProvider, Menu, Menubar, Modal, OsechiProvider, Popover } = library;
 
 let gate: SolidDiagnosticsGate;
 
@@ -692,4 +692,33 @@ test("Escape on the target of an open menu closes the menu and not the modal aro
   expect(closed).toEqual([]);
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => closed).toEqual(["modal"]);
+});
+
+test("a Menubar in a Popover.Group closes its open menu when a key pressed in the bar opens another member", async () => {
+  const [searches, setSearches] = createSignal(false);
+  using _page = shown(() => (
+    <div onKeyDown={({ key }) => key === "F2" && setSearches(true)}>
+      <Popover.Group>
+        <Menubar aria-label="Document">
+          <Names />
+        </Menubar>
+        <Popover onChange={(next) => setSearches(next)} opened={searches()}>
+          <Popover.Target>
+            <button type="button">Search</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="search">Results</Popover.Dropdown>
+        </Popover>
+      </Popover.Group>
+    </div>
+  ));
+  await userEvent.click(target("File"));
+  await shows("File");
+  await userEvent.keyboard("{ArrowDown}");
+  await focuses("New");
+  await userEvent.keyboard("{F2}");
+  await expect.element(screen.getByTestId("search")).toBeVisible();
+  await shows();
+  await userEvent.click(target("Edit"));
+  await shows("Edit");
+  await expect.element(screen.getByTestId("search")).not.toBeInTheDocument();
 });

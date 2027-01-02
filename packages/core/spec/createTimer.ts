@@ -202,6 +202,27 @@ export const createTimerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "createTimer.options.the-same",
+      says: "an option that is written again with the same whole number leaves a running timer alone, a tick that is due included",
+      about: "export createTimer",
+      fixture: target,
+      assert: (rendered) =>
+        onAHeldClock(flush, (after) => {
+          const [startMs, setStartMs] = createSignal(3000);
+          const timer = timing(rendered, { startMs, autoStart: true });
+          after(999);
+          const clock = { now: Date.now };
+          Date.now = () => clock.now() + 1;
+          setStartMs(3000.4);
+          flush();
+          after(1);
+          Date.now = clock.now;
+          expect(timer.calls(), "the tick that was due").toEqual(["tick 4001"]);
+          expect(timer.state()).toEqual([4001, true, false]);
+        }),
+      status: "holds",
+    },
+    {
       id: "createTimer.options.not-a-number",
       says: "a startMs that is negative or not finite is 0, a targetMs that is not a number is left out, an interval of 0 is 1, one that is not a number is 1000 and one no timer can hold is cut to the longest",
       about: "export createTimer",

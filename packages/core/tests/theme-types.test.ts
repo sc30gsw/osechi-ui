@@ -20,6 +20,7 @@ import type {
   InputProps,
   OptionalPortal,
   OsechiTheme,
+  MarqueeProps,
   PillGroupProps,
   PillProps,
   PinInputProps,
@@ -163,6 +164,7 @@ test("a function of classes, styles and vars receives the context of its compone
   expectTypeOf<Forms<FloatingIndicatorProps>>().toEqualTypeOf<{
     readonly shouldReduceMotion: boolean;
   }>();
+  expectTypeOf<Forms<MarqueeProps>>().toEqualTypeOf<{ readonly copiesCount: number }>();
   expectTypeOf<Forms<InputProps>>().toEqualTypeOf<OfTheInput>();
   expectTypeOf<Forms<TextInputProps>>().toEqualTypeOf<OfTheInput | undefined>();
   expectTypeOf<Forms<PinInputProps>>().toEqualTypeOf<OfTheInput | undefined>();

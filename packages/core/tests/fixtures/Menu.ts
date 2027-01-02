@@ -23,6 +23,7 @@ export const menuFixtures = {
     keptPartStyles: popoverFixtures.PopoverDropdown.keptPartStyles,
   },
   MenuItem: {
+    outOfAnAgentsReach: "told by its parent",
     tag: "button",
     booleanAttribute: "disabled",
     takesDisplay: true,

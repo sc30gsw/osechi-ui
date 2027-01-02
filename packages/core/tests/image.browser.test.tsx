@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { action, createMemo, createOptimistic, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { loadedOrFailed } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import {
@@ -25,6 +26,7 @@ function mounted(view: () => unknown) {
   const image = host.querySelector("img");
   if (image === null) throw new Error("The page holds no image.");
   return {
+    settled: () => loadedOrFailed(image),
     shown: () => ({
       src: image.getAttribute("src"),
       fallback: image.hasAttribute("data-fallback"),
@@ -57,6 +59,7 @@ test("a photo given again as a new object with the address that failed keeps the
       onError={() => (failures += 1)}
     />
   ));
+  await page.settled();
   await expect.poll(page.shown).toEqual({ src: spare, fallback: true });
   setGiven({ address: broken });
   flush();
@@ -69,6 +72,7 @@ test("a src that onError changes is shown in place of the fallback", async () =>
   using page = mounted(() => (
     <Image alt="A tea house" src={src()} fallbackSrc={spare} onError={() => setSrc(photo)} />
   ));
+  await page.settled();
   await expect.poll(page.shown).toEqual({ src: photo, fallback: false });
 });
 
@@ -95,6 +99,7 @@ test("a guess that is taken back before it was shown leaves the fallback, and th
       </Loading>
     );
   });
+  await page.settled();
   await expect.poll(page.shown).toEqual({ src: spare, fallback: true });
   const saving = action(function* () {
     app.guess?.(photo);

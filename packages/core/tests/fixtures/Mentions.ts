@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const mentionsFixtures = {
   Mentions: {
+    outOfAnAgentsReach: "a list that opens",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

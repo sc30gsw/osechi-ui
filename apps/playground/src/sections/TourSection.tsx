@@ -105,7 +105,7 @@ export function TourSection() {
           target="#tour-report"
           title="Read the report"
           withBeacon={false}
-          onStepOpen={() => setTimeout(() => setHasReport(true), 400)}
+          onStepOpen={() => setTimeout(() => setHasReport(true), 1500)}
         >
           It comes a moment later.
         </Tour.Step>

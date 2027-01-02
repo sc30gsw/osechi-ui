@@ -182,3 +182,22 @@ test("an open step that leaves with the Show around it keeps its title, its body
   flush();
   await expect.poll(() => text("title")).toBe("Hello first");
 });
+
+test("the line around the hole slides with the hole", async () => {
+  using page = tourPage({ tour: { stepTransitionDuration: 300 } });
+  page.start();
+  await framesDrawn();
+  page.press("Next");
+  await framesDrawn(1);
+  const hole = page.partOf("spotlight");
+  const line = page.partOf("overlay").querySelector(':scope > rect[fill="none"]');
+  if (line === null) throw new Error("the hole has no line.");
+  const motionOf = (element: Element) => {
+    const { transitionDuration, transitionProperty, transitionTimingFunction } =
+      getComputedStyle(element);
+    return [transitionDuration, transitionProperty, transitionTimingFunction];
+  };
+  expect(motionOf(hole)).toEqual(["0.15s", "all", "ease"]);
+  expect(motionOf(line)).toEqual(motionOf(hole));
+  await expect.poll(() => motionOf(line)[0]).toBe("0s");
+});

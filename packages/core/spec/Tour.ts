@@ -5,6 +5,7 @@ import {
   computedAs,
   fixture,
   functionEntry,
+  systemColor,
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
@@ -574,6 +575,24 @@ export const tourSpec: FunctionSpec<typeof reference> = {
         ).toEqual([left - 5, top - 5, width + 10, height + 10, 2]);
         update({ targetRect: null }, 1);
         expect(all({ of: "TourOverlay", part: "spotlight" }), "holes").toHaveLength(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "Tour.overlay.line",
+      says: "a thin line around the hole takes the system's text colour with forced colours",
+      about: "export TourOverlay",
+      fixture: tourOfParts(),
+      media: { forcedColors: true },
+      assert: ({ at, update }) => {
+        const line = () =>
+          at({ of: "TourOverlay", part: "root" }).querySelector(':scope > rect[fill="none"]');
+        const drawn = line();
+        if (drawn === null) throw new Error("the hole has no line.");
+        const { stroke, strokeWidth } = getComputedStyle(drawn);
+        expect([stroke, strokeWidth], "the line").toEqual([systemColor("CanvasText"), "1px"]);
+        update({ targetRect: null }, 1);
+        expect(line(), "without a hole").toBeNull();
       },
       status: "holds",
     },

@@ -156,3 +156,26 @@ test("a target that shrinks under a press moves neither the tooltip nor the hole
   expect(spotlight(page.partOf).slice(0, 2), "it follows again").toEqual([82, 92]);
   style.remove();
 });
+
+test("a line lies around the hole with its corners, follows it to the next step and takes no press", async () => {
+  using page = tourPage({ tour: { spotlightPadding: 5, spotlightRadius: 6 } });
+  page.start();
+  await framesDrawn();
+  const line = () => page.partOf("overlay").querySelector(':scope > rect[fill="none"]');
+  const numbersOf = (element: Element | null) =>
+    ["x", "y", "width", "height", "rx"].map((name) => Number(element?.getAttribute(name)));
+  const isAroundTheHole = (left: number) => {
+    expect(numbersOf(page.partOf("spotlight"))).toEqual([left, 55, 110, 50, 6]);
+    expect(numbersOf(line())).toEqual([left - 0.5, 54.5, 111, 51, 6.5]);
+  };
+  isAroundTheHole(35);
+  expect(document.elementFromPoint(34.5, 80)).not.toBe(line());
+  expect(document.elementFromPoint(34.5, 80)?.closest("svg")).toBe(page.part("overlay"));
+  page.press("Next");
+  await framesDrawn();
+  isAroundTheHole(195);
+  page.setTour({ spotlightRadius: 0 });
+  expect(numbersOf(line())[4]).toBe(0);
+  page.setSteps([{ title: "No target" }, { title: "No target" }]);
+  await expect.poll(line).toBeNull();
+});

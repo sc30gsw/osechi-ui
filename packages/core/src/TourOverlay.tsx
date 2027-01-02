@@ -12,8 +12,10 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 import { useTour } from "#/src/tour-context.ts";
-import { holeAround, pathAround, type TourTargetRect } from "#/src/tour-hole.ts";
+import { holeAround, lineAround, pathAround, type TourTargetRect } from "#/src/tour-hole.ts";
+import { holeLine } from "#/src/tour-hole.stylex.ts";
 import { createPersistentLayer } from "#/src/tour-top-layer.ts";
 import { createTransition } from "#/src/transition.tsx";
 
@@ -26,6 +28,11 @@ const styles = stylex.create({
       "[data-with-overlay-interaction]": "none",
     },
     position: "fixed",
+    stroke: {
+      default: `color-mix(in oklab, ${tokens["--osechi-color-border"]} ${holeLine["--osechic-tour-hole-line"]}, transparent)`,
+      "@media (forced-colors: active)": "CanvasText",
+    },
+    strokeWidth: 0,
   },
   spotlight: {},
 });
@@ -70,10 +77,12 @@ export function TourOverlay(rawProps: TourOverlayProps): JSX.Element {
     carried: tour.carried({ root: "overlay", spotlight: "spotlight" }),
     winningStyle: () => ({ ...fade.style(), fill: declarable(props.color) }),
   });
-  const spotlight = part("spotlight", () => {
+  const sliding = () => {
     const slides = tour.stage.slides();
     return slides === undefined ? undefined : { style: { transition: "all 150ms ease" } };
-  });
+  };
+  const spotlight = part("spotlight", () => sliding());
+  const spotlightLine = part("spotlight", () => sliding());
   return (
     <Show when={tour.withOverlay() && fade.isMounted()}>
       <svg
@@ -109,6 +118,17 @@ export function TourOverlay(rawProps: TourOverlayProps): JSX.Element {
           </mask>
         </defs>
         <rect width="100%" height="100%" mask={`url(#${maskId})`} />
+        <Show when={hole()}>
+          {(at) => (
+            <rect
+              {...lineAround(at())}
+              fill="none"
+              stroke-width="1"
+              pointer-events="none"
+              {...spotlightLine}
+            />
+          )}
+        </Show>
         <Show when={isOpenInTheHole()}>
           <path
             d={pathAround(hole())}

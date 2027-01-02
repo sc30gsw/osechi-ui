@@ -22,6 +22,16 @@ export function holeAround(rect: TourTargetRect, padding: number, radius: number
   };
 }
 
+export function lineAround({ x, y, width, height, radius }: Hole) {
+  return {
+    x: x - 0.5,
+    y: y - 0.5,
+    width: width + 1,
+    height: height + 1,
+    rx: radius === 0 ? 0 : radius + 0.5,
+  };
+}
+
 const farOut = 100_000;
 const everywhere = `M${-farOut} ${-farOut}H${farOut}V${farOut}H${-farOut}Z`;
 

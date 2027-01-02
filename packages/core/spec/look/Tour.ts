@@ -20,10 +20,11 @@ const atPart = (part: string, property: LookProperty, value: string) =>
 
 export const tourLook: LookSpec = [
   ...schemes.flatMap((scheme) => {
-    const { overlay, foreground, muted, overlayShadow } = visualReference[scheme];
+    const { border, overlay, foreground, muted, overlayShadow } = visualReference[scheme];
     const inScheme = (part: string, property: LookProperty, value: string) =>
       looks(tour(), property, value, undefined, { at: { part }, scheme });
     return [
+      inScheme("overlay", "stroke", scheme === "dark" ? border : "transparent"),
       inScheme("tooltip", "background-color", overlay),
       inScheme("tooltip", "box-shadow", overlayShadow),
       inScheme("title", "color", foreground),

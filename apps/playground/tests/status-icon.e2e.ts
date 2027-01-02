@@ -56,6 +56,10 @@ describe("StatusIcon in a freshly hydrated page", () => {
     const section = inSection(playwrightPage(hydrated), statusIconSectionId);
     const icon = section.locator("[data-ref=StatusIcon]");
     const drawn = () => icon.evaluate(drawnIn, shapes);
+    const atRest = () =>
+      expect
+        .poll(() => icon.evaluate((root) => root.getAnimations({ subtree: true }).length))
+        .toBe(1);
     const button = (name: StatusIconButton | StatusIconToggle) =>
       section.getByRole("button", { name, exact: true });
     const still = (image: string, name?: StatusIconButton | StatusIconToggle) => ({
@@ -91,30 +95,33 @@ describe("StatusIcon in a freshly hydrated page", () => {
     );
     await button("Finish").click();
     await expect.poll(drawn).toMatchObject({ shown: ["disc", "check"], name: "Upload done" });
+    await atRest();
     await caption(
       browser,
       component,
-      "「Finish」を押した後：輪が閉じて塗られ、チェックが書かれました。",
+      "「Finish」を押した後：輪が閉じて緑に塗られ、チェックが書かれました。",
       still("finish", "Finish"),
     );
 
     await caption(browser, component, "「Fail」を押す前：完了の印です。", still("fail"));
     await button("Fail").click();
     await expect.poll(drawn).toMatchObject({ shown: ["disc", "exclamation mark"] });
+    await atRest();
     await caption(
       browser,
       component,
-      "「Fail」を押した後：感嘆符の付いた失敗の印に変わりました。",
+      "「Fail」を押した後：赤い失敗の印に変わり、感嘆符が書かれました。",
       still("fail", "Fail"),
     );
 
     await caption(browser, component, "「Cancel」を押す前：失敗の印です。", still("cancel"));
     await button("Cancel").click();
     await expect.poll(drawn).toMatchObject({ shown: ["dashed ring", "cross"] });
+    await atRest();
     await caption(
       browser,
       component,
-      "「Cancel」を押した後：点線の輪とバツの、取り消しの印に変わりました。",
+      "「Cancel」を押した後：灰色の点線の輪に変わり、バツが書かれました。",
       still("cancel", "Cancel"),
     );
 
@@ -148,6 +155,7 @@ describe("StatusIcon in a freshly hydrated page", () => {
     );
     await button("Finish").click();
     await expect.poll(drawn).toMatchObject({ shown: ["disc", "check"], role: "img" });
+    await atRest();
     await caption(
       browser,
       component,
@@ -167,15 +175,18 @@ describe("StatusIcon in a freshly hydrated page", () => {
     );
 
     const { colour } = await drawn();
-    await caption(browser, component, "「Own colour」を押す前：青い印です。", still("colour"));
-    await button("Own colour").click();
-    await expect
-      .poll(() => icon.evaluate((root) => root.getAnimations({ subtree: true }).length))
-      .toBe(1);
     await caption(
       browser,
       component,
-      "「Own colour」を押した後：印が赤くなりました。",
+      "「Own colour」を押す前：完了の印は緑です。",
+      still("colour"),
+    );
+    await button("Own colour").click();
+    await atRest();
+    await caption(
+      browser,
+      component,
+      "「Own colour」を押した後：印が、指定した紫になりました。",
       still("colour", "Own colour"),
     );
     expect((await drawn()).colour).not.toBe(colour);

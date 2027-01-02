@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { pressedByAgent } from "#/src/pressed-by-agent.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
@@ -64,7 +65,8 @@ export function UnstyledButton<T extends ValidComponent = "button">(
     const given = type();
     return given === undefined ? {} : { type: given };
   });
-  return <Root {...root} {...own()} />;
+  const pressed = pressedByAgent(root);
+  return <Root {...root} {...pressed} {...own()} />;
 }
 
 UnstyledButton.classes = { root: stableClass("UnstyledButton", "root") };

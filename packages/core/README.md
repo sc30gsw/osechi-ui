@@ -284,10 +284,11 @@ checkAgentReach(agent);
 // - <button type="button"> "Save"
 ```
 
-- Make the agent before the page renders. It hears of a part as the part is made.
+- Make the agent before the page renders, as the SDK asks.
 - Run the test in a browser. The check reads what the page lays out.
 - It checks what the page shows now. Open a dialog, a menu or a tab first to check what is in it.
 - Give an element as the second argument to check only what is inside it.
+- Some components of this library are not in reach of an agent yet, and the check lists them too. "How it is built" below names the ones that are, under `AgentFields`.
 - Put `data-agent-hidden` on what no agent should use. The agent does not see it, and the check leaves it out.
 - An agent lists 100 components at once. On a longer page the check asks for a smaller part.
 

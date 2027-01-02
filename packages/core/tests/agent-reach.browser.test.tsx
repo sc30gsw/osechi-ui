@@ -1,3 +1,5 @@
+import { type JSX, Portal } from "@solidjs/web";
+import { Show } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { fixtureView, inThePage } from "#/tests/fixture-view.ts";
 import type * as Library from "#/src/index.ts";
@@ -5,9 +7,21 @@ import { type ComponentName, components } from "#/tests/fixtures.ts";
 import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
-const { createAgent } = await import("#/dist/headless.js");
+const { createAgent, createBehaviour, dialog } = await import("#/dist/headless.js");
 const { checkAgentReach } = await import("#/dist/testing.js");
-const { Button, Pagination, TextInput } = (await import("#/dist/index.js")) as typeof Library;
+const {
+  Accordion,
+  Button,
+  Menu,
+  Modal,
+  Pagination,
+  Popover,
+  Radio,
+  ScrollArea,
+  Tabs,
+  TextInput,
+  Tooltip,
+} = (await import("#/dist/index.js")) as typeof Library;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,6 +33,7 @@ test("checkAgentReach lists each control that an agent cannot use, with its labe
     <>
       <AgentFields>
         <Button>Told</Button>
+        <TextInput label="Off" disabled />
       </AgentFields>
       <button type="button">Save it</button>
       <label>
@@ -63,6 +78,179 @@ test("checkAgentReach says that a page is too long to judge, and blames no contr
   await atRest();
   expect(() => checkAgentReach(agent, host)).toThrow(/cannot judge this page[^\n]*smaller part/);
 });
+
+function DialogOfAnApp(props: { children: JSX.Element }) {
+  const behaviour = createBehaviour(dialog, () => ({ defaultOpen: true }));
+  return (
+    <>
+      <button type="button" {...behaviour.slot("trigger")}>
+        Delete
+      </button>
+      <Show when={behaviour.present("content")}>
+        <Portal>
+          <div {...behaviour.slot("content")}>
+            <h2 {...behaviour.slot("title")}>Sure?</h2>
+            {props.children}
+            <button type="button" {...behaviour.slot("close")}>
+              Keep it
+            </button>
+          </div>
+        </Portal>
+      </Show>
+    </>
+  );
+}
+
+const press = (ref: string, ...args: string[]) => ({ ref, action: "press", args });
+const fill = { ref: "Plain", action: "setValue", args: ["typed"] };
+const plainButton = () => <button type="button">Plain</button>;
+const plainField = () => <input type="text" aria-label="Plain" />;
+const plainLink = () => <a href="#plain">Plain</a>;
+type Page = {
+  where: string;
+  page: () => JSX.Element;
+  step: { ref: string; action: string; args: string[] };
+  canUse: boolean;
+};
+
+test.for<Page>([
+  {
+    where: "a plain button in a dialog of the app",
+    page: () => <DialogOfAnApp>{plainButton()}</DialogOfAnApp>,
+    step: press("Sure?", "Plain"),
+    canUse: true,
+  },
+  {
+    where: "a plain field in a dialog of the app",
+    page: () => <DialogOfAnApp>{plainField()}</DialogOfAnApp>,
+    step: fill,
+    canUse: false,
+  },
+  {
+    where: "a plain button in a Modal",
+    page: () => (
+      <Modal opened onClose={() => {}} title="Title">
+        {plainButton()}
+      </Modal>
+    ),
+    step: press("dialog", "Plain"),
+    canUse: true,
+  },
+  {
+    where: "a plain link in a Modal",
+    page: () => (
+      <Modal opened onClose={() => {}} title="Title">
+        {plainLink()}
+      </Modal>
+    ),
+    step: press("dialog", "Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain button in a Popover",
+    page: () => (
+      <Popover defaultOpened>
+        <Popover.Target>
+          <Button>Open</Button>
+        </Popover.Target>
+        <Popover.Dropdown>{plainButton()}</Popover.Dropdown>
+      </Popover>
+    ),
+    step: press("popover", "Plain"),
+    canUse: true,
+  },
+  {
+    where: "an item of a Menu",
+    page: () => (
+      <Menu defaultOpened>
+        <Menu.Target>
+          <Button>Open</Button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>Plain</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    ),
+    step: press("popover", "Plain"),
+    canUse: true,
+  },
+  {
+    where: "a plain button in a panel of Tabs",
+    page: () => (
+      <Tabs defaultValue="a">
+        <Tabs.List aria-label="Tabs">
+          <Tabs.Tab value="a">A</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="a">{plainButton()}</Tabs.Panel>
+      </Tabs>
+    ),
+    step: press("tabs", "Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain button in a panel of an Accordion",
+    page: () => (
+      <Accordion defaultValue="a">
+        <Accordion.Item value="a">
+          <Accordion.Control>A</Accordion.Control>
+          <Accordion.Panel>{plainButton()}</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    step: press("accordion", "Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain field in a Radio.Group",
+    page: () => (
+      <Radio.Group label="Why">
+        <Radio value="other" label="Other" />
+        {plainField()}
+      </Radio.Group>
+    ),
+    step: fill,
+    canUse: false,
+  },
+  {
+    where: "a plain button in a ScrollArea",
+    page: () => (
+      <ScrollArea h={40} viewportProps={{ "aria-label": "List" }}>
+        <div style={{ height: "200px" }}>{plainButton()}</div>
+      </ScrollArea>
+    ),
+    step: press("Plain"),
+    canUse: false,
+  },
+  {
+    where: "a plain button with a Tooltip",
+    page: () => <Tooltip label="Hint">{plainButton()}</Tooltip>,
+    step: press("Plain"),
+    canUse: true,
+  },
+  {
+    where: "a plain link with a Tooltip",
+    page: () => <Tooltip label="Hint">{plainLink()}</Tooltip>,
+    step: press("Plain"),
+    canUse: true,
+  },
+  {
+    where: "a plain field with a Tooltip",
+    page: () => <Tooltip label="Hint">{plainField()}</Tooltip>,
+    step: fill,
+    canUse: false,
+  },
+])(
+  "checkAgentReach says of $where what the agent finds when it tries",
+  async ({ page, step, canUse }) => {
+    const agent = await createAgent();
+    inThePage(() => <AgentFields>{page()}</AgentFields>);
+    await atRest();
+    const check = expect(() => checkAgentReach(agent));
+    if (canUse) check.not.toThrow();
+    else check.toThrow(/^Controls that an agent cannot use: 1\..*\n- <[^\n]*Plain[^\n]*$/);
+    expect((await agent.act({ steps: [step] })).ok).toBe(canUse);
+  },
+);
 
 test("checkAgentReach finds a button in a Pagination that nothing tells the agent of", async () => {
   const agent = await createAgent();

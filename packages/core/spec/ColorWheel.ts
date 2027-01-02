@@ -221,6 +221,42 @@ const valueEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "ColorWheel.value.form",
+    says: "a form gets the value under name",
+    about: "prop name",
+    fixture: wheel({ defaultValue: 40, name: "hue" }),
+    assert: ({ root }) => {
+      const { name, value } = hiddenIn(root);
+      expect({ name, value }).toEqual({ name: "hue", value: "40" });
+    },
+  },
+  {
+    ...holds,
+    id: "ColorWheel.value.told-of-a-change",
+    says: "onChange gets each new value",
+    about: "prop onChange",
+    fixture: wheel({ defaultValue: 10, onChange: hears.onChange }),
+    assert: async (rendered) => {
+      heard.length = 0;
+      await press(rendered, "ArrowRight");
+      await press(rendered, "ArrowRight");
+      expect(heard).toEqual(["change 11", "change 12"]);
+    },
+  },
+  {
+    ...holds,
+    id: "ColorWheel.value.told-of-the-end",
+    says: "onChangeEnd gets the value once, when a drag ends",
+    about: "prop onChangeEnd",
+    fixture: wheel({ step: 15, onChangeEnd: hears.onChangeEnd }),
+    assert: async ({ root }) => {
+      heard.length = 0;
+      await pressAround(root, 92);
+      expect(heard).toEqual(["end 90"]);
+    },
+  },
+  {
+    ...holds,
     id: "ColorWheel.drag.calls",
     says: "a drag calls onScrubStart, onChange, onChangeEnd and onScrubEnd, in this order",
     about: "prop onScrubStart",

@@ -23,6 +23,7 @@ Preconditions:
 - **Press.** Move over the stars of the tea, press the fourth twice. `apps/playground/tests/rating.e2e.ts` drives "a mouse shows the stars up to it, a press rates, and a press on the same star clears".
 - **Keys.** The same file drives "the arrow keys show the next half star, and Space asks for it".
 - **Symbols and form.** The same file drives "own symbols, an average that only shows, and a form that sends the rating and takes it back".
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to rate `The tea`, then the disabled `Last year`. `apps/playground/tests/dev/agent-presses.e2e.ts` drives "rates, and is told that a disabled Rating takes none".
 
 ## Gotchas
 

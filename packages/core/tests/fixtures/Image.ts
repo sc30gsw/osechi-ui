@@ -9,6 +9,7 @@ export const imageFixtures = {
     polymorphic: true,
     elementProps: {},
     props: {},
+    keptOff: { fallbackSrc: "missing.png" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

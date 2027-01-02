@@ -33,6 +33,7 @@ const cleanups: (() => void)[] = [];
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
+  expect(document.body.querySelector(":scope > textarea"), "a textarea left behind").toBeNull();
 });
 
 const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));

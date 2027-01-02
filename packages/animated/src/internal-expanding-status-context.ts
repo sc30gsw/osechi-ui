@@ -1,0 +1,38 @@
+import {
+  type Behaviour,
+  type Carrier,
+  type collapsible,
+  type Namer,
+  requiredContext,
+  type sizeMod,
+} from "@osechi/core/authoring";
+import { createContext } from "solid-js";
+import type { createStatusSize } from "#/src/internal-expanding-status-size.ts";
+import type { EscapePlace, ExpandingStatusAsk } from "#/src/internal-expanding-status-states.ts";
+
+export type ExpandingStatusPart = "target" | "summary" | "details";
+
+export type ExpandingStatusState = {
+  readonly measured: boolean;
+  readonly opened: boolean;
+  readonly position: "static" | "top" | "bottom";
+};
+
+type ExpandingStatusContextValue = {
+  readonly depth: number;
+  readonly behaviour: Behaviour<typeof collapsible>;
+  readonly opened: () => boolean;
+  readonly ask: (what: ExpandingStatusAsk) => boolean;
+  readonly answersEscape: (event: KeyboardEvent, where: EscapePlace) => void;
+  readonly size: () => ReturnType<typeof sizeMod>;
+  readonly state: () => ExpandingStatusState;
+  readonly target: Namer;
+  readonly measures: ReturnType<typeof createStatusSize>;
+  readonly carried: Carrier<ExpandingStatusPart>;
+};
+
+export const ExpandingStatusContext = createContext<ExpandingStatusContextValue | null>(null);
+
+export function useExpandingStatus(part: string): ExpandingStatusContextValue {
+  return requiredContext(ExpandingStatusContext, "ExpandingStatus")(part);
+}

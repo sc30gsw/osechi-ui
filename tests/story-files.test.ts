@@ -1,9 +1,11 @@
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import {
   chromiumStoryRuns,
+  darkChromiumStoryRuns,
   everyStoryRuns,
   firefoxStoryRuns,
   mostStoryFilesInOneChromium,
@@ -12,11 +14,11 @@ import {
   partsOf,
   storyFiles,
   storyFilesOf,
-  storyNameOf,
   trackedFilesIn,
   webkitStoryRuns,
 } from "#/scripts/story-files.ts";
 import { repositoryRoot, storiesOfTheSharedProps } from "#/scripts/repository.ts";
+import { storyNameOf } from "#/scripts/story-name.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -93,6 +95,11 @@ test.each([
     runs: chromiumStoryRuns.map(({ playedStories }) => ({ files: playedStories })),
     most: mostStoryFilesInOneChromium,
   },
+  {
+    engine: "Chromium in the dark scheme",
+    runs: darkChromiumStoryRuns,
+    most: mostStoryFilesInOneChromium,
+  },
   { engine: "WebKit", runs: webkitStoryRuns, most: mostStoryFilesInOneWebkit },
   { engine: "Firefox", runs: firefoxStoryRuns, most: mostStoryFilesInOneFirefox },
 ])(
@@ -129,6 +136,21 @@ test(
     ]);
     expect(partsOf(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
     expect(partsOf([], 2)).toEqual([]);
+  },
+);
+
+test(
+  "the daily run gets one WebKit machine for each part of the story files, from the script that its workflow runs",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const { stdout } = spawnSync(process.execPath, ["scripts/webkit-story-shards.ts"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+    const count = Math.ceil(storyFiles.length / mostStoryFilesInOneWebkit);
+    const shards = Array.from({ length: count }, (_, at) => `${at + 1}/${count}`);
+
+    expect(stdout).toBe(`shards=${JSON.stringify(shards)}\n`);
   },
 );
 

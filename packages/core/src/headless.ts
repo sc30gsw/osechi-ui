@@ -53,6 +53,8 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
+  announce,
+  bindHold,
   createAutoScroll,
   createChange,
   createReorder,
@@ -62,6 +64,7 @@ export {
   definePrimitive,
   isRTL,
   isTypeaheadKey,
+  prepareAnnouncements,
   reorderMessage,
   type ReorderDraft,
   type ReorderMessage,
@@ -338,8 +341,24 @@ type SlotsThatNeedNoProps<P extends Primitive> = {
   [Slot in SlotName<P>]: object extends PropsOf<P, Slot> ? Slot : never;
 }[SlotName<P>];
 
+type SlotAttributes = Omit<JSX.HTMLAttributes<Element>, "children" | "ref" | "style"> & {
+  ref?: ((element: Element) => void)[];
+  style?: JSX.CSSProperties;
+};
+
+type SlotGiven<P extends Primitive, Slot extends SlotName<P>, OnElement extends Element> = {
+  own?: () => Omit<JSX.HTMLAttributes<OnElement>, "children">;
+} & SlotPropsGetter<P, Slot>;
+
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
+  /** The attributes, handlers and ref of one part. Handlers in `own` run before the SDK's, and `preventDefault` in one stops the SDK's. A ref in `own` is called once for each element, so make it outside `own`. */
+  slot: <Slot extends SlotName<P>, OnElement extends Element = HTMLElement>(
+    slot: Slot,
+    ...given: object extends PropsOf<P, Slot>
+      ? [given?: SlotGiven<P, Slot, OnElement>]
+      : [given: SlotGiven<P, Slot, OnElement>]
+  ) => SlotAttributes;
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
@@ -369,25 +388,44 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
+function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(
+  given: Given,
+  heardBy = new WeakSet<Element>(),
+): Given {
+  const refs = [untrack(() => given.ref)]
+    .flat(Number.POSITIVE_INFINITY)
+    .filter((ref) => typeof ref === "function");
+  if (refs.length === 0) return given;
+  const ref = (element: Element) => {
+    if (heardBy.has(element)) return;
+    heardBy.add(element);
+    for (const each of refs) each(element);
+  };
+  return merge(given, { ref }) as Given;
+}
+
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
-  applies: () => boolean = () => true,
+  applies?: () => boolean,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
   const bindTo = (
-    styled: AnyProps,
-    { slot, props, own = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
+    look: AnyProps,
+    { slot, props, own: given = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
   ): AnyProps => {
-    const behaved = bindSlot(
-      styled,
-      own,
-      (attributes) => handle.slot(slot, props, attributes),
-      rules,
-    );
-    const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-    const part = merge(() => (applies() ? behaved : unbehaved));
+    const behaved = (styled: AnyProps, own: ComponentProps) =>
+      bindSlot(styled, own, (attributes) => handle.slot(slot, props, attributes), rules);
+    const sometimes = (styled: AnyProps, own: ComponentProps, doesApply: () => boolean) => {
+      const withIt = behaved(styled, own);
+      const without = bindSlot(styled, own, (attributes) => attributes);
+      return merge(() => (doesApply() ? withIt : without));
+    };
+    const part =
+      applies === undefined
+        ? behaved(look, given)
+        : sometimes(withRefsHeardOnce(look), withRefsHeardOnce(given), applies);
     return measures === undefined ? part : keepMeasures(part, measures, block);
   };
   const bind = (parts: StyledByName, slots: Readonly<Record<string, BoundSlot<P>>>) => {
@@ -413,10 +451,24 @@ export function createBehaviour<P extends Primitive>(
       },
     };
   };
+  const elementsTold = new Map<SlotName<P>, WeakSet<Element>>();
+  const toldIn = (slot: SlotName<P>) => {
+    const known = elementsTold.get(slot);
+    if (known !== undefined) return known;
+    const told = new WeakSet<Element>();
+    elementsTold.set(slot, told);
+    return told;
+  };
+  const slotOf = (slot: SlotName<P>, { own, ...given }: { own?: () => AnyProps } = {}) =>
+    bindTo(own === undefined ? {} : withRefsHeardOnce(merge(own), toldIn(slot)), {
+      slot,
+      ...given,
+    } as Bound<P>);
   return {
     get api() {
       return handle.api;
     },
+    slot: slotOf as Behaviour<P>["slot"],
     present: (slot, props) => handle.present(slot, props),
     use: (feature) => handle.instance.use(feature),
     subscribe: (listener) => handle.instance.subscribe(listener),

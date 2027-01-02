@@ -42,6 +42,18 @@ type OtherPartOf<Props> = Props extends { classes?: infer Classes }
   ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
   : never;
 
+type OutOfAnAgentsReach =
+  | "told by its parent"
+  | "a button that the fixture writes"
+  | "a list that opens"
+  | "a date"
+  | "a text that turns into a field"
+  | "a slider"
+  | "a choice"
+  | "a file"
+  | "a password"
+  | "a button of the data grid";
+
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
@@ -52,10 +64,13 @@ type Fixture<Component> = {
     true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
+  partsShowingEachProp?: number;
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
+  keptOff?: Partial<PropsOf<Component>>;
   shownWith?: { readonly [Key in keyof PropsOf<Component>]?: PropsOf<Component> };
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
+  drawnInTheCarrier?: readonly (keyof PropsOf<Component>)[];
   standalone?: true;
   ringDrawnBy?: ComponentName;
   within?: ComponentName;
@@ -63,8 +78,10 @@ type Fixture<Component> = {
   refusesAs?: string;
   carrier?: keyof LibraryExports;
   carrierProps?: Readonly<Record<string, unknown>>;
+  ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;
+  outOfAnAgentsReach?: OutOfAnAgentsReach;
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
   wraps?: string;
@@ -72,6 +89,7 @@ type Fixture<Component> = {
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];
+  elementPropsMissingFromServerMarkup?: readonly ElementValued<PropsOf<Component>>[];
   drawnBy?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?:
       | ComponentName
@@ -82,6 +100,7 @@ type Fixture<Component> = {
   drawnWith?: {
     readonly [Part in OtherPartOf<PropsOf<Component>>]?: Readonly<Partial<PropsOf<Component>>>;
   };
+  placedFromTheLeft?: readonly OtherPartOf<PropsOf<Component>>[];
   keptStyle?: Readonly<Record<string, string>>;
   keptStylesOutsideParts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };

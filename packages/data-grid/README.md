@@ -31,9 +31,9 @@ function Parts(props: { parts: Part[] }) {
 
 ## Components
 
-The package exports each component below with its props type, such as `DataGridProps`.
+The package exports each component below with its props type, such as `DataGridProps`. Each member a component carries, such as `DataGrid.Toolbar`, is exported under its own name too, such as `DataGridToolbar`.
 
-- `DataGrid`, with `DataGridProps`
+- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.Footer`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
 
 ## A store of your own
 
@@ -140,6 +140,67 @@ const store = createDataGrid({
 - `meta: { disableExport: true }` keeps a column out.
 - `formatCsv` gives the text without a file.
 - A spreadsheet runs a text that starts with `=`, `+`, `-` or `@` as a formula. When other people wrote the text, put `'` before it in `valueFormatter`.
+
+## A toolbar and a bar for the selected rows
+
+Put `DataGrid.Toolbar` in the grid for a row of controls over the header. `DataGrid.GlobalFilter` is a field that searches every column, in a grid with `withGlobalFilter`, and `DataGrid.RowCount` counts the rows. A toolbar with no children holds the search alone.
+
+`DataGrid.SelectionBar` shows how many rows are selected, your own buttons for them and one that clears the selection. It takes the place of the toolbar while rows are selected.
+
+```tsx
+<DataGrid store={store}>
+  <DataGrid.Toolbar>
+    <DataGrid.GlobalFilter placeholder="Find a part" />
+    <DataGrid.RowCount />
+  </DataGrid.Toolbar>
+  <DataGrid.SelectionBar>
+    <Button size="compact-xs" onClick={removeSelected}>
+      Remove
+    </Button>
+  </DataGrid.SelectionBar>
+</DataGrid>
+```
+
+With `floating` the bar is a card under the grid and the toolbar stays. `floatingPosition="viewport"` keeps it at the bottom of the window. `DataGrid.ClearSelection` is the button alone, for a place of your own in the grid. Any other child stands under the rows. Put the toolbar and the bar right in the grid, in a `Show` or `For`, or in a component of your own that returns them. `labels` holds every text.
+
+## Headers, columns and rows that stay in view
+
+Give `DataGrid` a `height` and `stickyHeader`, and the header stays while the rows scroll. `columnPinning` keeps columns at a side, and `rowPinning` keeps rows over or under the others.
+
+```tsx
+const store = createDataGrid({
+  data: parts,
+  columns,
+  getRowId: (part) => part.id,
+  columnPinning: { start: ["name"], end: ["stock"] },
+  rowPinning: { top: ["part-1"], bottom: [] },
+});
+
+<DataGrid<Part> store={store} height={320} stickyHeader />;
+```
+
+- With `withColumnPinning` or `withRowPinning` alone the grid holds what is pinned. `column.pin("start")` and `row.pin("top")` change it, and `false` takes it back.
+- The boxes and the row numbers stand before the pinned columns.
+- Give each pinned column a `size`, since the next one stands where its width ends.
+- A pinned row shows on every page, unless `keepPinnedRows` is `false`. It has no row number.
+
+## A footer for the pages
+
+`DataGrid.Footer` stands under the rows. It tells which rows are on show, lets the user choose how many a page holds, and goes to the other pages.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, pageSize: 10 });
+
+<DataGrid store={store}>
+  <DataGrid.Footer pageSizeOptions={[10, 25, 50]} />
+</DataGrid>;
+```
+
+- `pagination="arrows"` shows the number of the page between arrows, and `"none"` leaves the pages out.
+- `statusFormat="long"` also tells how many rows are selected.
+- While all rows fit on one page it shows their number, and the page size when a smaller one would split them. `hideWithOnePage={false}` keeps the pages.
+- A server that gives neither `rowCount` nor `pageCount` gets arrows. There is a next page while the one on show is full.
+- `selectProps` and `paginationProps` reach the Select and the Pagination. Children take the place of all of it.
 
 ## Rows by keyboard
 

@@ -27,6 +27,20 @@ export function fixture<C extends ComponentPath>(
   };
 }
 
+const makers = new WeakMap<object, (library: Rendered["exports"]) => unknown>();
+
+export function madeFromLibrary<T extends object>(
+  make: (library: Rendered["exports"]) => unknown,
+): T {
+  const standIn = {};
+  makers.set(standIn, make);
+  return standIn as T;
+}
+
+export function madeValue(value: unknown, library: Rendered["exports"]): unknown {
+  return makers.get(Object(value) as object)?.(library) ?? value;
+}
+
 export function unbuilt<C extends ComponentPath>(
   component: C,
   props: Props,
@@ -292,6 +306,15 @@ export function looks(
 
 export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
+}
+
+export async function loadedOrFailed(image: Element | null | undefined): Promise<void> {
+  await Promise.resolve();
+  if (!(image instanceof HTMLImageElement) || image.complete) return;
+  await new Promise((resolve) => {
+    image.addEventListener("load", resolve, { once: true });
+    image.addEventListener("error", resolve, { once: true });
+  });
 }
 
 export function pixelsInRem(pixels: number): string {

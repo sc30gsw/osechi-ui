@@ -15,10 +15,6 @@ await linkLibraryStylesheets();
 
 const directions = ["ltr", "rtl"] as const satisfies readonly Direction[];
 
-function unsignedZero(pixels: number): number {
-  return pixels === 0 ? 0 : pixels;
-}
-
 function found(within: ParentNode, selector: string): HTMLElement {
   const element = within.querySelector<HTMLElement>(selector);
   if (element === null) throw new Error(`${selector} is not rendered.`);
@@ -127,12 +123,12 @@ function sectionsOf(within: ParentNode) {
 }
 
 function fromTheInlineStart(dir: Direction, box: DOMRect, around: DOMRect): number[] {
-  const sides =
-    dir === "ltr"
-      ? [box.left - around.left, box.right - around.left]
-      : [around.right - box.right, around.right - box.left];
-  return sides.map(Math.round).map(unsignedZero);
+  return dir === "ltr"
+    ? [box.left - around.left, box.right - around.left]
+    : [around.right - box.right, around.right - box.left];
 }
+
+const withinHalfAPixel = (pixels: number) => expect.closeTo(pixels, 0);
 
 function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
   using page = mounted(() => created(name), dir);
@@ -164,10 +160,18 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
     .filter((part) => part.getClientRects().length > 0)
     .map((part) => {
       const box = part.getBoundingClientRect();
-      const block = [box.top - around.top, box.height].map(Math.round).map(unsignedZero);
+      const { placedFromTheLeft = [] } = fixtures[name];
+      const isFromTheLeft = placedFromTheLeft.some((own) =>
+        part.classList.contains(`osechi-${name}-${own}`),
+      );
+      const inline =
+        isFromTheLeft && part.parentElement !== null
+          ? fromTheInlineStart("ltr", box, part.parentElement.getBoundingClientRect())
+          : fromTheInlineStart(dir, box, around);
+      const block = [box.top - around.top, box.height];
       return {
         part: [...part.classList].find((name) => name.startsWith("osechi-")),
-        box: [...fromTheInlineStart(dir, box, around), ...block],
+        box: [...inline, ...block],
       };
     });
 }
@@ -175,18 +179,22 @@ async function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName)
 const keepsItsSide = "FloatingWindowResizeHandle" satisfies ComponentName;
 
 for (const name of named.filter((name) => name !== keepsItsSide)) {
-  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, async () => {
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page, or as far from the left of its parent where its fixture says so`, async () => {
     const shown = await shownPartsFromTheInlineStart("ltr", name);
     expect(shown.length > 0).toBe(!drawsNoBox(name));
-    expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
+    expect(await shownPartsFromTheInlineStart("rtl", name)).toEqual(
+      shown.map(({ part, box }) => ({ part, box: box.map(withinHalfAPixel) })),
+    );
   });
 }
 
 for (const name of sectioned) {
   test(`${name} lays out its sections in a part with dir="rtl" of a page without one as the mirror image of dir="ltr"`, () => {
-    expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
-      sectionsFromTheInlineStart("ltr", name),
-    );
+    const { start, end } = sectionsFromTheInlineStart("ltr", name);
+    expect(sectionsFromTheInlineStart("rtl", name)).toEqual({
+      start: start.map(withinHalfAPixel),
+      end: end.map(withinHalfAPixel),
+    });
   });
 }
 

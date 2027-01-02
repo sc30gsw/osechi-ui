@@ -18,9 +18,9 @@ import {
   createLayerMotion,
   createLayerTiming,
   createOpenSinceMount,
+  createSettled,
   enterFromWhereItIs,
   layerTransitionWith,
-  whenSettled,
 } from "#/src/create-layer-motion.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
 import { createDirection } from "#/src/direction.tsx";
@@ -215,9 +215,8 @@ export type PopoverBase = {
 const innermostDropdown = new WeakMap<Event, HTMLElement>();
 
 function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  const modal = target.closest('[aria-modal="true"]');
-  return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
+  const modal = target instanceof Element && target.closest('[aria-modal="true"]');
+  return modal instanceof Element && !modal.contains(dropdown ?? null);
 }
 
 const isFocusLost = () =>
@@ -298,11 +297,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const trap = createFocusTrap(() => shown() && props.trapFocus);
 
   const ask = (what: PopoverAsk): boolean => {
-    if (disposed) return false;
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
       answerTo(what, latest(openedOnceLoaded), {
         controlled: controlled(),
-        disabled: props.disabled,
+        disabled: disposed || props.disabled,
         closeOnEscape: props.closeOnEscape,
         closeOnClickOutside: props.closeOnClickOutside,
       }),
@@ -357,8 +355,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     (hears) => {
       if (!hears) return;
       return hearSwallowedPresses((press) => {
-        const path = press.composedPath();
-        const isInside = untrack(inside).some((node) => node !== undefined && path.includes(node));
+        const path: readonly unknown[] = press.composedPath();
+        const isInside = untrack(inside).some((node) => path.includes(node));
         if (isInside) return;
         const [target, dropdown] = untrack(() => [floating.target(), floating.dropdown()] as const);
         const holdsFocus = () => dropdown?.contains(document.activeElement) === true;
@@ -375,7 +373,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ownedWrite: true,
   });
 
-  const ended = whenSettled(shown, (open) => {
+  const ended = createSettled(shown, (open) => {
+    if (!open) setHasLeft(true);
     const isAwaited = awaitsTheEndOf === open;
     awaitsTheEndOf = undefined;
     if (isAwaited) callEach(transitionEnds(open));
@@ -384,11 +383,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
-      if (disposed) return;
-      if (!open) {
-        reopening.hasLeft();
-        setHasLeft(!untrack(shown));
-      }
+      if (!open) reopening.hasLeft();
       ended(open);
     },
     onOpenChange: (open, details) => {
@@ -403,10 +398,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const keyPressed = (event: KeyboardEvent) => {
     if (disposed || event.key !== "Escape" || event.isComposing || isEscapeAnswered(event)) return;
-    const dropdown = untrack(floating.dropdown);
-    if (isInAModalInside(dropdown, event.target)) return;
-    if (!ask("escape-inside")) return;
-    if (event.target instanceof Node && dropdown?.contains(event.target)) answerEscape(event);
+    if (isInAModalInside(untrack(floating.dropdown), event.target)) return;
+    if (ask("escape-inside")) answerEscape(event);
   };
 
   const contentProps = () =>

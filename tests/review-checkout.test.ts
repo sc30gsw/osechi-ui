@@ -1,9 +1,14 @@
 import { expect, test } from "vite-plus/test";
+import type { Execute } from "#/scripts/pull-request-check/execute.ts";
 import {
   formatReviewCheckoutReport,
   reviewCheckoutProblems,
   type ReviewCheckoutProbe,
+  rulesProblems,
 } from "#/scripts/review-checkout.ts";
+import { git } from "#/scripts/git.ts";
+import { rulesHavePassed } from "#/scripts/review-record.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const healthy: ReviewCheckoutProbe = {
   worktree: "/tmp/osechi-review-abc",
@@ -59,4 +64,60 @@ test("formatReviewCheckoutReport prints worktree, Node version and installed and
   expect(report).toContain("node: 26.15.0 (requires ^26.15.0)");
   expect(report).toContain("engines installed: chromium");
   expect(report).toContain("engines missing: firefox, webkit");
+});
+
+test("the rules tests count as passed on a commit unless one fails that the branch changed or the base passes, and run once", async () => {
+  const file = "tests/rules/in/names.test.ts";
+  const red = { file, name: "names", why: "expected" };
+  const ending =
+    (state: "passed" | "failed"): Execute =>
+    async (check) => ({
+      check,
+      exit: state === "passed" ? 0 : 1,
+      tests: [state === "passed" ? { file, name: "names", state } : { ...red, state }],
+    });
+  const greenOnBase = async () => [];
+  const redOnBase = async () => [{ check: "rules", ...red } as const];
+  const problem = [`rules: ${file} failed.`];
+
+  await inTemporaryTree({ [file]: "", "tests/rules/cases.ts": "" }, async (tree) => {
+    const commit = (text: string) =>
+      git(
+        [
+          "-c",
+          "user.name=a",
+          "-c",
+          "user.email=a@example.com",
+          "commit",
+          "--allow-empty",
+          "-qm",
+          text,
+        ],
+        { cwd: tree },
+      );
+    git(["init", "-q"], { cwd: tree });
+    commit("first");
+    const failing = ending("failed");
+    expect(await rulesProblems(tree, { execute: failing, failedOnBase: greenOnBase }, [])).toEqual(
+      problem,
+    );
+    expect(
+      await rulesProblems(tree, { execute: failing, failedOnBase: redOnBase }, [file]),
+    ).toEqual(problem);
+    expect(rulesHavePassed(tree)).toBe(false);
+    expect(await rulesProblems(tree, { execute: failing, failedOnBase: redOnBase }, [])).toEqual(
+      [],
+    );
+    expect(rulesHavePassed(tree)).toBe(true);
+    expect(await rulesProblems(tree, { execute: failing, failedOnBase: greenOnBase }, [])).toEqual(
+      [],
+    );
+
+    commit("second");
+    expect(rulesHavePassed(tree)).toBe(false);
+    expect(
+      await rulesProblems(tree, { execute: ending("passed"), failedOnBase: greenOnBase }, []),
+    ).toEqual([]);
+    expect(rulesHavePassed(tree)).toBe(true);
+  });
 });

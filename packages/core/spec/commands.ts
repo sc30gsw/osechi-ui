@@ -24,7 +24,6 @@ declare module "vite-plus/test/browser" {
     pressOn: (selector: string) => Promise<void>;
     targetsOnATouchScreen: (html: string, pressable: string) => Promise<readonly Target[]>;
     holdNearTheEdge: (selector: string) => Promise<void>;
-    releasePress: () => Promise<void>;
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
     emulateForcedColors: (force: boolean) => Promise<void>;
     emulateColorScheme: (scheme: "light" | "dark" | null) => Promise<void>;
@@ -51,10 +50,6 @@ const holdNearTheEdge: BrowserCommand<[selector: string]> = async ({ iframe, pag
   await page.mouse.move(box.x + 1, box.y + box.height / 2);
   await page.mouse.down();
   await settled();
-};
-
-const releasePress: BrowserCommand<[]> = async ({ page }) => {
-  await page.mouse.up();
 };
 
 const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async ({ page }, reduce) => {
@@ -155,7 +150,6 @@ export const specCommands = {
   pressOn,
   holdNearTheEdge,
   targetsOnATouchScreen,
-  releasePress,
   emulateReducedMotion,
   emulateForcedColors,
   emulateColorScheme,

@@ -25,7 +25,7 @@ export function createTooltipHover({
   left,
 }: HoverInput): void {
   let touches = false;
-  let holds = false;
+  let holds: boolean | undefined;
   let following: AbortController | undefined;
 
   const stopFollowing = () => {
@@ -72,36 +72,32 @@ export function createTooltipHover({
     }
     if (following !== undefined) return;
     following = new AbortController();
-    const { signal } = following;
     const page = document;
-    page.addEventListener("mousemove", followFrom, { signal });
-    page.documentElement.addEventListener("mouseleave", leave, { signal });
+    page.addEventListener("mousemove", followFrom, following);
+    page.documentElement.addEventListener("mouseleave", leave, following);
   };
 
   createEffect(floating.target, (target) => {
     holds = false;
     if (target === undefined) return;
     const heard = new AbortController();
-    const { signal } = heard;
-    target.addEventListener("pointerenter", noticePointer, { signal });
-    target.addEventListener("pointerdown", noticePointer, { signal });
-    target.addEventListener("mouseenter", heardBy(entered), { signal });
-    target.addEventListener("mousemove", heardBy(moved), { signal });
-    target.addEventListener("pointerleave", noticePointer, { signal });
+    target.addEventListener("pointerenter", noticePointer, heard);
+    target.addEventListener("pointerdown", noticePointer, heard);
+    target.addEventListener("mouseenter", heardBy(entered), heard);
+    target.addEventListener("mousemove", heardBy(moved), heard);
+    target.addEventListener("pointerleave", noticePointer, heard);
     target.addEventListener(
       "mouseleave",
       (event) => {
         if (holds || !isIgnored()) followFrom(event);
       },
-      { signal },
+      heard,
     );
     return () => heard.abort();
   });
 
   createEffect(floating.dropdown, (panel) => {
     if (panel === undefined) return;
-    const heard = new AbortController();
-    const { signal } = heard;
     const holdFrom = (event: MouseEvent) => {
       if (!untrack(interactive)) return;
       holds = true;
@@ -110,15 +106,10 @@ export function createTooltipHover({
     };
     const hasTheFocus = () =>
       [untrack(floating.target), panel].some((part) => part?.contains(document.activeElement));
-    panel.addEventListener("pointerenter", noticePointer, { signal });
-    panel.addEventListener(
-      "mouseenter",
-      (event) => {
-        if (closesSoon() || (untrack(shown) && !isIgnored() && !hasTheFocus())) holdFrom(event);
-      },
-      { signal },
-    );
-    panel.addEventListener("mousedown", holdFrom, { signal });
-    return () => heard.abort();
+    panel.addEventListener("pointerenter", noticePointer);
+    panel.addEventListener("mouseenter", (event) => {
+      if (closesSoon() || (untrack(shown) && !isIgnored() && !hasTheFocus())) holdFrom(event);
+    });
+    panel.addEventListener("mousedown", holdFrom);
   });
 }

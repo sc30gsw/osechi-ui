@@ -194,6 +194,35 @@ test("a handler that a target and its field both have runs for both, the field's
   expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
 });
 
+test("a field that comes after the first in a target is no target, and only a click on the first is the target's too", async () => {
+  const heard: string[] = [];
+  const [hasSecond, setSecond] = createSignal(false);
+  const field = (name: string) => (
+    <TextInput aria-label={name} data-testid={name} onClick={() => void heard.push(name)} />
+  );
+  using shows = page(
+    () => (
+      <div>
+        {field("first")}
+        <Show when={hasSecond()}>{field("second")}</Show>
+      </div>
+    ),
+    { given: { onClick: () => void heard.push("target") } },
+  );
+  setSecond(true);
+  flush();
+  await isTheOnlyTarget(shows, shows.get("first"));
+  shows.get("first").click();
+  shows.get("second").click();
+  expect(heard).toEqual(["first", "target", "second"]);
+});
+
+test("an attribute that a target is given as undefined leaves the field its own", () => {
+  const given = Object({ title: undefined });
+  using shows = page(() => <TextInput data-testid="field" title="own" />, { given });
+  expect(shows.get("field").title).toBe("own");
+});
+
 test("a PillsInput.Field in a target calls its ref once, and its onMouseDown before the target's", () => {
   const refs: Element[] = [];
   const heard: string[] = [];
@@ -488,4 +517,28 @@ test("an attribute of a target whose name has a handler's name in it reaches the
   const iconOnly = { "data-iconOnly": "yes" };
   using shows = page(() => <TextInput data-testid="field" />, { given: iconOnly });
   expect(shows.get("field").getAttribute("data-icononly")).toBe("yes");
+});
+
+test("a field that is a target inside a Combobox.DropdownTarget leaves the dropdown by the outer element", async () => {
+  using shows = shown(() => {
+    const store = createCombobox({ defaultOpened: true });
+    return (
+      <Combobox store={store} withinPortal={false}>
+        <Combobox.DropdownTarget>
+          <div data-testid="around" style={{ padding: "60px", width: "400px" }}>
+            <Combobox.Target>{kinds.component("field")}</Combobox.Target>
+          </div>
+        </Combobox.DropdownTarget>
+        <Combobox.Dropdown data-testid="dropdown">Fruit</Combobox.Dropdown>
+      </Combobox>
+    );
+  });
+  const edgesOf = (name: string) => {
+    const { left, right } = shows.get(name).getBoundingClientRect();
+    return { left: Math.round(left), right: Math.round(right) };
+  };
+  await expect.poll(() => edgesOf("dropdown")).toEqual(edgesOf("around"));
+  expect(shows.get("dropdown").getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    shows.get("around").getBoundingClientRect().bottom,
+  );
 });

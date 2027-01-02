@@ -48,7 +48,7 @@ When a kernel or a model changes, run `node scripts/check-model-guards.ts formal
 
 ## What this does not check
 
-- The way between the target and the tooltip that stays open for the pointer, a touch, a target given by `target` and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds.
+- The way between the target and the tooltip that stays open for the pointer, and the transitions, which `packages/core/tests/tooltip.browser.test.tsx` holds, a touch, which `packages/core/tests/tooltip-press.browser.test.tsx` holds, and a target given by `target`, which `packages/core/tests/tooltip-target.browser.test.tsx` holds.
 - Focus on a member of a group right after Escape: the group model lets it show again, and its replay takes the focus away first.
 - Targets of a group inside each other: the group model has the pointer on one target at a time. `packages/core/tests/tooltip-group.browser.test.tsx` holds them.
 - A member of a group that its app controls or disables. A controlled one is shown beside another when its app says so.

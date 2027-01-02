@@ -140,7 +140,7 @@ test("an attributes entry named like a prop is an attribute on a native Table.Sc
   });
   const written = Object.fromEntries(rootElementOf(html).attributes);
   expect(written).toMatchObject({ p: "5", "data-given": "v" });
-  expect(written).not.toHaveProperty("attributes");
+  expect(Object.keys(written).toSorted()).toEqual(["class", "data-given", "p", "style"]);
   expect(written.class).toContain(builtStableClass("TableScrollContainer", "root"));
 });
 

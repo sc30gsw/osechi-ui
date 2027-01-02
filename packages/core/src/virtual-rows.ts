@@ -21,9 +21,8 @@ export function placed(
   count: number,
   height: number,
 ): readonly Placed[] {
-  const first = drawn[0];
   const last = drawn.at(-1);
-  if (first === undefined || last === undefined) return [];
+  if (last === undefined) return [];
   const rows = drawn.map((row): Placed => ({
     kind: "row",
     id: `row:${row.key}`,
@@ -35,5 +34,5 @@ export function placed(
     id: "space:below",
     height: height - last.start - last.size,
   };
-  return [...spaceAbove(first), ...rows, ...(last.index === count - 1 ? [] : [below])];
+  return [...spaceAbove(drawn[0]), ...rows, ...(last.index === count - 1 ? [] : [below])];
 }

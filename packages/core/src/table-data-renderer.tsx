@@ -39,20 +39,20 @@ function HeadingRow(props: { readonly cells: JSX.Element[] }) {
 
 /** @public */
 export function TableDataRenderer(props: TableDataRendererProps) {
-  const data = createMemo(() => props.data);
+  const data = createMemo<TableData>(() => props.data ?? {});
   return (
     <>
-      <Show when={rendersSomething(data()?.caption)}>
-        <TableCaption>{data()?.caption}</TableCaption>
+      <Show when={rendersSomething(data().caption)}>
+        <TableCaption>{data().caption}</TableCaption>
       </Show>
-      <Show when={data()?.head}>
+      <Show when={data().head}>
         {(head) => (
           <TableThead>
             <HeadingRow cells={head()} />
           </TableThead>
         )}
       </Show>
-      <Show when={data()?.body}>
+      <Show when={data().body}>
         {(body) => (
           <TableTbody>
             <For each={body()} keyed={false}>
@@ -67,7 +67,7 @@ export function TableDataRenderer(props: TableDataRendererProps) {
           </TableTbody>
         )}
       </Show>
-      <Show when={data()?.foot}>
+      <Show when={data().foot}>
         {(foot) => (
           <TableTfoot>
             <HeadingRow cells={foot()} />

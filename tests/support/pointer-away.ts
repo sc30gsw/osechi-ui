@@ -1,3 +1,8 @@
 import { commands } from "vite-plus/test/browser";
 
-await commands.takePointerAway();
+export async function startWithNoPointer(): Promise<void> {
+  await commands.releasePress();
+  await commands.takePointerAway();
+}
+
+await startWithNoPointer();

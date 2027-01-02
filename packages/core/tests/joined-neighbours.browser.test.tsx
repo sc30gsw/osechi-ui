@@ -89,3 +89,30 @@ test.each([
     host.remove();
   },
 );
+
+test.each([
+  ["Button.Group", "horizontal", joinedButtons],
+  ["Button.Group", "vertical", joinedButtons],
+  ["IconButton.Group", "horizontal", joinedIconButtons],
+  ["IconButton.Group", "vertical", joinedIconButtons],
+] as const)(
+  "a line half as long as the side and as wide as the border parts the neighbours in a %s that is %s",
+  (_name, orientation, joined) => {
+    const host = portalHost();
+    const dispose = render(() => joined(orientation), host);
+    const [length, breadth, start] = (
+      {
+        horizontal: ["height", "width", "left"],
+        vertical: ["width", "height", "top"],
+      } as const
+    )[orientation];
+    for (const button of [...host.querySelectorAll("button")].slice(1)) {
+      const line = getComputedStyle(button, "::before");
+      const side = orientation === "horizontal" ? button.clientHeight : button.clientWidth;
+      expect(parseFloat(line[length])).toBeCloseTo(side / 2, 0);
+      expect([line[breadth], line[start]]).toEqual(["4px", "-4px"]);
+    }
+    dispose();
+    host.remove();
+  },
+);

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { framesDrawn } from "#/tests/moments.ts";
 import { files, flatPage, treePage } from "#/tests/tree-pages.tsx";
@@ -65,6 +65,7 @@ test("Enter and Space do what the props say, and Space checks with checkOnSpace"
     tree: { expandOnSpace: false, checkOnSpace: true, selectOnClick: true },
   });
   page.get("src").focus();
+  expect(page.get("src").getAttribute("aria-checked")).toBe("false");
   await page.press(" ");
   expect(page.store.getExpandedState().src).toBe(false);
   expect(page.get("src").getAttribute("aria-checked")).toBe("true");
@@ -219,10 +220,12 @@ test("Control with an arrow key picks a node up, Enter drops it, Escape cancels,
   expect(page.labelOf("package.json").getAttribute("data-drag-over")).toBe("before");
   expect(told()).toContain("readme.md");
   await page.press("Escape");
+  expect(told()).toBe("Move cancelled, readme.md returned to its original position");
   expect(page.labelOf("package.json").hasAttribute("data-drag-over")).toBe(false);
   expect(dropped).toEqual([]);
   await page.press("ArrowUp", { ctrlKey: true });
   await page.press("Enter");
+  expect(told()).toBe("Dropped readme.md before package.json");
   expect(dropped).toEqual([
     { draggedNode: "readme.md", targetNode: "package.json", position: "before" },
   ]);
@@ -431,6 +434,182 @@ test("a move by the keyboard names a node without what is hidden, and an undefin
   const told = page.host.querySelector('[aria-live="assertive"]')?.textContent;
   expect(told).toContain("Picked up readme.md.");
   expect(told).toContain("readme.md before package.json");
+});
+
+test("a move by the keyboard whose place went with the data is cancelled at Enter", async () => {
+  const dropped: unknown[] = [];
+  using page = treePage({ tree: { onDragDrop: (payload) => dropped.push(payload) } });
+  page.get("src").focus();
+  await page.press("ArrowDown", { ctrlKey: true });
+  await page.press("End");
+  await page.setProps({ data: files.slice(0, 1) });
+  await page.press("Enter");
+  expect(page.host.querySelector('[aria-live="assertive"]')?.textContent).toBe(
+    "Move cancelled, src returned to its original position",
+  );
+  expect(dropped).toEqual([]);
+});
+
+test("a press on a node without children opens nothing, selects nothing without selectOnClick, and stays in the tree", async () => {
+  const opened: string[] = [];
+  const heard = vi.fn();
+  using page = treePage({
+    store: { onNodeExpand: (value) => opened.push(value) },
+    tree: { onClick: heard },
+  });
+  await page.click("readme.md");
+  expect(opened).toEqual([]);
+  expect(page.store.getSelectedState()).toEqual([]);
+  expect(heard).not.toHaveBeenCalled();
+});
+
+test("a key that the tree takes does nothing else, and Space is the browser's when it neither opens nor checks", async () => {
+  const heard = vi.fn();
+  using page = treePage({ tree: { onKeyDown: ({ key }) => heard(key) } });
+  page.get("src").focus();
+  for (const key of ["ArrowDown", "ArrowUp", "Enter", " "]) {
+    expect((await page.press(key)).defaultPrevented).toBe(true);
+  }
+  expect(page.store.getCheckedState()).toEqual([]);
+  expect(heard).not.toHaveBeenCalled();
+  await page.setProps({ expandOnSpace: false });
+  expect((await page.press(" ")).defaultPrevented).toBe(false);
+  expect(heard.mock.calls).toEqual([[" "]]);
+});
+
+test("a key pressed in what a row holds is not the tree's", async () => {
+  using page = treePage({
+    tree: {
+      renderNode: (row) => (
+        <div {...row.elementProps}>
+          <button type="button">Rename {row.node.value}</button>
+        </div>
+      ),
+    },
+  });
+  page.labelOf("src").querySelector("button")?.focus();
+  expect((await page.press("ArrowRight")).defaultPrevented).toBe(false);
+  expect((await page.press("Enter")).defaultPrevented).toBe(false);
+  expect(page.store.getExpandedState().src).toBe(false);
+});
+
+test("right to left, ArrowLeft opens a node and ArrowRight closes it, and the other keys do the same", async () => {
+  using page = treePage();
+  page.host.dir = "rtl";
+  page.get("src").focus();
+  await page.press("ArrowLeft");
+  expect(page.store.getExpandedState().src).toBe(true);
+  await page.press("ArrowRight");
+  expect(page.store.getExpandedState().src).toBe(false);
+  await page.press("End");
+  expect(page.focused()).toBe("readme.md");
+});
+
+test("with multiple, Shift selects a range neither with End nor with allowRangeSelection off", async () => {
+  using page = treePage({ store: { multiple: true }, tree: { selectOnClick: true } });
+  await page.click("src");
+  await page.press("End", { shiftKey: true });
+  expect(page.focused()).toBe("readme.md");
+  expect(page.store.getSelectedState()).toEqual(["src"]);
+  await page.setProps({ allowRangeSelection: false });
+  await page.click("package.json", { shiftKey: true });
+  expect(page.store.getSelectedState()).toEqual(["src", "package.json"]);
+});
+
+test("a key on a row that flatData lacks moves no focus", async () => {
+  const flatData = library.flattenTreeData(files, {}).slice(1);
+  using page = flatPage({ node: { flatData } });
+  page.get("src").focus();
+  await page.press("ArrowDown");
+  await page.press("ArrowRight");
+  expect(page.focused()).toBe("src");
+  expect(page.store.getExpandedState().src).toBe(false);
+});
+
+test("a loader shows only in an open node without children, where its children go", async () => {
+  let done = () => {};
+  const onLoadChildren = () => new Promise<void>((resolve) => (done = resolve));
+  const readme = { value: "readme.md", label: "readme.md" };
+  using page = treePage({
+    store: { onLoadChildren },
+    tree: { data: [{ value: "remote", label: "remote", hasChildren: true }, readme] },
+  });
+  const groups = (value: string) => [
+    ...page.get(value).querySelectorAll<HTMLElement>('[role="group"]'),
+  ];
+  const indentOf = (row: Element | null | undefined) =>
+    row instanceof HTMLElement ? getComputedStyle(row).paddingInlineStart : "none";
+  page.store.expandAllNodes();
+  await page.settled();
+  expect(groups("readme.md")).toEqual([]);
+  expect(groups("remote")).toHaveLength(1);
+  const loaderIndent = indentOf(groups("remote")[0]?.querySelector('[role="none"] > div'));
+  await page.click("remote");
+  expect(page.get("remote").getAttribute("aria-busy")).toBe("true");
+  expect(groups("remote")).toEqual([]);
+  await page.click("remote");
+  await page.setProps({
+    data: [
+      { value: "remote", label: "remote", children: [{ value: "first", label: "first" }] },
+      readme,
+    ],
+  });
+  done();
+  await page.settled();
+  expect(indentOf(page.labelOf("first"))).toBe(loaderIndent);
+  page.store.invalidateNode("remote");
+  await page.click("remote");
+  await page.click("remote");
+  expect(page.get("remote").getAttribute("aria-busy")).toBe("true");
+  expect(groups("remote")).toHaveLength(1);
+});
+
+const told: Library.RenderTreeNode = (row) => (
+  <div {...row.elementProps}>
+    {[
+      row.node.value,
+      `level ${row.level}`,
+      row.isRoot && "root",
+      row.hasChildren && "branch",
+      row.expanded && "expanded",
+      row.selected && "selected",
+      row.isLoading && "loading",
+      row.loadError?.message,
+      `${row.store.selectedState().length} selected`,
+      row.dragHandleProps && "handle",
+    ]
+      .filter(Boolean)
+      .join(", ")}
+  </div>
+);
+
+test("renderNode is told of the place and the state of a row as they change, in Tree and in FlatTreeNode", async () => {
+  const data = [
+    { value: "src", label: "src", children: [{ value: "remote", label: "", hasChildren: true }] },
+  ];
+  for (const open of [
+    (store: Library.TreeStoreOptions) => treePage({ store, tree: { data, renderNode: told } }),
+    (store: Library.TreeStoreOptions) => flatPage({ store, data, node: { renderNode: told } }),
+  ]) {
+    let fail: (error: Error) => void = () => {};
+    const onLoadChildren = () => new Promise<void>((_, reject) => (fail = reject));
+    using page = open({ onLoadChildren });
+    await page.settled();
+    expect(page.labelOf("src").textContent).toBe("src, level 1, root, branch, 0 selected");
+    page.store.expand("src");
+    page.store.select("src");
+    await page.settled();
+    expect(page.labelOf("src").textContent).toBe(
+      "src, level 1, root, branch, expanded, selected, 1 selected",
+    );
+    page.store.expand("remote");
+    await page.settled();
+    const remote = "remote, level 2, branch, expanded";
+    expect(page.labelOf("remote").textContent).toBe(`${remote}, loading, 1 selected`);
+    fail(new Error("offline"));
+    await page.settled();
+    expect(page.labelOf("remote").textContent).toBe(`${remote}, offline, 1 selected`);
+  }
 });
 
 test("with checkStrictly a node is checked by itself, and uncheckAllNodes leaves none", () => {

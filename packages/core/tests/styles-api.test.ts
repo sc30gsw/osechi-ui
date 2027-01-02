@@ -121,7 +121,10 @@ test("styles merge with no piece for one left undefined, and drop a value that i
     color: "red",
     margin: 0,
   });
-  expect(mergedStyle([{ color: undefined }, "margin:0"])).toBe("margin:0");
+  for (const nothing of [undefined, null]) {
+    const style = Object({ color: nothing });
+    expect(mergedStyle([style, "margin:0"])).toBe("margin:0");
+  }
   expect(mergedStyle([undefined, undefined])).toBeUndefined();
 });
 

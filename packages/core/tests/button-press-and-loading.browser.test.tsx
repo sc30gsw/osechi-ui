@@ -251,6 +251,59 @@ test.for(unbrokenWays)(
   },
 );
 
+const directions = [
+  { dir: "ltr", orientation: "horizontal" },
+  { dir: "rtl", orientation: "horizontal" },
+  { dir: "ltr", orientation: "vertical" },
+] as const;
+
+test.for(joinedFamilies.flatMap((family) => directions.map((way) => ({ ...family, ...way }))))(
+  "the shadow of a $orientation $dir group of default $name parts closes both its ends and follows their round corners",
+  async ({ Group, Member, dir, orientation }) => {
+    const side = 60;
+    const card = onWhite(dir, () => (
+      <Group orientation={orientation}>
+        {[0, 1, 2].map(() => (
+          <Member w={side} h={side} variant="default" style={{ "border-radius": "30px" }} />
+        ))}
+      </Group>
+    ));
+    const { width, height } = (card.firstElementChild as HTMLElement).getBoundingClientRect();
+    const at = await lightnessIn(card);
+    const long = orientation === "horizontal" ? width : height;
+    const pointOf = (along: number, across: number) =>
+      orientation === "horizontal"
+        ? at(margin + along, margin + across)
+        : at(margin + across, margin + along);
+
+    for (const end of [0, long]) {
+      const around = [-1, 0, 1].map((step) => pointOf(end + step, side / 2));
+      expect(Math.min(...around), `the end at ${end}`).toBeLessThan(white);
+    }
+    for (const nearACorner of [6, long - 6]) {
+      expect(pointOf(nearACorner, -2), `the corner at ${nearACorner}`).toBe(white);
+    }
+  },
+);
+
+test.for(joinedFamilies)(
+  "a link in a default section of a $name group is under the pointer",
+  ({ Group, Member, Section }) => {
+    const host = mounted(() => (
+      <Group>
+        <Member w={60} h={60} variant="default" />
+        <Section variant="default">
+          <a href="#section">Two</a>
+        </Section>
+      </Group>
+    ));
+    const link = host.querySelector("a") as HTMLElement;
+    const { x, y, width, height } = link.getBoundingClientRect();
+
+    expect(document.elementFromPoint(x + width / 2, y + height / 2)).toBe(link);
+  },
+);
+
 test.for(joinedFamilies)(
   "a default $name in a group has no shadow when it is unstyled or when it turns the shadow colour off itself",
   ({ Group, Member }) => {

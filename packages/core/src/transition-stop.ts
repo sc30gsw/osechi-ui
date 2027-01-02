@@ -6,21 +6,14 @@ export type TransitionStop = {
 
 export type StopEvent = "mount" | "change" | "serverChange" | "settle" | "unmount";
 
+const answers: Readonly<Record<StopEvent, (stop: TransitionStop) => TransitionStop>> = {
+  mount: (stop) => (stop.alive ? stop : { ...stop, alive: true }),
+  change: (stop) => (stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop),
+  serverChange: (stop) => stop,
+  settle: (stop) => (stop.stopped ? { ...stop, stopped: false } : stop),
+  unmount: (stop) => ({ ...stop, alive: false, stopped: false }),
+};
+
 export function stopAfter(stop: TransitionStop, event: StopEvent): TransitionStop {
-  switch (event) {
-    case "mount":
-      return stop.alive ? stop : { ...stop, alive: true };
-    case "change":
-      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;
-    case "serverChange":
-      return stop;
-    case "settle":
-      return stop.stopped ? { ...stop, stopped: false } : stop;
-    case "unmount":
-      return { ...stop, alive: false, stopped: false };
-    default: {
-      const exhaustive: never = event;
-      return exhaustive;
-    }
-  }
+  return answers[event](stop);
 }

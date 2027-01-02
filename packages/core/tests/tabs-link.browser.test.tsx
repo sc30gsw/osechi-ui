@@ -70,8 +70,8 @@ const linkTabs = (
     </>
   ));
 
-const buttonTabs = (disabled: boolean) =>
-  shownTabs({}, () => (
+const buttonTabs = (disabled: boolean, props: Partial<Library.TabsProps> = {}) =>
+  shownTabs(props, () => (
     <>
       <library.Tabs.Tab value="one">One</library.Tabs.Tab>
       <library.Tabs.Tab value="two" disabled={disabled}>
@@ -339,6 +339,38 @@ test("two arrow keys in one task leave the focus on the last link", async () => 
   right();
   await atRest();
   expect([document.activeElement === one, document.activeElement === two]).toEqual([true, false]);
+});
+
+test.for<[name: string, link: LinkTab | undefined, how: MouseEventInit, deselects: boolean]>([
+  ["a tab that is no link, with Control too", undefined, { ctrlKey: true }, true],
+  ["a link", {}, {}, true],
+  ["a link with an empty target", { target: "" }, {}, true],
+  ["a link to its own window", { target: "_self" }, {}, true],
+  ["a link to a window of a name", { target: "other" }, {}, false],
+  ["a link that downloads a file", { download: "" }, {}, false],
+])(
+  "a press on the selected tab deselects it only where the press opens nothing elsewhere: %s",
+  ([, link, how, deselects]) => {
+    const given = { defaultValue: "two", allowTabDeactivation: true } as const;
+    const { selected, two } = link === undefined ? buttonTabs(false, given) : linkTabs(given, link);
+    expect(pressed(two, how)).toBe(!deselects);
+    expect(selected()).toBe(deselects ? undefined : "Two");
+  },
+);
+
+test("a key on a link whose app moves the focus leaves it there", async () => {
+  const field = document.createElement("input");
+  document.body.append(field);
+  onTestFinished(() => field.remove());
+  const { selected, two } = linkTabs({
+    activateTabWithKeyboard: false,
+    onChange: () => field.focus(),
+  });
+  two.focus();
+  await userEvent.keyboard(" ");
+  await atRest();
+  expect(selected()).toBe("Two");
+  expect(document.activeElement).toBe(field);
 });
 
 test("an arrow key that leaves the focus on the only link, already selected, follows it no more, and deselects it where that is allowed", async () => {

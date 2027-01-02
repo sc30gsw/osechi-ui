@@ -25,3 +25,13 @@ test(
     expect(stopAfter(live, "change")).toEqual(stopped);
   },
 );
+
+test(
+  "a component that leaves the page ends its stop, and one that comes back holds none",
+  { tags: ["rule:restated-model-tied"] },
+  () => {
+    const gone = { alive: false, keeps: false, stopped: false };
+    expect(stopAfter(stopped, "unmount")).toEqual(gone);
+    expect(stopAfter(gone, "mount")).toEqual(live);
+  },
+);

@@ -12,11 +12,10 @@ export function createTooltipPress(
     (element) => {
       if (element === undefined) return;
       const heard = new AbortController();
-      const { signal } = heard;
       const isOnUs = (event: KeyboardEvent) =>
         !event.defaultPrevented && event.target === element && !element.matches(pressesItself);
       let spaceIsDown = false;
-      element.addEventListener("click", pressed, { signal });
+      element.addEventListener("click", pressed, heard);
       element.addEventListener(
         "keydown",
         (event) => {
@@ -26,7 +25,7 @@ export function createTooltipPress(
           event.preventDefault();
           spaceIsDown = true;
         },
-        { signal },
+        heard,
       );
       element.addEventListener(
         "keyup",
@@ -35,7 +34,7 @@ export function createTooltipPress(
           spaceIsDown = false;
           if (isOnUs(event)) pressed();
         },
-        { signal },
+        heard,
       );
       return () => heard.abort();
     },

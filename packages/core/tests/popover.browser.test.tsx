@@ -9,6 +9,8 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
+const { createAgent } = await import("#/dist/headless.js");
+
 const { Modal, Popover, Tooltip } = library;
 
 const atRest = async (element: HTMLElement) => {
@@ -1097,6 +1099,55 @@ test("a Popover asks once for a press outside a Modal that leaves the page usabl
   await userEvent.click(document.documentElement, { position: { x: 5, y: 400 } });
   await framesDrawn();
   expect(log.said).toEqual(["change:false", "dismiss"]);
+});
+
+test("a press that the page held back before a Modal heard it asks the Modal and the Popover inside it once each", async () => {
+  const log = logged();
+  const hold = (event: Event) => event.preventDefault();
+  window.addEventListener("pointerdown", hold, { capture: true });
+  onTestFinished(() => window.removeEventListener("pointerdown", hold, { capture: true }));
+  using page = shown(() => (
+    <Modal
+      label="Modal"
+      opened
+      overlayProps={{ "data-testid": "overlay" }}
+      onClose={log.say("modal")}
+    >
+      <Popover opened onDismiss={log.say("popover")}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">Text</Popover.Dropdown>
+      </Popover>
+    </Modal>
+  ));
+  await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+  await userEvent.click(page.get("overlay"), { position: { x: 5, y: 5 } });
+  await framesDrawn();
+  expect(log.said).toEqual(["popover", "modal"]);
+});
+
+test("an agent that closes a Modal is told it has, and the Popover inside it is asked nothing", async () => {
+  const log = logged();
+  const [opened, setOpened] = createSignal(true);
+  using page = shown(() => (
+    <Modal label="Modal" opened={opened()} onClose={() => setOpened(false)}>
+      <Popover opened onDismiss={log.say("popover")}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">Text</Popover.Dropdown>
+      </Popover>
+    </Modal>
+  ));
+  await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+  const agent = await createAgent();
+  const entry = agent.snapshot().find(({ component }) => component === "dialog");
+  if (entry === undefined) throw new Error("the agent's snapshot has no dialog.");
+  const report = await agent.act({ steps: [{ ref: entry.ref, action: "close" }] });
+  expect(report).toMatchObject({ ok: true });
+  expect(opened()).toBe(false);
+  expect(log.said).toEqual([]);
 });
 
 test("a Modal is asked to close by a press on its overlay also when the Popover inside it throws", async () => {

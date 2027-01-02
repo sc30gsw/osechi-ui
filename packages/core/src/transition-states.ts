@@ -34,29 +34,44 @@ export function transitionStart(
   return { phase, stage: timing.delayed ? "delay" : stageAfterTheDelay(timing.instant) };
 }
 
+type StepFrom = {
+  readonly phase: TransitionPhase;
+  readonly mounted: boolean;
+  readonly instant: boolean;
+};
+
+const startOf = (mounted: boolean) => (mounted ? "onEnter" : "onExit");
+const endOf = (mounted: boolean) => (mounted ? "onEntered" : "onExited");
+
+const steps: Readonly<Record<TransitionStage, (from: StepFrom) => TransitionStep>> = {
+  rest: ({ phase }) => ({ phase, stage: "rest", calls: [] }),
+  delay: ({ phase, instant }) => ({ phase, stage: stageAfterTheDelay(instant), calls: [] }),
+  "at-once": ({ mounted }) => ({
+    phase: settledPhase(mounted),
+    stage: "rest",
+    calls: [startOf(mounted), endOf(mounted)],
+  }),
+  "first-frame": ({ mounted }) => ({
+    phase: mounted ? "pre-entering" : "pre-exiting",
+    stage: "second-frame",
+    calls: [],
+  }),
+  "second-frame": ({ mounted }) => ({
+    phase: mounted ? "entering" : "exiting",
+    stage: "running",
+    calls: [startOf(mounted)],
+  }),
+  running: ({ mounted }) => ({
+    phase: settledPhase(mounted),
+    stage: "rest",
+    calls: [endOf(mounted)],
+  }),
+};
+
 export function transitionStep(
   { phase, stage }: TransitionRun,
   mounted: boolean,
   instant: boolean,
 ): TransitionStep {
-  const starts = mounted ? "onEnter" : "onExit";
-  const ends = mounted ? "onEntered" : "onExited";
-  switch (stage) {
-    case "rest":
-      return { phase, stage, calls: [] };
-    case "delay":
-      return { phase, stage: stageAfterTheDelay(instant), calls: [] };
-    case "at-once":
-      return { phase: settledPhase(mounted), stage: "rest", calls: [starts, ends] };
-    case "first-frame":
-      return { phase: mounted ? "pre-entering" : "pre-exiting", stage: "second-frame", calls: [] };
-    case "second-frame":
-      return { phase: mounted ? "entering" : "exiting", stage: "running", calls: [starts] };
-    case "running":
-      return { phase: settledPhase(mounted), stage: "rest", calls: [ends] };
-    default: {
-      const exhaustive: never = stage;
-      return exhaustive;
-    }
-  }
+  return steps[stage]({ phase, mounted, instant });
 }

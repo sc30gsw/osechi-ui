@@ -134,6 +134,23 @@ test("one element in data is made once and shows once", () => {
   expect([made, host.querySelectorAll("b").length]).toEqual([4, 4]);
 });
 
+test("a Table.DataRenderer with no data draws nothing, and its parts once the data comes", () => {
+  const [data, setData] = createSignal<Library.TableData | undefined>(undefined);
+  const host = mounted(() => (
+    <Table>
+      <Table.DataRenderer data={data()} />
+    </Table>
+  ));
+  expect(host.querySelector("table")?.childElementCount).toBe(0);
+  setData({ caption: "Crops", head: ["Name"], body: [["Rice"]], foot: ["One crop"] });
+  flush();
+  const tags = [...(host.querySelector("table")?.children ?? [])].map(({ tagName }) => tagName);
+  expect(tags).toEqual(["CAPTION", "THEAD", "TBODY", "TFOOT"]);
+  setData(undefined);
+  flush();
+  expect(host.querySelector("table")?.childElementCount).toBe(0);
+});
+
 test("only a native container scrolls its root, for a ScrollArea scrolls its own viewport", () => {
   const overflowOf = (type?: "native" | "scrollarea") => {
     const host = mounted(() => (

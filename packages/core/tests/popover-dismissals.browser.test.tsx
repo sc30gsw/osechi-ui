@@ -62,6 +62,32 @@ test("a press that another layer keeps from the page closes the Popover from out
   await page.closes();
 });
 
+test("a press that another layer keeps from the page asks a Popover only while clickOutsideEvents names mousedown", async () => {
+  const press = holdingPressesBack();
+  const log = logged();
+  const [events, setEvents] = createSignal<PopoverProps["clickOutsideEvents"]>(["mousedown"]);
+  using page = shown(() => (
+    <>
+      <Popover {...atOnce} onDismiss={log.say("always")} opened>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+      </Popover>
+      <Popover {...atOnce} clickOutsideEvents={events()} onDismiss={log.say("mousedown")} opened>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+      </Popover>
+    </>
+  ));
+  await press(page.host);
+  expect(log.said.splice(0).toSorted()).toEqual(["always", "mousedown"]);
+  setEvents(["touchstart"]);
+  flush();
+  await press(page.host);
+  expect(log.said).toEqual(["always"]);
+});
+
 test("a right press on an area whose menu was turned off is outside the open Popover", async () => {
   const [off, setOff] = createSignal(false);
   using page = basic({ ...atOnce, defaultOpened: true }, undefined, () => (

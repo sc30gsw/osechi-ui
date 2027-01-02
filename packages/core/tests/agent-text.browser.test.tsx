@@ -27,6 +27,7 @@ async function mount(view: () => ReturnType<typeof createComponent>) {
   const control = drawn();
   if (control === null) throw new Error("No control was drawn.");
   return {
+    agent,
     control,
     host,
     seen: () => agent.snapshot().find((entry) => entry.offPage !== true),
@@ -112,6 +113,32 @@ for (const [kind, drawn] of fields) {
       expect(probe.seen()?.value).toBe("later");
     });
   }
+
+  test(`a form around a ${kind} hears the change an agent makes, and none as the app gives another text`, async () => {
+    const [first, setFirst] = createSignal("Ann");
+    const heard: string[] = [];
+    const probe = await mount(() => (
+      <form onChange={(event) => heard.push((event.target as HTMLInputElement).value)}>
+        {drawn({
+          get defaultValue() {
+            return first();
+          },
+        })}
+      </form>
+    ));
+    const told: unknown[] = [];
+    open.push(
+      probe.agent.subscribe(({ reason, source, value }) => told.push({ reason, source, value })),
+    );
+    setFirst("Bo");
+    flush();
+    await expect.poll(() => probe.seen()?.value).toBe("Bo");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(heard).toEqual([]);
+    expect(told).toEqual([{ reason: "reset", source: "programmatic", value: "Bo" }]);
+    await probe.act("setValue", "Cy");
+    expect(heard).toEqual(["Cy"]);
+  });
 
   test(`an app that rewrites a ${kind}'s text on input hears its own text on change`, async () => {
     const [held, setHeld] = createSignal("");

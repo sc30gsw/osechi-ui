@@ -50,7 +50,7 @@ export function treeRangeStarts(
 }
 
 function between(order: readonly string[], anchor: string | null, value: string): string[] {
-  const ends = [anchor === null ? -1 : order.indexOf(anchor), order.indexOf(value)];
+  const ends = [order.findIndex((each) => each === anchor), order.indexOf(value)];
   if (ends.includes(-1)) return [value];
   return order.slice(Math.min(...ends), Math.max(...ends) + 1);
 }

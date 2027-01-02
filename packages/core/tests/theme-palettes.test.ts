@@ -21,7 +21,12 @@ const virtual = (name: string, light: string, dark: string) =>
 
 test("a virtual colour holds its name, its two palettes and ten shades that point at its own tokens", () => {
   const made = virtual("brand", "red", "blue");
-  expect(made).toMatchObject({ name: "brand", light: "red", dark: "blue" });
+  expect(made).toMatchObject({
+    "osechi-virtual-color": true,
+    name: "brand",
+    light: "red",
+    dark: "blue",
+  });
   expect([...made]).toEqual(
     Array.from({ length: 10 }, (_, shade) => `var(${paletteToken("brand", `${shade}` as "0")})`),
   );
@@ -80,6 +85,18 @@ test("a virtual colour is read with the palette it shows in each scheme, and a l
     brand: { kind: "virtual", light: "red", dark: "blue", through: ["red", "blue"] },
     own: { kind: "shades", shades: colors.own },
   });
+});
+
+test("a virtual colour over the primary colour is monochrome where the primary is, and a primary that leads back to itself is not", () => {
+  const colors = { leading: virtual("leading", "primary", "red") };
+  const ways = (primaryColor: string, name: string) =>
+    (["light", "dark"] as const).map((scheme) =>
+      isMonochromeIn(scheme, name, { ...colorsOf(colors), primaryColor } as OsechiTheme),
+    );
+  expect(ways("monochrome", "leading")).toEqual([true, false]);
+  expect(ways("red", "leading")).toEqual([false, false]);
+  expect(ways("leading", "leading")).toEqual([false, false]);
+  expect(ways("leading", "primary")).toEqual([false, false]);
 });
 
 test("a virtual colour over others takes, in each scheme, the palette at the end, and tells every name on the way", () => {

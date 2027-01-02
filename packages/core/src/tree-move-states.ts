@@ -28,7 +28,7 @@ function placeOf(rows: readonly TreeMoveRow[], value: string, allows: Allows): P
   const depth = rows[gap].level;
   const after = rows.findIndex((row, index) => index > gap && row.level <= depth);
   return {
-    rows: [...rows.slice(0, gap), ...(after === -1 ? [] : rows.slice(after))],
+    rows: [...rows.slice(0, gap), ...rows.slice(after === -1 ? rows.length : after)],
     start: { gap, depth },
     value,
     allows,
@@ -50,8 +50,9 @@ function payloadAt(
     position,
   });
   if (rows[gap]?.level === depth) return to(rows[gap], "before");
-  if (gap === 0) return null;
-  if (depth === rows[gap - 1].level + 1) return to(rows[gap - 1], "inside");
+  const above = rows[gap - 1];
+  if (above === undefined) return null;
+  if (depth === above.level + 1) return to(above, "inside");
   const sibling = lastAt(rows, gap, depth);
   if (sibling === -1) return null;
   const after = to(rows[sibling], "after");
@@ -126,9 +127,9 @@ export function treeMoveAfter(
   allows: Allows,
 ): TreeMove {
   const place = placeOf(rows, move.value, allows);
-  const slot = place && slotAfter(place, move.slot, key);
-  if (place === undefined || slot === undefined) return move;
-  return { ...move, slot, mark: payloadAt(place, slot) };
+  if (place === undefined) return move;
+  const slot = slotAfter(place, move.slot, key);
+  return slot === undefined ? move : { ...move, slot, mark: payloadAt(place, slot) };
 }
 
 export function treeMoveDrops(

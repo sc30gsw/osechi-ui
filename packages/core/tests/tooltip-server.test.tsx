@@ -1,6 +1,7 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
+import { DirectionProvider, OsechiProvider, Popover, Tooltip } from "#/dist/index.js";
+import type { TooltipProps } from "#/src/index.ts";
 import { elementsOf } from "#/tests/markup.ts";
 
 const rendered = (view: () => JSX.Element) =>
@@ -94,4 +95,95 @@ test("the server renders a Popover on a target that has shown tooltips in place"
   expect(html).toContain("Beside");
   expect(html).toContain("Tip");
   expect(buttonOf(html)).toMatchObject({ class: "mine" });
+});
+
+test("the server puts the arrow of an aligned tooltip near the start of its target, on the right in a right-to-left page", () => {
+  const arrowIn = (initialDirection: "ltr" | "rtl") => {
+    const html = renderToString(() => (
+      <DirectionProvider initialDirection={initialDirection}>
+        <Tooltip
+          label="Tip"
+          opened
+          position="bottom-start"
+          withArrow
+          arrowOffset={7}
+          withinPortal={false}
+        >
+          <button type="button">Target</button>
+        </Tooltip>
+      </DirectionProvider>
+    ));
+    const arrow = elementsOf(html).find(({ attributes }) =>
+      attributes.some(([name, value]) => name === "role" && value === "presentation"),
+    );
+    if (arrow === undefined) throw new Error("the tooltip has no arrow.");
+    return String(new Map(arrow.attributes).get("style"));
+  };
+  expect(arrowIn("ltr")).toMatch(/(?:^|;)left:\s*7px/);
+  expect(arrowIn("rtl")).toMatch(/(?:^|;)right:\s*7px/);
+});
+
+const styleOfTheTooltip = (html: string) => {
+  const tooltip = elementsOf(html).find(({ attributes }) =>
+    attributes.some(([name, value]) => name === "role" && value === "tooltip"),
+  );
+  if (tooltip === undefined) throw new Error("the page has no tooltip.");
+  const declarations = String(new Map(tooltip.attributes).get("style")).split(";");
+  return Object.fromEntries(
+    declarations.filter(Boolean).map((declaration) => {
+      const colon = declaration.indexOf(":");
+      return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim()];
+    }),
+  );
+};
+
+const shownWith = (given: Partial<TooltipProps>, env?: "test") =>
+  styleOfTheTooltip(
+    renderToString(() => (
+      <OsechiProvider env={env}>
+        <Tooltip label="Tip" opened withinPortal={false} {...given}>
+          {save()}
+        </Tooltip>
+      </OsechiProvider>
+    )),
+  );
+
+test("only multiline text with no width of the app's own is as wide as 20rem at most", () => {
+  const widest = "min(20rem, calc(100vw - 1rem))";
+  expect(shownWith({ multiline: true })["max-width"]).toBe(widest);
+  expect(shownWith({})).not.toHaveProperty("max-width");
+  expect(shownWith({ multiline: true, w: 240 })).not.toHaveProperty("max-width");
+  expect(shownWith({ multiline: true, maw: 200 })["max-width"]).not.toBe(widest);
+});
+
+test("in the test environment a tooltip moves in no time and waits for no delay, and elsewhere as it is told", () => {
+  const transitionProps = { duration: 300, exitDuration: 200, enterDelay: 50, exitDelay: 70 };
+  const timesIn = (env?: "test") => {
+    const style = shownWith({ transitionProps }, env);
+    return ["enter-duration", "exit-duration", "enter-delay", "exit-delay"].map(
+      (name) => style[`--layer-${name}`],
+    );
+  };
+  expect(timesIn()).toEqual(["300ms", "200ms", "50ms", "70ms"]);
+  expect(timesIn("test")).toEqual(["0ms", "0ms", "initial", "initial"]);
+});
+
+test("the corner of a tooltip is square only where an arrow is merged into it", () => {
+  const merged = { arrowPosition: "merge", position: "bottom-start" } as const;
+  const corners = (given: Partial<TooltipProps>) =>
+    Object.keys(shownWith(given)).filter((name) => name.endsWith("-radius"));
+  expect(corners({ ...merged, withArrow: true })).toEqual(["border-top-left-radius"]);
+  expect(corners(merged)).toEqual([]);
+  expect(corners({ ...merged, arrowPosition: "side", withArrow: true })).toEqual([]);
+});
+
+test.for([
+  ["top", "translateY(4px)"],
+  ["right", "translateX(-4px)"],
+  ["bottom", "translateY(-4px)"],
+  ["left", "translateX(4px)"],
+] as const)("a tooltip at the %s grows out of its target", ([position, from]) => {
+  expect(
+    Object.values(shownWith({ position, opened: false, keepMounted: true })).join(";"),
+  ).toContain(from);
 });

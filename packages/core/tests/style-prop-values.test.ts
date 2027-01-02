@@ -199,6 +199,7 @@ test.each([
   [{ kind: "length" }, 16, inRem(1)],
   [{ kind: "length" }, "16px", inRem(1)],
   [{ kind: "length" }, "auto", "auto"],
+  [{ kind: "length" }, "revert", "revert"],
   [{ kind: "raw" }, "16", "16"],
   [{ kind: "raw" }, "1e1", "1e1"],
   [{ kind: "raw" }, 16, "16"],
@@ -324,6 +325,20 @@ test("a style whose display is blank stays as it is beside a prop that hides", (
   expect(render("Box", { lightHidden: true, style: { display: " " } })).not.toContain("var(");
   expect(render("Box", { lightHidden: true, style: { display: "" } })).not.toContain("var(");
   expect(render("Box", { lightHidden: true, style: { color: "red" } })).not.toContain("var(");
+});
+
+test("a style string with an important display stays as it is beside no prop that hides", () => {
+  const style = "display: flex !important; color: red";
+  expect(render("Box", { style })).toContain(style);
+});
+
+test("a value for each width is written at the widths that have one", async () => {
+  const { eachValue } = (await import(join(dist, "style-props.js"))) as typeof StyleProps;
+  expect(eachValue({ base: 1, md: undefined, lg: 3 }, (size) => `${size}rem`)).toEqual({
+    base: "1rem",
+    md: undefined,
+    lg: "3rem",
+  });
 });
 
 test("a breakpoint of a Grid.Col that is given nothing writes nothing", () => {

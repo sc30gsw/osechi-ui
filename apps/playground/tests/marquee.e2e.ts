@@ -21,6 +21,10 @@ describe("a row of teas that moves", () => {
     const styleOf = (property: string) =>
       content.evaluate((read, name) => getComputedStyle(read).getPropertyValue(name), property);
     const place = () => content.evaluate((read) => read.getBoundingClientRect().x);
+    const settled = () =>
+      content.evaluate(async (read) => {
+        await Promise.all(read.getAnimations().map(({ ready }) => ready));
+      });
 
     const start = await place();
     await expect.poll(place).not.toBe(start);
@@ -29,6 +33,7 @@ describe("a row of teas that moves", () => {
     await caption(browser, component, "押す前：お茶の名前が左へ流れ続けている。", paused);
     await press("Paused");
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
+    await settled();
     const still = await place();
     await page.waitForTimeout(300);
     expect(await place()).toBe(still);

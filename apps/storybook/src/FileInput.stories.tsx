@@ -149,6 +149,13 @@ export const HeldByTheApp: Story = {
   },
 };
 
+export const WithoutTheClip: Story = {
+  args: { rightSection: null },
+  play: async ({ canvas }) => {
+    await expect(field(canvas).parentElement?.querySelector("svg")).toBeNull();
+  },
+};
+
 export const Clearable: Story = {
   args: {
     clearable: true,
@@ -273,10 +280,15 @@ export const LoadingOnTheRight: Story = {
 
 export const LoadingOnTheLeft: Story = {
   ...input.LoadingOnTheLeft,
+  args: { ...input.LoadingOnTheLeft.args, rightSection: null },
   play: input.LoadingOnTheLeft.play,
 };
 
-export const NotLoading: Story = { ...input.NotLoading, play: input.NotLoading.play };
+export const NotLoading: Story = {
+  ...input.NotLoading,
+  args: { ...input.NotLoading.args, rightSection: null },
+  play: input.NotLoading.play,
+};
 
 export const Sections: Story = {
   args: {

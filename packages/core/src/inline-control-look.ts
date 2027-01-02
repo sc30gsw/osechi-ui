@@ -74,6 +74,20 @@ export const indicatorLook = stylex.create({
 });
 
 export const inlineControlLook = stylex.create({
+  inner: {
+    transform: {
+      default: null,
+      ":has(> :enabled:active)": {
+        default: shrinks.to95,
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
+    transitionDuration: inlineControlMotion.iconDuration,
+    transitionProperty: "transform",
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+  },
   icon: iconInTheBox,
   labelWrapper: {
     display: "flex",

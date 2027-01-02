@@ -39,6 +39,7 @@ export {
   filterFn_weakEquals,
   globalFilteringFeature,
   rowPaginationFeature,
+  rowPinningFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
@@ -51,7 +52,9 @@ export {
 } from "@tanstack/table-core";
 export {
   row_getIsSomeSelected,
+  table_getBottomRows,
   table_getIsAllPageRowsSelected,
+  table_getTopRows,
 } from "@tanstack/table-core/static-functions";
 export type {
   Cell,
@@ -59,6 +62,7 @@ export type {
   ColumnFiltersState,
   ColumnHelper,
   FilterFn,
+  ColumnPinningState,
   ColumnResizeDirection,
   ColumnResizeMode,
   columnResizingState,
@@ -69,6 +73,7 @@ export type {
   Row,
   RowData,
   RowModel,
+  RowPinningState,
   RowSelectionState,
   SortFn,
   SortingState,

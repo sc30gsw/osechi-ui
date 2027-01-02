@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Group } from "@osechi/core";
+import { Group, Loader, type LoaderProps } from "@osechi/core";
 import { rendersSomething } from "@osechi/core/authoring";
 import { children, Show } from "solid-js";
 
@@ -9,18 +9,26 @@ type ClearSectionProps = {
   readonly mode: ClearSectionMode;
   readonly clears: boolean;
   readonly button: JSX.Element;
+  readonly loader: LoaderProps | undefined;
   readonly rightSection: JSX.Element;
 };
 
 export function ClearSection(props: ClearSectionProps): JSX.Element {
-  const section = children(() => (props.mode === "clear" ? undefined : props.rightSection));
-  const showsButton = () => props.clears && props.mode !== "rightSection";
-  const showsBoth = () => showsButton() && rendersSomething(section());
+  const given = children(() => (props.mode === "clear" ? undefined : props.rightSection));
+  const loader = () => (props.mode === "clear" ? undefined : props.loader);
+  const isBesideTheGiven = () => !loader() && rendersSomething(given());
   return (
-    <Show when={showsBoth()} fallback={showsButton() ? props.button : section()}>
-      <Group gap={2} wrap="nowrap" pe={8}>
+    <Show when={props.clears} fallback={given()}>
+      <Group
+        gap={2}
+        wrap="nowrap"
+        justify={isBesideTheGiven() ? undefined : "center"}
+        pe={isBesideTheGiven() ? 8 : undefined}
+      >
         {props.button}
-        {section()}
+        <Show when={loader()} fallback={given()}>
+          {(shown) => <Loader {...shown()} />}
+        </Show>
       </Group>
     </Show>
   );

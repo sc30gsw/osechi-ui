@@ -167,6 +167,7 @@ export { PaginationNext, type PaginationNextProps } from "#/src/PaginationNext.t
 export { PaginationPrevious, type PaginationPreviousProps } from "#/src/PaginationPrevious.tsx";
 export { PaginationRoot, type PaginationRootProps } from "#/src/PaginationRoot.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { PasswordInput, type PasswordInputProps } from "#/src/PasswordInput.tsx";
 export { Persona, type PersonaProps } from "#/src/Persona.tsx";
 export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
 export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";

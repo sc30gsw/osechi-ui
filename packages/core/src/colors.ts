@@ -63,7 +63,7 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
 
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
-  readonly default: NoInfer<Variant>;
+  readonly default?: NoInfer<Variant>;
   readonly painted?: () => Readonly<Partial<Record<ColorPropKey, unknown>>>;
   readonly color?: never;
 };
@@ -72,6 +72,7 @@ export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
   readonly orPrimary?: true;
+  readonly orPalette?: () => Palette;
   readonly color?: () => unknown;
 };
 
@@ -91,7 +92,7 @@ function isColorPropKey(name: PropertyKey): name is ColorPropKey {
 export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
-const takesTheDefaultPalette = `The component takes the ${defaultPalette} palette`;
+const takesThePalette = (palette: Palette) => `The component takes the ${palette} palette`;
 
 function parsedOrWarned(
   color: unknown,
@@ -108,9 +109,12 @@ function parsedOrWarned(
   return parsed;
 }
 
-function classesOf(parsed: ParsedColor | undefined): Omit<Resolved, "mod"> {
+function classesOf(
+  parsed: ParsedColor | undefined,
+  otherwise: Palette = defaultPalette,
+): Omit<Resolved, "mod"> {
   if (parsed === undefined) {
-    return { classes: [colorClass, paletteClass(defaultPalette)], properties: {} };
+    return { classes: [colorClass, paletteClass(otherwise)], properties: {} };
   }
   if (parsed.kind === "palette") {
     return { classes: [colorClass, paletteClass(parsed.palette)], properties: {} };
@@ -134,7 +138,7 @@ export function resolveColor(
   theme: OsechiTheme,
 ): Resolved {
   const resolved = classesOf(
-    parsedOrWarned(props.color, takesTheDefaultPalette, shadeCountsOf(theme)),
+    parsedOrWarned(props.color, takesThePalette(defaultPalette), shadeCountsOf(theme)),
   );
   return {
     classes: withoutContrast(props.autoContrast, theme)
@@ -159,13 +163,14 @@ function resolveFilled(
   props: Readonly<Record<string, unknown>>,
   theme: OsechiTheme,
 ): Resolved {
+  const otherwise = option.orPalette?.() ?? (option.orPrimary ? defaultPalette : undefined);
   const parsed = parsedOrWarned(
     option.color === undefined ? props.color : option.color(),
-    option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
+    otherwise === undefined ? "The component writes no colour" : takesThePalette(otherwise),
     shadeCountsOf(theme),
   );
-  if (parsed === undefined && !option.orPrimary) return nothingResolved;
-  const resolved = classesOf(parsed);
+  if (parsed === undefined && otherwise === undefined) return nothingResolved;
+  const resolved = classesOf(parsed, otherwise);
   const autoContrast =
     option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
   const classes = withoutContrast(autoContrast, theme)

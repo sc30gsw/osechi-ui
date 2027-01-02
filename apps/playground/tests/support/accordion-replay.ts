@@ -202,7 +202,7 @@ export function accordionReplay(
       : {}),
     shown: (label, to) =>
       parseAction(label).action === "pressDisabledControl" ? { open: to.open } : to,
-    reset: (page, url) => opened(page, url, "hydrated"),
+    reset: (page, url, timeout) => opened(page, url, "hydrated", { timeout }),
     read: seenOn,
     agrees,
     count: () => Promise.resolve(0),

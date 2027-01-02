@@ -22,6 +22,7 @@ const reads = {
   ],
   DataGridToolbar: [["root", theApps, byTestId("DataGrid.Toolbar")]],
   DataGridGlobalFilter: [["root", theApps, byTestId("DataGrid.GlobalFilter")]],
+  DataGridFooter: [["root", theApps, byTestId("DataGrid.Footer")]],
   DataGridRowCount: [["root", theApps, byTestId("DataGrid.RowCount")]],
   DataGridSelectionBar: [["root", theApps, byTestId("DataGrid.SelectionBar")]],
   DataGridClearSelection: [["root", theApps, byTestId("DataGrid.ClearSelection")]],
@@ -33,12 +34,13 @@ export const dataGridFontFamily: FontFamilySection = {
   markup: () => (
     <>
       <DataGrid data-testid="DataGrid" data={[{ name: "Ada" }]} columns={columns} />
-      <DataGrid store={twoSelected}>
+      <DataGrid store={twoSelected()}>
         <DataGrid.Toolbar data-testid="DataGrid.Toolbar">
           <DataGrid.GlobalFilter data-testid="DataGrid.GlobalFilter" />
           <DataGrid.RowCount data-testid="DataGrid.RowCount" />
           <DataGrid.ClearSelection data-testid="DataGrid.ClearSelection" />
         </DataGrid.Toolbar>
+        <DataGrid.Footer data-testid="DataGrid.Footer" />
         <DataGrid.SelectionBar data-testid="DataGrid.SelectionBar" floating />
       </DataGrid>
     </>

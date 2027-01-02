@@ -120,11 +120,18 @@ const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
 const libraryTest = /^packages\/[^/]+\/tests\//;
 
+const testTools = ["testing", "observe"];
+
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
-  return libraryTest.test(file) && specifier === `${dependency}/testing`;
+  return libraryTest.test(file) && testTools.some((tool) => specifier === `${dependency}/${tool}`);
 }
 
 const typesOf = /^@types\//;
+
+type Loader = { seam: string; handedOnBy?: string };
+
+const mayLoad = (file: string, { seam, handedOnBy }: Loader) =>
+  file === seam || file === handedOnBy;
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -132,10 +139,10 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
       .filter(
-        ({ dependency, seam }) =>
-          loads(dependency, specifier.text) &&
-          file !== seam &&
-          !isTestToolInATest(file, dependency, specifier.text),
+        (entry) =>
+          loads(entry.dependency, specifier.text) &&
+          !mayLoad(file, entry) &&
+          !isTestToolInATest(file, entry.dependency, specifier.text),
       )
       .map(
         ({ dependency, seam }) =>
@@ -171,10 +178,18 @@ function resolvesOutsideTheSeam(file: string): string[] {
       ];
     }
     const resolvedFile = realpathSync(fileOf(resolved));
+    const entryForApps = importedThroughASeam.find(
+      ({ handedOnBy }) => handedOnBy === relativePath(resolvedFile),
+    );
+    if (entryForApps !== undefined) {
+      return [
+        `${where(node)} loads the entry that hands ${entryForApps.dependency} to apps. Take what you need from ${entryForApps.seam}.`,
+      ];
+    }
     return seamDependencies
       .filter(
-        ({ directory, seam }) =>
-          resolvedFile.startsWith(`${directory}/`) && relativePath(file) !== seam,
+        (entry) =>
+          resolvedFile.startsWith(`${entry.directory}/`) && !mayLoad(relativePath(file), entry),
       )
       .map(
         ({ dependency, seam, directory }) =>
@@ -185,6 +200,23 @@ function resolvesOutsideTheSeam(file: string): string[] {
 
 test("every module a source of a library loads resolves to a file, no source but its seam loads one that resolves inside a runtime dependency the allow-list names with one, however the specifier is spelt, and no source of a library loads a module it names at run time", () => {
   expect(librarySourceFiles.flatMap(resolvesOutsideTheSeam)).toEqual([]);
+});
+
+test("a module that hands a runtime dependency to apps holds nothing but exports of other modules", () => {
+  const handedOn = importedThroughASeam.flatMap(({ handedOnBy }) => handedOnBy ?? []);
+  const own = handedOn.flatMap((file) =>
+    parse(join(repositoryRoot, file))
+      .statements.filter(
+        (statement) => !ts.isExportDeclaration(statement) || !statement.moduleSpecifier,
+      )
+      .map(
+        (statement) =>
+          `${file}: ${firstLine(statement)} is code of its own. Write it in the seam, and export it from here.`,
+      ),
+  );
+
+  expect(handedOn).not.toEqual([]);
+  expect(own).toEqual([]);
 });
 
 test(
@@ -211,7 +243,7 @@ test(
       `const named = "${dependency}";`,
       `import { other } from "${dependency}-and-more";`,
     ]);
-    const testTool = `import { checkPattern } from "${dependency}/testing";`;
+    const fromTestTools = testTools.map((tool) => `import { tool } from "${dependency}/${tool}";`);
 
     for (const { dependency: imported, seam } of importedThroughASeam) {
       expect(
@@ -228,13 +260,13 @@ test(
     }
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", [testTool])).toEqual(["1"]);
+    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", fromTestTools)).toEqual(["1", "2"]);
     expect(
       linesFlaggedIn("packages/core/tests/elsewhere.browser.test.tsx", [
-        testTool,
+        ...fromTestTools,
         `import { tabs } from "${dependency}/tabs";`,
       ]),
-    ).toEqual(["2"]);
+    ).toEqual(["3"]);
   },
 );
 
@@ -481,6 +513,16 @@ test.for([
 const layoutReadsFolder = "tests/rules/layout-reads";
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/animated/src/internal-expanding-status-place.ts",
+    reason:
+      "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
+  },
+  {
+    file: "packages/core/src/app-shell-handle.tsx",
+    reason:
+      "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-jump.ts",
     reason:
       "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
@@ -494,6 +536,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
+  },
+  {
+    file: "packages/core/src/compare-slider-pointer.ts",
+    reason:
+      "it reads where the slider lies at each move of the mouse, so that the divider goes under the pointer",
   },
   {
     file: "packages/core/src/cascader-hover.ts",
@@ -546,6 +593,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
+    file: "packages/core/src/marquee-copies.ts",
+    reason:
+      "it reads the length of the content and the room around it when either changes its size, to know how many copies fill it",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
@@ -571,6 +623,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/popover-scroll-area-gutter.ts",
+    reason:
+      "it reads the padding around the area as the area comes to the page and each time the element that has it changes its size, so that the scrollbar lies over it",
+  },
+  {
     file: "packages/core/src/press-origin.ts",
     reason:
       "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
@@ -581,9 +638,19 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
   },
   {
+    file: "packages/core/src/scroller-clear-area.ts",
+    reason:
+      "it reads at each focus from the keyboard how much of the focused element a control covers, and at each change of the direction which way the scroller reads",
+  },
+  {
     file: "packages/core/src/scroll-area-extents.ts",
     reason:
       "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
+  },
+  {
+    file: "packages/core/src/content-height.ts",
+    reason:
+      "it reads the height of its content once, as the content is added, so that the control is there in the first frame, and hears of each later height from the observer",
   },
   {
     file: "packages/core/src/scroll-aim.ts",
@@ -618,6 +685,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/data-grid/src/internal-column-resize.ts",
     reason:
       "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
+  },
+  {
+    file: "packages/data-grid/src/internal-sticky-layout.ts",
+    reason:
+      "it reads how far the columns are scrolled at each scroll and each change of size, to tell which pinned side has columns under it",
   },
   ...Object.entries(
     merged(
@@ -997,12 +1069,28 @@ function isTheLineUnderAFocusSetting(outlines: ReadonlyMap<string, ts.Expression
 const otherOutlinesFolder = "tests/rules/other-outlines";
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/core/src/AngleSlider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
+  {
     file: "packages/core/src/Chip.tsx",
     property: "outlineStyle",
     value: '"var(--chip-outline)"',
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/CompareSlider.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>*>[data-hidden]:focus-visible)":"solid"}',
+    alone: false,
+    reason:
+      "without its handle the divider has nothing to draw a ring around, so the whole slider takes it while the unseen handle has the focus of the keyboard",
   },
   {
     file: "packages/core/src/color-slider-look.ts",
@@ -1064,7 +1152,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
-    file: "packages/core/src/Slider.tsx",
+    file: "packages/core/src/slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,
@@ -1139,6 +1227,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatus.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    alone: false,
+    reason: "the surface grows around its target and takes the ring for it",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatusTarget.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the surface around it, which clips what is in it as it moves, draws the ring",
   },
   {
     file: "packages/core/src/tooltip-look.ts",

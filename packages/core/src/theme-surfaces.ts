@@ -1,4 +1,5 @@
 import { isRecord } from "#/src/box-mod.ts";
+import type { WrittenColorScheme } from "#/src/color-scheme-states.ts";
 import { perScheme } from "#/src/color-table.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
@@ -19,18 +20,23 @@ export type OsechiSurfaces = {
   sunken?: string | null;
   /** `Code`, `Pill`, and the code in a `Typography`. */
   muted?: string | null;
-  /** The fields, `Checkbox`, `Radio` and `Dropzone`. A `filled` field stays grey. Without it a field has the colour of the `panel`, or grey in a `Fieldset`, a `Checkbox.Card` or a `Radio.Card`, and a `Radio` has the colour of the `page`. */
+  /** The fields, `Checkbox`, `Radio` and `Dropzone`. A `filled` field stays grey. Without it a field has the colour of the `panel`, a shade off it in a `Paper`, a `Popover`, a `Modal`, a `Drawer` or a `Fieldset`, and a `Checkbox` or a `Radio` is grey in a `Fieldset`, a `Checkbox.Card` or a `Radio.Card`. */
   input?: string | null;
 };
 
 type SurfaceName = keyof OsechiSurfaces;
 
-type Written = readonly [token: `--osechi-color-${string}`, value: (given: string) => string];
+type Written = readonly [
+  token: `--osechi-${string}`,
+  value: (given: string, scheme: WrittenColorScheme) => string,
+];
 
 const same = (given: string) => given;
 
 const darker = (share: number) => (given: string) =>
   `color-mix(in oklab, ${given} ${share}%, var(--osechi-color-text))`;
+
+const thinLine = "color-mix(in oklab, var(--osechi-color-text) 14%, transparent)";
 
 const written: Readonly<Record<SurfaceName, readonly Written[]>> = {
   page: [["--osechi-color-body", same]],
@@ -43,6 +49,17 @@ const written: Readonly<Record<SurfaceName, readonly Written[]>> = {
       "--osechi-color-field-hover",
       (given) => `color-mix(in oklab, ${given} 90%, var(--osechi-color-default) 2%)`,
     ],
+    ["--osechi-color-field-on-surface", darker(95.5)],
+    ["--osechi-color-field-on-surface-hover", darker(93)],
+    [
+      "--osechi-color-field-on-grey",
+      (given, scheme) => (scheme === "light" ? given : darker(95.5)(given)),
+    ],
+    [
+      "--osechi-color-field-on-grey-hover",
+      (given, scheme) => darker(scheme === "light" ? 95 : 93)(given),
+    ],
+    ["--osechi-color-field-edge", (given, scheme) => (scheme === "light" ? given : thinLine)],
   ],
   panel2: [["--osechi-color-segment", same]],
   sunken: [["--osechi-color-fill", same]],
@@ -51,6 +68,8 @@ const written: Readonly<Record<SurfaceName, readonly Written[]>> = {
     ["--osechi-color-surface-input", same],
     ["--osechi-color-surface-input-hover", darker(94)],
     ["--osechi-color-surface-input-active", darker(92)],
+    ["--osechi-color-surface-input-edge", () => thinLine],
+    ["--osechi-surface-input-shadow", () => `0 0 0 0.0625rem ${thinLine}`],
   ],
 };
 
@@ -76,7 +95,7 @@ export type OsechiThemeSurfaces = {
 };
 
 export function mergedSurfaces(outer: unknown, inner: unknown) {
-  const of = (surfaces: unknown, scheme: "light" | "dark"): OsechiSurfaces => {
+  const of = (surfaces: unknown, scheme: WrittenColorScheme): OsechiSurfaces => {
     const given = isRecord(surfaces) ? surfaces[scheme] : undefined;
     return Object.fromEntries(
       isRecord(given) ? Object.entries(given).filter(([, value]) => isWritableValue(value)) : [],
@@ -98,10 +117,9 @@ export function surfaceDeclarationsOf(
     .filter((name) => given.light[name] !== undefined || given.dark[name] !== undefined)
     .flatMap((name) =>
       written[name].map(([token, valueOf]) => {
-        const [lit, unlit] = [light[name], dark[name]].map((value) =>
-          typeof value === "string" ? valueOf(value) : defaultOf(token),
-        );
-        return `${token}:${perScheme(lit, unlit)};`;
+        const valueIn = (scheme: WrittenColorScheme, value: unknown) =>
+          typeof value === "string" ? valueOf(value, scheme) : defaultOf(token);
+        return `${token}:${perScheme(valueIn("light", light[name]), valueIn("dark", dark[name]))};`;
       }),
     );
 }

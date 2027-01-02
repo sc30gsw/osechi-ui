@@ -10,6 +10,13 @@ export const collapseFixtures = {
     elementProps: { children: true },
     keepsMotionUnstyled: true,
     props: { expanded: true, children: "Content" },
+    keptOff: {
+      orientation: "horizontal",
+      transitionDuration: 100,
+      animateOpacity: true,
+      keepMounted: true,
+      keepMountedMode: "activity",
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

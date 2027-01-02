@@ -33,7 +33,7 @@ function Parts(props: { parts: Part[] }) {
 
 The package exports each component below with its props type, such as `DataGridProps`. Each member a component carries, such as `DataGrid.Toolbar`, is exported under its own name too, such as `DataGridToolbar`.
 
-- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
+- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.Footer`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
 
 ## A store of your own
 
@@ -163,16 +163,84 @@ Put `DataGrid.Toolbar` in the grid for a row of controls over the header. `DataG
 
 With `floating` the bar is a card under the grid and the toolbar stays. `floatingPosition="viewport"` keeps it at the bottom of the window. `DataGrid.ClearSelection` is the button alone, for a place of your own in the grid. Any other child stands under the rows. Put the toolbar and the bar right in the grid, in a `Show` or `For`, or in a component of your own that returns them. `labels` holds every text.
 
+## Headers, columns and rows that stay in view
+
+Give `DataGrid` a `height` and `stickyHeader`, and the header stays while the rows scroll. `columnPinning` keeps columns at a side, and `rowPinning` keeps rows over or under the others.
+
+```tsx
+const store = createDataGrid({
+  data: parts,
+  columns,
+  getRowId: (part) => part.id,
+  columnPinning: { start: ["name"], end: ["stock"] },
+  rowPinning: { top: ["part-1"], bottom: [] },
+});
+
+<DataGrid<Part> store={store} height={320} stickyHeader />;
+```
+
+- With `withColumnPinning` or `withRowPinning` alone the grid holds what is pinned. `column.pin("start")` and `row.pin("top")` change it, and `false` takes it back.
+- The boxes and the row numbers stand before the pinned columns.
+- Give each pinned column a `size`, since the next one stands where its width ends.
+- A pinned row shows on every page, unless `keepPinnedRows` is `false`. It has no row number.
+
+## Rows that open, and trees
+
+With `withRowExpansion` each row has a button that opens it, and `renderExpandedRow` gives what an open row shows under itself.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, withRowExpansion: true });
+
+<DataGrid<Part> store={store} renderExpandedRow={(open) => <p>{open.row.original.note}</p>} />;
+```
+
+`getSubRows` makes the grid a tree. The button then stands in the first column, before its text.
+
+```tsx
+const store = createDataGrid({
+  data: folders,
+  columns,
+  getRowId: (folder) => folder.path,
+  getSubRows: (folder) => folder.children,
+});
+```
+
+- Enter on a row that has focus opens and closes it, and so does a click with `expandOnRowClick`.
+- `getRowCanExpand` says which rows can open.
+- `expanded` and `onExpandedChange` hold the open rows in the app. `expanded: true` opens every row.
+- The rows under an open row count for the page. With `paginateExpandedRows: false` they stay on the page of the row over them.
+- Give `getRowId` too when records can move, or another row is open after the move.
+- Read `open.row` where you show it, as above. A change of the record then keeps the panel and the focus in it.
+- A tree shows no panel: it leaves `renderExpandedRow` out.
+
+## A footer for the pages
+
+`DataGrid.Footer` stands under the rows. It tells which rows are on show, lets the user choose how many a page holds, and goes to the other pages.
+
+```tsx
+const store = createDataGrid({ data: parts, columns, pageSize: 10 });
+
+<DataGrid store={store}>
+  <DataGrid.Footer pageSizeOptions={[10, 25, 50]} />
+</DataGrid>;
+```
+
+- `pagination="arrows"` shows the number of the page between arrows, and `"none"` leaves the pages out.
+- `statusFormat="long"` also tells how many rows are selected.
+- While all rows fit on one page it shows their number, and the page size when a smaller one would split them. `hideWithOnePage={false}` keeps the pages.
+- A server that gives neither `rowCount` nor `pageCount` gets arrows. There is a next page while the one on show is full.
+- `selectProps` and `paginationProps` reach the Select and the Pagination. Children take the place of all of it.
+
 ## Rows by keyboard
 
 Tab enters the rows at one of them: the row that had focus last, or the first. A key works while a row itself has focus, not a control in it.
 
-| Key       | What it does                      |
-| --------- | --------------------------------- |
-| Up, Down  | Focuses the row before or after   |
-| Home, End | Focuses the first or the last row |
-| Enter     | Calls `onRowClick`                |
-| Escape    | Takes focus away from the row     |
+| Key       | What it does                                                |
+| --------- | ----------------------------------------------------------- |
+| Up, Down  | Focuses the row before or after                             |
+| Home, End | Focuses the first or the last row                           |
+| Enter     | Calls `onRowClick`, and opens or closes a row that can open |
+| Escape    | Takes focus away from the row                               |
 
 Give a row more keys through `getRowProps`. Its `onKeyDown` runs before the grid's own, which do nothing after `preventDefault()`. It also hears the keys pressed in a control of the row, so ask which one has focus.
 

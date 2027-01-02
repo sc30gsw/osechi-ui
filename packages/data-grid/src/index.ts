@@ -3,6 +3,7 @@ export {
   DataGridClearSelection,
   type DataGridClearSelectionProps,
 } from "#/src/DataGridClearSelection.tsx";
+export { DataGridFooter, type DataGridFooterProps } from "#/src/DataGridFooter.tsx";
 export {
   DataGridGlobalFilter,
   type DataGridGlobalFilterProps,
@@ -36,10 +37,13 @@ export {
   type DataGridColumnFilters,
   type DataGridColumnHelper,
   type DataGridColumnMeta,
+  type DataGridColumnPinning,
   type DataGridColumnResizeDirection,
   type DataGridColumnResizeMode,
   type DataGridColumnSizing,
   type DataGridEmptyStatePayload,
+  type DataGridExpanded,
+  type DataGridExpandedRowPayload,
   type DataGridFacetedValue,
   type DataGridFeatures,
   type DataGridFilterFn,
@@ -49,6 +53,7 @@ export {
   type DataGridPagination,
   type DataGridRow,
   type DataGridRowCounts,
+  type DataGridRowPinning,
   type DataGridRowProps,
   type DataGridRowSelection,
   type DataGridSize,

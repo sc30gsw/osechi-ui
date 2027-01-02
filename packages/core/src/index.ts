@@ -6,6 +6,14 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AngleSlider, type AngleSliderProps } from "#/src/AngleSlider.tsx";
+export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
+export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
+export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
+export { AppShellHeader, type AppShellHeaderProps } from "#/src/AppShellHeader.tsx";
+export { AppShellMain, type AppShellMainProps } from "#/src/AppShellMain.tsx";
+export { AppShellNavbar, type AppShellNavbarProps } from "#/src/AppShellNavbar.tsx";
+export { AppShellSection, type AppShellSectionProps } from "#/src/AppShellSection.tsx";
 export { AspectRatio, type AspectRatioProps } from "#/src/AspectRatio.tsx";
 export { Autocomplete, type AutocompleteProps } from "#/src/Autocomplete.tsx";
 export { Avatar, type AvatarProps } from "#/src/Avatar.tsx";
@@ -44,6 +52,7 @@ export { ComboboxHeader, type ComboboxHeaderProps } from "#/src/ComboboxHeader.t
 export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
 export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
+export { CompareSlider, type CompareSliderProps } from "#/src/CompareSlider.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { DataList, type DataListProps } from "#/src/DataList.tsx";
 export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
@@ -74,6 +83,14 @@ export {
   type EditableSubmitTriggerProps,
 } from "#/src/EditableSubmitTrigger.tsx";
 export { EditableTextarea, type EditableTextareaProps } from "#/src/EditableTextarea.tsx";
+export { EmptyState, type EmptyStateProps } from "#/src/EmptyState.tsx";
+export { EmptyStateActions, type EmptyStateActionsProps } from "#/src/EmptyStateActions.tsx";
+export {
+  EmptyStateDescription,
+  type EmptyStateDescriptionProps,
+} from "#/src/EmptyStateDescription.tsx";
+export { EmptyStateIndicator, type EmptyStateIndicatorProps } from "#/src/EmptyStateIndicator.tsx";
+export { EmptyStateTitle, type EmptyStateTitleProps } from "#/src/EmptyStateTitle.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
@@ -119,6 +136,7 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { Marquee, type MarqueeProps } from "#/src/Marquee.tsx";
 export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
@@ -137,6 +155,7 @@ export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { NavLink, type NavLinkProps } from "#/src/NavLink.tsx";
 export { Notification, type NotificationProps } from "#/src/Notification.tsx";
 export { NumberFormatter, type NumberFormatterProps } from "#/src/NumberFormatter.tsx";
+export { NumberInput, type NumberInputProps } from "#/src/NumberInput.tsx";
 export { OverflowList, type OverflowListProps } from "#/src/OverflowList.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Pagination, type PaginationProps } from "#/src/Pagination.tsx";
@@ -150,16 +169,19 @@ export { PaginationNext, type PaginationNextProps } from "#/src/PaginationNext.t
 export { PaginationPrevious, type PaginationPreviousProps } from "#/src/PaginationPrevious.tsx";
 export { PaginationRoot, type PaginationRootProps } from "#/src/PaginationRoot.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { PasswordInput, type PasswordInputProps } from "#/src/PasswordInput.tsx";
 export { Persona, type PersonaProps } from "#/src/Persona.tsx";
 export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
 export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";
 export { PersonaText, type PersonaTextProps } from "#/src/PersonaText.tsx";
+export { PhoneInput, type PhoneInputProps } from "#/src/PhoneInput.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
 export { PillsInputField, type PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { PopoverScrollArea, type PopoverScrollAreaProps } from "#/src/PopoverScrollArea.tsx";
 export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
@@ -169,11 +191,13 @@ export { Radio, type RadioProps } from "#/src/Radio.tsx";
 export { RadioCard, type RadioCardProps } from "#/src/RadioCard.tsx";
 export { RadioGroup, type RadioGroupProps } from "#/src/RadioGroup.tsx";
 export { RadioIndicator, type RadioIndicatorProps } from "#/src/RadioIndicator.tsx";
+export { RangeSlider, type RangeSliderProps } from "#/src/RangeSlider.tsx";
 export { Rating, type RatingProps } from "#/src/Rating.tsx";
 export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { Scroller, type ScrollerProps } from "#/src/Scroller.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "#/src/SegmentedControl.tsx";
 export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
@@ -183,7 +207,14 @@ export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
+export { Spoiler, type SpoilerProps } from "#/src/Spoiler.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Stat, type StatProps } from "#/src/Stat.tsx";
+export { StatCountdown, type StatCountdownProps } from "#/src/StatCountdown.tsx";
+export { StatDiff, type StatDiffProps } from "#/src/StatDiff.tsx";
+export { StatIcon, type StatIconProps } from "#/src/StatIcon.tsx";
+export { StatLabel, type StatLabelProps } from "#/src/StatLabel.tsx";
+export { StatValue, type StatValueProps } from "#/src/StatValue.tsx";
 export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
 export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
@@ -206,6 +237,7 @@ export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx"
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
+export { TagsInput, type TagsInputProps } from "#/src/TagsInput.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
@@ -231,6 +263,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { type AppShellResizeSizes } from "#/src/app-shell-resize-states.ts";
 export { camelToKebabCase } from "#/src/camel-to-kebab-case.ts";
 export { type CascaderFormatValueInput, type CascaderOption } from "#/src/cascader-data.ts";
 export { type CascaderSafeAreaPolygonOptions } from "#/src/cascader-hover.ts";
@@ -324,6 +357,13 @@ export {
   createAccordion,
 } from "#/src/create-accordion.ts";
 export {
+  type AppShellResizeController,
+  type AppShellResizeOptions,
+  type AppShellResizeSection,
+  type AppShellResizeSectionController,
+  createAppShellResize,
+} from "#/src/create-app-shell-resize.ts";
+export {
   type AutocompleteStore,
   type AutocompleteStoreOptions,
   createAutocomplete,
@@ -357,6 +397,11 @@ export {
   type MultiSelectStore,
   type MultiSelectStoreOptions,
 } from "#/src/create-multi-select.ts";
+export {
+  type NumberInputChange,
+  type NumberInputHandlers,
+  type NumberInputValues,
+} from "#/src/create-number-field.ts";
 export { type PillReorderProps } from "#/src/create-pills-reorder.ts";
 export {
   createPinInput,
@@ -369,6 +414,11 @@ export {
   type StepperController,
   type StepperControllerOptions,
 } from "#/src/create-stepper.ts";
+export {
+  createTagsInput,
+  type TagsInputStore,
+  type TagsInputStoreOptions,
+} from "#/src/create-tags-input.ts";
 export {
   createTheme,
   type OsechiTheme,
@@ -482,6 +532,8 @@ export {
 } from "#/src/persona-presence.ts";
 export { type PersonaSize } from "#/src/persona-size.ts";
 export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
+export { type PhoneInputCountryData } from "#/src/phone-countries.ts";
+export { type PhoneInputChangeDetails } from "#/src/phone-value.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
@@ -491,6 +543,7 @@ export {
   type PopoverContextMenuChildProps,
   type PopoverContextMenuProps,
 } from "#/src/popover-context-menu.tsx";
+export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

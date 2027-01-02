@@ -16,6 +16,24 @@ function Preview() {
 }
 ```
 
+`ExpandingStatus` is a small status, such as a call, a timer or an upload, that grows in place into a card when it is pressed:
+
+```tsx
+import { ExpandingStatus } from "@osechi/animated";
+
+function CurrentCall() {
+  return (
+    <ExpandingStatus position="top">
+      <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+      <ExpandingStatus.Details>
+        <p>Front desk</p>
+        <button type="button">Hang up</button>
+      </ExpandingStatus.Details>
+    </ExpandingStatus>
+  );
+}
+```
+
 ## Styles and peers
 
 A component needs a build with the Solid plugin and the two stylesheets, in either order. The first holds the tokens that the second reads. In a Tailwind v4 app, import `@osechi/core/tailwind.css` and `@osechi/animated/tailwind.css` in their place.
@@ -24,7 +42,9 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `DeviceFrameProps`.
+The package exports each component below with its props type, such as `DeviceFrameProps`. Each member a component carries, such as `ExpandingStatus.Target`, is exported under its own name too, such as `ExpandingStatusTarget`.
 
 - `DeviceFrame`, with `DeviceFrameProps`
+- `ExpandingStatus`, with `ExpandingStatusProps`, carries `ExpandingStatus.Target`, `ExpandingStatus.Details`
+- `HoldConfirm`, with `HoldConfirmProps`
 - `StatusIcon`, with `StatusIconProps`

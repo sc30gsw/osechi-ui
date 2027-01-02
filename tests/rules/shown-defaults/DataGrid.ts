@@ -9,6 +9,13 @@ export const dataGridDefaults = {
     withRowBorders: "true",
     withScrollArea: "true",
     withTableBorder: "true",
+    withTreeLines: "true",
+  },
+  DataGridFooter: {
+    hideWithOnePage: "true",
+    pagination: '"pages"',
+    statusFormat: '"compact"',
+    withPageSize: "true",
   },
   DataGridSelectionBar: { floatingPosition: '"grid"', withCloseButton: "true" },
 } satisfies { readonly [Name in keyof LibraryExports]?: Readonly<Record<string, string>> };

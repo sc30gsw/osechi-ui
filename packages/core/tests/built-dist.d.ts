@@ -14,10 +14,22 @@ declare module "#/dist/css-syntax.js" {
   export * from "#/src/css-syntax.ts";
 }
 
+declare module "#/dist/after-transitions.js" {
+  export * from "#/src/after-transitions.ts";
+}
+
+declare module "#/dist/breadcrumbs-rows.js" {
+  export * from "#/src/breadcrumbs-rows.ts";
+}
+
 declare module "#/dist/radio-arrows.js" {
   export * from "#/src/radio-arrows.ts";
 }
 
 declare module "#/dist/authoring.js" {
   export * from "#/src/authoring.ts";
+}
+
+declare module "#/dist/ui-sdk.js" {
+  export * from "#/src/ui-sdk.ts";
 }

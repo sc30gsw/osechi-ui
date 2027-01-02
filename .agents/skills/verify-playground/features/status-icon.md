@@ -4,7 +4,7 @@ A `StatusIcon` of `@osechi/animated` is a small round mark that says how a piece
 
 ## Sub-features
 
-- `status-icon-status`: `Wait`, `Run`, `Finish`, `Fail` and `Cancel` each show the mark of one status. From running to done, the arc closes to a ring, the disc fills and the check is drawn.
+- `status-icon-status`: `Wait`, `Run`, `Finish`, `Fail` and `Cancel` each show the mark of one status: grey, the primary colour, green, red and grey. The check, the exclamation mark and the cross are drawn, and the mark bounces once. From running to done, the arc closes to a ring first.
 - `status-icon-value`: `At 60%` gives the mark a value. While it runs, the ring fills to the value and does not turn.
 - `status-icon-look`: `Large` and `Own colour` change its size and its colour.
 - `status-icon-name`: `Text tells it` takes its label away, so a screen reader reads the text beside it alone.

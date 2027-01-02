@@ -52,6 +52,8 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
       fixture: framed(),
       assert: (rendered) => {
         expect(frameSize(rendered), "no device").toEqual([315, 664]);
+        rendered.update({ device: "android" });
+        expect(frameSize(rendered), "android").toEqual([315, 664]);
         rendered.update({ device: "tablet" });
         expect(frameSize(rendered), "tablet").toEqual([315, 419]);
         rendered.update({ device: "browser" });
@@ -114,6 +116,28 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         expect(cornerOf(rendered), "twice as wide").toBeCloseTo(narrow * 2, 0);
         rendered.update({ w: 401, orientation: "landscape" });
         expect(cornerOf(rendered), "as high as the first was wide").toBeCloseTo(narrow, 0);
+      },
+      status: "holds",
+    },
+    {
+      id: "DeviceFrame.device.android",
+      says: "an Android phone has tighter corners and a thinner edge around its screen than a phone, and the same cameras",
+      about: "prop device",
+      fixture: framed(),
+      assert: (rendered) => {
+        const edge = () =>
+          rendered.at({ part: "screen" }).getBoundingClientRect().left -
+          rendered.at({ part: "frame" }).getBoundingClientRect().left;
+        const phone = { corner: cornerOf(rendered), edge: edge() };
+        rendered.update({ device: "android" });
+        expect(cornerOf(rendered), "its corners").toBeLessThan(phone.corner);
+        expect(edge(), "its edge").toBeLessThan(phone.edge);
+        const camera = () => sizeOf(rendered.at({ part: "camera" }));
+        expect(camera(), "no camera given").toEqual([16, 16]);
+        rendered.update({ camera: "pill" });
+        expect(camera(), "pill").toEqual([93, 27]);
+        rendered.update({ camera: "none" });
+        expect(drawn(rendered, "camera"), "none").toBe(0);
       },
       status: "holds",
     },
@@ -200,6 +224,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         rendered.update({ w: 240 });
         expect(shown().length, "narrow").toBe(5);
         expect(textHeight(), "the text").toBe(10);
+        rendered.update({ address: "a-longer-name.example.com/with/a/path" });
         const [address = 0] = sizeOf(rendered.at({ part: "address" }));
         expect(address, "the address").toBeGreaterThan(240 / 4);
       },
@@ -281,7 +306,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         };
         for (const width of [111, 153, 301, 109.48, 574]) {
           around.style.width = `${width}px`;
-          for (const device of ["phone", "tablet", "browser"]) {
+          for (const device of ["phone", "android", "tablet", "browser"]) {
             for (const orientation of ["portrait", "landscape"]) {
               for (const dir of ["ltr", "rtl"]) {
                 rendered.update({ device, orientation, dir });

@@ -17,7 +17,7 @@ type ShownValue<T> = [
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
 const pressedForTheUser = new WeakSet<Event>();
-const landing = new WeakSet<Event>();
+const flushes = new Set<() => unknown>();
 
 const isPressOfTheUser = (event: Event) =>
   (event.isTrusted && presses.has(event.type)) || pressedForTheUser.has(event);
@@ -35,15 +35,61 @@ export function clickForTheUser(element: HTMLElement): void {
   element.removeEventListener("click", mark, { capture: true });
 }
 
+export const isFlushing = () => flushes.size > 0;
+
+export function whileFlushing<T>(run: () => T): T {
+  flushes.add(run);
+  try {
+    return run();
+  } finally {
+    flushes.delete(run);
+  }
+}
+
 export function landUserPress(): void {
   const { event } = window;
-  if (event === undefined || !isPressOfTheUser(event) || landing.has(event)) return;
-  landing.add(event);
+  if (isFlushing() || event === undefined || !isPressOfTheUser(event)) return;
+  whileFlushing(flush);
+}
+
+type Press = {
+  readonly tellAStep: (isHeldByTheApp: () => boolean, tell: () => void) => void;
+};
+
+const pressesUnderWay: (Press | undefined)[] = [];
+
+export const pressUnderWay = () => pressesUnderWay.at(-1);
+
+function during(press: Press | undefined, run: () => void): void {
+  pressesUnderWay.push(press);
   try {
-    flush();
+    untrack(run);
   } finally {
-    landing.delete(event);
+    pressesUnderWay.pop();
   }
+}
+
+export function inOnePress(
+  ask: () => void,
+  options: {
+    readonly landsAfterEachStep?: () => boolean;
+    readonly beforeTheFirstStepIsTold?: () => void;
+  } = {},
+): void {
+  let isFirst = true;
+  const tellBeforeTheFirst = () => {
+    if (isFirst) options.beforeTheFirstStepIsTold?.();
+    isFirst = false;
+  };
+  const tellAStep: Press["tellAStep"] = (isHeldByTheApp, tell) =>
+    during(undefined, () => {
+      if (!isHeldByTheApp()) landUserPress();
+      tellBeforeTheFirst();
+      tell();
+      if (options.landsAfterEachStep?.() ?? true) landUserPress();
+    });
+  during({ tellAStep }, ask);
+  during(undefined, tellBeforeTheFirst);
 }
 
 export function landUserFocus(): void {

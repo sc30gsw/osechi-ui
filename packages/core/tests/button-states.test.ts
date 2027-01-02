@@ -1,5 +1,10 @@
 import { expect, test } from "vite-plus/test";
-import { type ButtonInteraction, decideButtonClick } from "#/src/button-states.ts";
+import {
+  type ButtonInteraction,
+  type ButtonLoadingPhase,
+  decideButtonClick,
+  nextLoadingPhase,
+} from "#/src/button-states.ts";
 
 const cases: [state: ButtonInteraction, callsHandler: boolean][] = [
   [{ disabled: true, dataDisabled: false, loading: false }, false],
@@ -14,3 +19,31 @@ test.each(cases)(
     expect(decideButtonClick(state)).toEqual({ callsHandler });
   },
 );
+
+const phases: [
+  phase: ButtonLoadingPhase,
+  next: Record<"loads" | "loadsAtItsEnd" | "stops" | "stopsAtItsEnd", ButtonLoadingPhase>,
+][] = [
+  ["idle", { loads: "entering", loadsAtItsEnd: "entering", stops: "idle", stopsAtItsEnd: "idle" }],
+  [
+    "entering",
+    { loads: "entering", loadsAtItsEnd: "loading", stops: "leaving", stopsAtItsEnd: "leaving" },
+  ],
+  [
+    "loading",
+    { loads: "loading", loadsAtItsEnd: "loading", stops: "leaving", stopsAtItsEnd: "leaving" },
+  ],
+  [
+    "leaving",
+    { loads: "entering", loadsAtItsEnd: "entering", stops: "leaving", stopsAtItsEnd: "idle" },
+  ],
+];
+
+test.each(phases)("from %s the loader goes on with the loading that is asked", (phase, next) => {
+  expect({
+    loads: nextLoadingPhase(phase, true, false),
+    loadsAtItsEnd: nextLoadingPhase(phase, true, true),
+    stops: nextLoadingPhase(phase, false, false),
+    stopsAtItsEnd: nextLoadingPhase(phase, false, true),
+  }).toEqual(next);
+});

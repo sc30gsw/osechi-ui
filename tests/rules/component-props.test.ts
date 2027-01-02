@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { afterAll, expect, test } from "vite-plus/test";
 import {
   componentPropsOf,
   type Control,
@@ -11,6 +11,15 @@ import { repositoryRoot } from "#/scripts/repository.ts";
 import { palettes, shades } from "#/packages/core/src/color-table.ts";
 import { openSpecProgram } from "#/scripts/component-spec.ts";
 import { openProgram, stringLiteralTypesOf, ts, virtualFile } from "#/scripts/syntax.ts";
+
+let wholeLibrary: ReturnType<typeof openSpecProgram> | undefined;
+
+function openLibraryOnce() {
+  wholeLibrary ??= openSpecProgram();
+  return wholeLibrary;
+}
+
+afterAll(() => wholeLibrary?.program.dispose());
 
 const probe = `import type { JSX } from "@solidjs/web";
 
@@ -208,7 +217,7 @@ test(
     );
     expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
     expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
-    const gridProps = libraryComponentProps().Grid;
+    const gridProps = openLibraryOnce().components.find(({ name }) => name === "Grid")?.props ?? [];
     for (const name of ["classes", "styles", "unstyled"]) {
       expect(gridProps.find((prop) => prop.name === name)).toMatchObject({
         shared: true,
@@ -360,26 +369,22 @@ test(
 const docComment = /^\s*\/\*\*/;
 
 test("each public prop of every component the library exports has at most one documented declaration, so its description is one comment and not several run together", () => {
-  const { program, components } = openSpecProgram();
-  try {
-    const twice = components.flatMap(({ name, props }) =>
-      props.flatMap(({ name: prop, declarations }) => {
-        const documented = new Set(
-          declarations.filter((declaration) => docComment.test(declaration.getFullText())),
-        ).size;
-        return documented > 1
-          ? [
-              `${name}: the prop ${prop} is documented on ${documented} declarations, so its description runs their comments together. Document it on one declaration, the type that gives it.`,
-            ]
-          : [];
-      }),
-    );
+  const { components } = openLibraryOnce();
+  const twice = components.flatMap(({ name, props }) =>
+    props.flatMap(({ name: prop, declarations }) => {
+      const documented = new Set(
+        declarations.filter((declaration) => docComment.test(declaration.getFullText())),
+      ).size;
+      return documented > 1
+        ? [
+            `${name}: the prop ${prop} is documented on ${documented} declarations, so its description runs their comments together. Document it on one declaration, the type that gives it.`,
+          ]
+        : [];
+    }),
+  );
 
-    expect(components.length).toBeGreaterThan(0);
-    expect(twice).toEqual([]);
-  } finally {
-    program.dispose();
-  }
+  expect(components.length).toBeGreaterThan(0);
+  expect(twice).toEqual([]);
 });
 
 const sharedDefaultsProbe = `import type { JSX } from "@solidjs/web";
@@ -471,8 +476,7 @@ test(
   "everyValueOf takes exactly the public props whose spec holds every value: for every exported component, ClosedPropsOf names, among its public props, those that carry values, booleans among them",
   { tags: ["rule:stories-component-specification"] },
   () => {
-    const { program: specProgram, components } = openSpecProgram();
-    specProgram.dispose();
+    const { components } = openLibraryOnce();
     const closedOf = (name: string) => `Closed${name}`;
     const libraries = libraryEntries.map((_, at) => `typeof library${at}`).join(" & ");
     const probe = virtualFile(
@@ -593,6 +597,8 @@ type NoOpProps = {
   scale?: (from: number) => number;
   text?: () => string;
   later?: () => Promise<string>;
+  settings?: () => { size?: number } & { tone?: string };
+  both?: { stop: () => void } & { start: () => void };
   made?: () => Date;
 };
 
@@ -608,12 +614,16 @@ test("a hash import and Storybook's relative import of component-props are one m
   const { componentPropsModule: relative } =
     await import("#/apps/storybook/tests/support/component-props-module.ts");
   expect(hashed.libraryComponentProps).toBe(relative.libraryComponentProps);
-  hashed.libraryComponentProps();
-  relative.forgetComponentProps(libraryEntries);
-  expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
+  const entries = [virtualFile(probe, ".tsx")];
+  const before = hashed.libraryComponentProps(entries);
+  expect(relative.libraryComponentProps(entries)).toBe(before);
+  relative.forgetComponentProps(entries);
+  const after = hashed.libraryComponentProps(entries);
+  expect(after).not.toBe(before);
+  expect(relative.libraryComponentProps(entries)).toBe(after);
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list, a record of any keys or a promise of these, and one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a number, a text, a list, a record of any keys, an object whose keys are all optional or a promise of these, or an intersection of objects of callbacks, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -636,6 +646,11 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     scale: { kind: "no-op", noOp: { returns: { gives: 0 } } },
     text: { kind: "no-op", noOp: { returns: { gives: "" } } },
     later: { kind: "no-op", noOp: { returns: { resolves: { gives: "" } } } },
+    settings: { kind: "no-op", noOp: { returns: { gives: {} } } },
+    both: {
+      kind: "no-op",
+      noOp: { members: { stop: { returns: "nothing" }, start: { returns: "nothing" } } },
+    },
     made: undefined,
   });
 });

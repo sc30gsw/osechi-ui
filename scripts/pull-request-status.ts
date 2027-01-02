@@ -8,6 +8,7 @@ export type PullRequest = {
   draft: boolean;
   mergeableState: string;
   baseRef: string;
+  headRef: string;
   headSha: string;
 };
 
@@ -27,7 +28,11 @@ export type CheckRun = {
 
 type Verdict = "can merge" | "pending" | "blocked";
 
-type Status = { verdict: Verdict; head: string; lines: string[] };
+export type SourceCopy =
+  | { kind: "same" | "absent" }
+  | { kind: "behind" | "apart"; headSha: string };
+
+type Status = { verdict: Verdict; onGithubOnly: boolean; head: string; lines: string[] };
 
 type Reading = { blockers: string[]; pending: string[]; notes: string[] };
 
@@ -118,33 +123,90 @@ function latestRun(
     );
 }
 
+function hasPassed({ conclusion }: CheckRun): boolean {
+  return conclusion !== null && passingConclusions.has(conclusion);
+}
+
+function newestOf(runs: readonly CheckRun[]): CheckRun[] {
+  return runs.filter(
+    (run) => run === latestRun(runs, { context: run.name, integrationId: run.appId }),
+  );
+}
+
+function finished({ name, conclusion }: CheckRun, head: string): string {
+  const hint = name === "newest-releases" ? ` ${newestReleasesHint}` : "";
+  return `check \`${name}\` finished ${conclusion ?? "without a conclusion"} on ${head}.${hint}`;
+}
+
+function readingWithoutRule(head: string, runs: readonly CheckRun[], recorded: boolean): Reading {
+  const newest = newestOf(runs);
+  const ended = newestOf(
+    runs.filter(
+      (run) =>
+        run.status === "completed" && (run.conclusion !== "cancelled" || newest.includes(run)),
+    ),
+  );
+  const unfinished = newest.filter(({ status }) => status !== "completed");
+  return {
+    blockers: ended.filter((run) => !hasPassed(run)).map((run) => `The ${finished(run, head)}`),
+    pending: recorded
+      ? []
+      : [
+          `No record here or on TanStack Source says that the local checks passed on ${head}. Run node scripts/open-checked-pull-request.ts, or run this again in the checkout that ran it.`,
+        ],
+    notes: [
+      "The default branch has no rule that requires a check, so the local record, both heads and any red check decide.",
+      ...(recorded ? [`The local checks passed on ${head}.`] : []),
+      ...(unfinished.length === 0
+        ? []
+        : [
+            `Still to end on ${head}: ${unfinished.map(({ name }) => `\`${name}\``).join(", ")}. A merge does not wait for them, but one that ends red blocks it.`,
+          ]),
+    ],
+  };
+}
+
 function checkReading(
   head: string,
   required: readonly RequiredCheck[],
   runs: readonly CheckRun[],
 ): Reading {
-  const reading: Reading = {
-    blockers:
-      required.length === 0 ? ["No required check was found in the default branch's rules."] : [],
-    pending: [],
-    notes: [],
-  };
+  const reading: Reading = { blockers: [], pending: [], notes: [] };
   for (const check of required) {
     const run = latestRun(runs, check);
     if (run === undefined) {
       reading.pending.push(`Required check \`${check.context}\` has not reported on ${head}.`);
     } else if (run.status !== "completed") {
       reading.pending.push(`Required check \`${check.context}\` is ${run.status} on ${head}.`);
-    } else if (run.conclusion !== null && passingConclusions.has(run.conclusion)) {
+    } else if (hasPassed(run)) {
       reading.notes.push(`Required check \`${check.context}\` passed on ${head}.`);
     } else {
-      const hint = check.context === "newest-releases" ? ` ${newestReleasesHint}` : "";
-      reading.blockers.push(
-        `Required check \`${check.context}\` finished ${run.conclusion ?? "without a conclusion"} on ${head}.${hint}`,
-      );
+      reading.blockers.push(`Required ${finished(run, head)}`);
     }
   }
   return reading;
+}
+
+function sourceReading(head: string, copy: SourceCopy): Reading {
+  const noted = (note: string): Reading => ({ blockers: [], pending: [], notes: [note] });
+  switch (copy.kind) {
+    case "same":
+      return { blockers: [], pending: [], notes: [] };
+    case "absent":
+      return noted("TanStack Source has no open pull request of this branch.");
+    case "behind":
+      return noted(
+        `TanStack Source still holds ${sha7(copy.headSha)}, which is older than ${head}, so it refuses the merge.`,
+      );
+    case "apart":
+      return {
+        blockers: [],
+        pending: [
+          `TanStack Source holds ${sha7(copy.headSha)}, which ${head} on GitHub does not contain. Wait until both hold one commit, then run this again.`,
+        ],
+        notes: [],
+      };
+  }
 }
 
 export function statusOf(input: {
@@ -153,8 +215,10 @@ export function statusOf(input: {
   owners: readonly OwningPullRequest[];
   required: readonly RequiredCheck[];
   runs: readonly CheckRun[];
+  recorded: boolean;
+  copy: SourceCopy;
 }): Status {
-  const { pull, defaultBranch, owners, required, runs } = input;
+  const { pull, defaultBranch, owners, required, runs, recorded, copy } = input;
   const head = sha7(pull.headSha);
   const own: Reading = {
     blockers: [
@@ -165,10 +229,13 @@ export function statusOf(input: {
     pending: [],
     notes: [],
   };
+  const isOpen = pull.state === "open";
   const readings = [
     own,
-    pull.state === "open" ? mergeabilityReading(pull) : { blockers: [], pending: [], notes: [] },
-    checkReading(head, required, runs),
+    ...(isOpen ? [mergeabilityReading(pull)] : []),
+    ...(required.length > 0 ? [checkReading(head, required, runs)] : []),
+    ...(isOpen && required.length === 0 ? [readingWithoutRule(head, runs, recorded)] : []),
+    ...(isOpen ? [sourceReading(head, copy)] : []),
   ];
   const blockers = readings.flatMap((reading) => reading.blockers);
   const pending = readings.flatMap((reading) => reading.pending);
@@ -176,6 +243,7 @@ export function statusOf(input: {
     blockers.length > 0 ? "blocked" : pending.length > 0 ? "pending" : "can merge";
   return {
     verdict,
+    onGithubOnly: copy.kind !== "same",
     head,
     lines: [
       ...blockers.map((line) => `blocker: ${line}`),
@@ -185,10 +253,10 @@ export function statusOf(input: {
   };
 }
 
-export function describeStatus({ verdict, head, lines }: Status): string {
+export function describeStatus({ verdict, onGithubOnly, head, lines }: Status): string {
   const closing = {
-    "can merge": `CAN MERGE on ${head}.`,
-    pending: `PENDING on ${head}: this is not a verdict, run it again once the checks report.`,
+    "can merge": `CAN MERGE on ${head}${onGithubOnly ? ", but only on GitHub" : ""}.`,
+    pending: `PENDING on ${head}: this is not a verdict, run it again once what is pending above has ended.`,
     blocked: `BLOCKED on ${head}.`,
   }[verdict];
   return [...lines, closing].join("\n");
@@ -208,6 +276,7 @@ export function parsePullRequest(pull: unknown): PullRequest {
     draft: draft === true,
     mergeableState: textOf(field(pull, "mergeable_state"), "the pull request's mergeable_state"),
     baseRef: textOf(field(field(pull, "base"), "ref"), "the pull request's base ref"),
+    headRef: textOf(field(field(pull, "head"), "ref"), "the pull request's head ref"),
     headSha: textOf(field(field(pull, "head"), "sha"), "the pull request's head sha"),
   };
 }

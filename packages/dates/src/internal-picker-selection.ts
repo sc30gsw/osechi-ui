@@ -1,11 +1,12 @@
+import { inOnePress } from "@osechi/core/authoring";
 import type { CalendarController } from "#/src/create-calendar.ts";
-import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
 import type { PickerSettings } from "#/src/internal-picker-settings.ts";
-import { datesOf, type SelectedDates, type WriteDate } from "#/src/internal-selected-dates.ts";
+import { createHeldDates } from "#/src/internal-held-dates.ts";
+import { datesOf, type WriteDate } from "#/src/internal-selected-dates.ts";
 import { type Selection, selectionAfter, type SelectionEvent } from "#/src/internal-selection.ts";
 import { dateMarks } from "#/src/internal-selection-marks.ts";
-import { createStagedValue } from "#/src/internal-staged-value.ts";
 import type {
   CalendarLevel,
   DatePickerType,
@@ -22,19 +23,8 @@ export function createPickerSelection(
   period: Period,
   writes: { readonly value?: WriteDate; readonly preset?: WriteDate } = {},
 ) {
-  const given = createMemo(() =>
-    props.value === undefined ? undefined : datesOf(props.type, props.value, writes.value),
-  );
-  const first = () => datesOf(props.type, props.defaultValue, writes.value);
-  const held = createStagedValue<SelectedDates>({
-    value: given,
-    defaultValue: first,
-    finalValue: first,
-    onChange: ({ value }) => props.onChange?.(value),
-  });
-  const ofThisType = (selected: SelectedDates) =>
-    selected.type === props.type ? selected : first();
-  const selected = createMemo(() => ofThisType(held.value()));
+  const held = createHeldDates(props, writes.value);
+  const { selected } = held;
   const [selection, setSelection] = createSignal<Selection>(
     (before) =>
       selectionAfter(
@@ -44,30 +34,17 @@ export function createPickerSelection(
       ).selection,
     { equals: isSameSelection },
   );
-  const type = createMemo(() => props.type);
-  const askInTheNewShape = () => {
-    if (held.latest().type !== props.type && !held.controlled()) held.ask(first());
-  };
-  createEffect(type, (_, before) => {
-    if (before === undefined) return undefined;
-    let isCurrent = true;
-    onFlush(() => {
-      if (isCurrent) askInTheNewShape();
-    });
-    return () => {
-      isCurrent = false;
-    };
-  });
   const take = (event: SelectionEvent) => {
     const step = untrack(() =>
-      selectionAfter({ selected: ofThisType(held.latest()), hovered: selection().hovered }, event, {
+      selectionAfter({ selected: held.latest(), hovered: selection().hovered }, event, {
         period,
         allowDeselect: props.allowDeselect,
         allowSingleDateInRange: props.allowSingleDateInRange,
       }),
     );
     setSelection(step.selection);
-    if (step.requested) held.ask(step.requested);
+    const { requested } = step;
+    if (requested) inOnePress(() => held.ask(requested));
   };
   return {
     pick: (date: DateStringValue) => {
@@ -91,9 +68,11 @@ export function createPickerSelection(
       );
       const [firstDate = null] = [dates.value].flat();
       if (dates.type === "multiple" && firstDate === null) return;
-      if (firstDate !== null) calendar.setDate(firstDate);
-      calendar.setLevel(level);
-      take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      inOnePress(() => {
+        if (firstDate !== null) calendar.setDate(firstDate);
+        calendar.setLevel(level);
+        take({ kind: "preset", selected: datesOf(dates.type, dates.value, writes.value) });
+      });
     },
     marksOf: (date: DateStringValue) => {
       const { autofocus, ...marks } = dateMarks(selection(), date, period);

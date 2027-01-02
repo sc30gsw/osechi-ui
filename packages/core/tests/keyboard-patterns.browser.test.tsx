@@ -3,16 +3,20 @@ import { createSignal, For } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { JSX } from "@solidjs/web";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import { files } from "#/tests/tree-pages.tsx";
 
 const {
   Accordion,
   AlphaSlider,
+  AngleSlider,
   Cascader,
   Checkbox,
   Chip,
   Combobox,
+  CompareSlider,
   createCombobox,
   HueSlider,
   Menu,
@@ -21,10 +25,12 @@ const {
   Radio,
   SegmentedControl,
   Slider,
+  Spoiler,
   Switch,
   Tabs,
   Tree,
 } = library;
+const { ExpandingStatus } = await builtLibraries<LibraryExports>();
 
 type Case = {
   readonly builtBy: readonly string[];
@@ -248,7 +254,28 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       opensFirst: true,
     },
   },
-  disclosure: { Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) } },
+  disclosure: {
+    ExpandingStatus: {
+      builtBy: ["packages/animated/src/ExpandingStatus.tsx"],
+      view: () => (
+        <ExpandingStatus>
+          <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+          <ExpandingStatus.Details>
+            <button type="button">Hang up</button>
+          </ExpandingStatus.Details>
+        </ExpandingStatus>
+      ),
+    },
+    Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) },
+    Spoiler: {
+      builtBy: ["packages/core/src/Spoiler.tsx"],
+      view: () => (
+        <Spoiler maxHeight={40} showLabel="Show more" hideLabel="Show less" transitionDuration={0}>
+          <div style={{ height: "120px" }}>Notes</div>
+        </Spoiler>
+      ),
+    },
+  },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
   menubar: noComponentYet,
@@ -279,6 +306,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     },
   },
   slider: {
+    CompareSlider: {
+      builtBy: ["packages/core/src/compare-slider-handle.tsx"],
+      view: () => <CompareSlider aria-label="Spring and autumn" before="Spring" after="Autumn" />,
+    },
     Slider: {
       builtBy: ["packages/core/src/slider-thumb.tsx"],
       view: () => <Slider defaultValue={40} thumbLabel="Volume" />,
@@ -289,6 +320,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     },
     HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
     AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
+    AngleSlider: {
+      builtBy: ["packages/core/src/AngleSlider.tsx"],
+      view: () => <AngleSlider defaultValue={90} aria-label="Heading" />,
+    },
   },
   switch: {
     "Switch with a label": {

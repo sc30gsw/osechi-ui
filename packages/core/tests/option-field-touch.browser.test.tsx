@@ -7,7 +7,8 @@ import { atRest } from "#/tests/moments.ts";
 import { mounted, pageOf } from "#/tests/touch-page.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Autocomplete, FileInput, Select } = (await import("#/dist/index.js")) as typeof Library;
+const { Autocomplete, FileInput, PhoneInput, Select } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -50,4 +51,21 @@ test.each(pressables)(
 test.each([pressables[1]])(
   "on a touch screen a finger has 40px or more for %s of FileInput",
   givesAFingerRoom(() => <FileInput clearable defaultValue={new File(["a"], "tea.png")} />),
+);
+
+test.each([["the country button", ".osechi-PhoneInput-countryButton"]])(
+  "on a touch screen a finger has 40px or more for %s of PhoneInput",
+  givesAFingerRoom(() => <PhoneInput size="xs" m="lg" />),
+);
+
+test.each([pressables[0]])(
+  "on a touch screen a finger has 40px or more for %s of PhoneInput",
+  givesAFingerRoom(() => (
+    <PhoneInput
+      size="xs"
+      dropdownOpened
+      onlyCountries={["us", "jp"]}
+      comboboxProps={opened.comboboxProps}
+    />
+  )),
 );

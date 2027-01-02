@@ -340,7 +340,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
     undefined;
 
-  const drawn = (message: Message, content: () => JSX.Element) => (
+  const drawn = (message: Message, words: () => JSX.Element, mark?: () => JSX.Element) => (
     <span
       {...part("message")}
       ref={(element) => {
@@ -352,7 +352,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       data-named={isNamed(message) ? "" : undefined}
       hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
     >
-      {content()}
+      {mark?.()}
+      <Show when={hasWords(message)}>
+        <span>{words()}</span>
+      </Show>
     </span>
   );
   const left = children(() => props.leftSection);
@@ -390,11 +393,8 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     </Show>
   );
   const outcome = (reached: Outcome) =>
-    drawn(reached, () => (
-      <>
-        <Show when={placeOfTheMark() === "message"}>{markOf(reached, false)}</Show>
-        {given[reached]()}
-      </>
+    drawn(reached, given[reached], () => (
+      <Show when={placeOfTheMark() === "message"}>{markOf(reached, false)}</Show>
     ));
 
   return (

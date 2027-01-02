@@ -115,6 +115,12 @@ async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>
   }
 }
 
+const wordsInParts = () => [
+  "Pay ",
+  inTheBrowser(() => Object.assign(document.createElement("span"), { textContent: "now" })),
+  " please",
+];
+
 const shownText = (root: HTMLElement) => root.querySelector("[data-shown]")?.textContent;
 const statusOf = (root: HTMLElement) => root.dataset.status;
 
@@ -594,6 +600,25 @@ const statusEntries: HoldConfirmEntry[] = [
           (message) => getComputedStyle(message).visibility === "visible",
         );
         expect(named.map(({ textContent }) => textContent).join(""), status).toContain(label);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.doneLabel.spaces",
+    says: "words with an element inside keep the spaces around it",
+    about: "prop doneLabel",
+    fixture: button({ hint: wordsInParts(), doneLabel: wordsInParts() }),
+    assert: ({ all, update }) => {
+      const widths = () =>
+        all({ part: "message" })
+          .filter(({ dataset }) => dataset.message === "hint" || dataset.message === "done")
+          .map((message) => message.getBoundingClientRect().width);
+      const inParts = widths();
+      update({ hint: "Pay now please", doneLabel: "Pay now please" });
+      expect(inParts).toHaveLength(2);
+      for (const [index, width] of widths().entries()) {
+        expect(inParts[index]).toBeCloseTo(width, 0);
       }
     },
     status: "holds",

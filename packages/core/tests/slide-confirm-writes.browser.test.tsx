@@ -25,6 +25,9 @@ afterEach(() => {
 const label = "Slide to pay";
 const hint = "Press again to pay";
 
+const spoken = () =>
+  [...document.querySelectorAll("[aria-live]")].map(({ textContent }) => textContent).join("");
+
 const ways = ["a slide", "a second press"] as const;
 
 test.for(ways)(
@@ -285,7 +288,7 @@ test("the label never shows a new amount while onConfirm still reads the old one
 });
 
 test.for(["doneLabel", "failedLabel"] as const)(
-  "a %s that gets its words while another part of the page still loads leaves no moment without words",
+  "a %s that gets its words while another part of the page still loads leaves no moment without words, and they are read out",
   async (prop) => {
     const loads = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
     const [version, setVersion] = createSignal<0 | 1>(0);
@@ -333,5 +336,45 @@ test.for(["doneLabel", "failedLabel"] as const)(
     loads[1].resolve("the second list");
     await pass(0);
     expect(wordsOfTheButton(), "once it has loaded").toBe("The words");
+    await pass(600);
+    expect(spoken(), "read out").toBe("The words");
   },
 );
+
+test("a refused action fails at once while its failedLabel loads for the first time", async () => {
+  const reason = Promise.withResolvers<string>();
+  const [isRefused, setRefused] = createSignal(false);
+  const Payment = () => {
+    const why = createMemo(() => reason.promise);
+    return (
+      <SlideConfirm
+        data-testid="button"
+        label={label}
+        hint={hint}
+        failedLabel={isRefused() ? why() : undefined}
+        onConfirm={() => {
+          setRefused(true);
+          return Promise.reject(new Error("refused"));
+        }}
+        onError={() => undefined}
+      />
+    );
+  };
+  using page = shown(() => (
+    <Loading fallback="Loading">
+      <Payment />
+    </Loading>
+  ));
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  await pass(0);
+  const button = page.get("button");
+  const now = () => [button.dataset.status, button.querySelector("[data-shown]")?.textContent];
+  button.click();
+  await pass(600);
+  button.click();
+  await pass(0);
+  expect(now(), "while it loads").toEqual(["failed", label]);
+  reason.resolve("No money");
+  await pass(0);
+  expect(now(), "once it has loaded").toEqual(["failed", "No money"]);
+});

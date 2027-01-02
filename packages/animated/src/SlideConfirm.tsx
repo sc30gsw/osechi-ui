@@ -507,7 +507,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
                 <CrossIcon />
               </span>
               <Show when={isBesideTheCross()}>{label()}</Show>
-              {given.failed()}
+              <Show when={hasWords("failed")}>{given.failed()}</Show>
             </>
           ))}
         </span>

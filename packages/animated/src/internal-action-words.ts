@@ -56,8 +56,9 @@ export function createActionWords(of: {
       const element = elements[message];
       const isAnOldFailure = message === "failed" && message === beforeTheHint;
       if (message !== "hint") beforeTheHint = message;
-      if (before === undefined || before.message === message) return;
-      if (message === "label" || isAnOldFailure) return;
+      if (before === undefined || message === "label") return;
+      const isNew = before.message !== message;
+      if (isNew ? isAnOldFailure : before.isSaid) return;
       if (!isSaid || element === undefined) return;
       announce(element.textContent ?? "", { doc: element.ownerDocument });
     },

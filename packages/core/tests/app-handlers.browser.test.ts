@@ -21,7 +21,7 @@ type Handler = keyof typeof events;
 const handlers = Object.keys(events) as Handler[];
 const onTheTarget = new Set<Handler>(["onClick", "onMouseEnter", "onMouseLeave"]);
 
-const unheardOnTheRefsElement: Partial<Record<ComponentName, readonly Handler[]>> = {
+const heardElsewhere: Partial<Record<ComponentName, readonly Handler[]>> = {
   PinInput: ["onMouseEnter", "onMouseLeave", "onFocus", "onBlur"],
   TimePicker: ["onFocus", "onBlur"],
   Tooltip: handlers.filter((handler) => !onTheTarget.has(handler)),
@@ -33,24 +33,27 @@ const whereAPressIsHeard: Partial<Record<ComponentName, object>> = {
   IconButton: { loading: false },
 };
 
-test.each(fixtureNames)("%s calls each handler its app gives once", (name) => {
-  const heard: Handler[] = [];
-  let element: Element | undefined;
-  inThePage(() =>
-    fixtureView(name, {
-      ...whereAPressIsHeard[name],
-      ...Object.fromEntries(
-        handlers.map((handler) => [
-          handler,
-          (event: Event) => {
-            if (event === events[handler]) heard.push(handler);
-          },
-        ]),
-      ),
-      ref: (given: Element) => (element = given),
-    }),
-  );
-  for (const handler of handlers) element?.dispatchEvent(events[handler]);
-  const unheard = unheardOnTheRefsElement[name] ?? [];
-  expect(heard).toEqual(handlers.filter((handler) => !unheard.includes(handler)));
-});
+test.each(fixtureNames)(
+  "%s calls each handler its app gives once for an event on the element of its ref, but those listed as heard elsewhere",
+  (name) => {
+    const heard: Handler[] = [];
+    let element: Element | undefined;
+    inThePage(() =>
+      fixtureView(name, {
+        ...whereAPressIsHeard[name],
+        ...Object.fromEntries(
+          handlers.map((handler) => [
+            handler,
+            (event: Event) => {
+              if (event === events[handler]) heard.push(handler);
+            },
+          ]),
+        ),
+        ref: (given: Element) => (element = given),
+      }),
+    );
+    for (const handler of handlers) element?.dispatchEvent(events[handler]);
+    const unheard = heardElsewhere[name] ?? [];
+    expect(heard).toEqual(handlers.filter((handler) => !unheard.includes(handler)));
+  },
+);

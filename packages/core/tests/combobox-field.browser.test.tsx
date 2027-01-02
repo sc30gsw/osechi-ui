@@ -402,7 +402,7 @@ function optionsPage() {
   return { page, store: held.store, setNames };
 }
 
-test("the option that the keys have selected is selected no more once it leaves the list", async () => {
+test("the option that the store has selected is selected no more once it leaves the list", async () => {
   const { page, store, setNames } = optionsPage();
   using _ = page;
   store.selectLastOption();

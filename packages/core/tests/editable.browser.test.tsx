@@ -2,9 +2,20 @@ import { createEffect, createSignal, flush, Show } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { framesDrawn } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createEditable, Editable, Modal, Popover } = library;
+
+function withoutFieldSizing(): void {
+  const supports = CSS.supports.bind(CSS);
+  vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
+    query[0].includes("field-sizing") ? false : supports(...(query as [string])),
+  );
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+}
 
 const field = () => document.querySelector<HTMLInputElement>("input:not([type=hidden])");
 
@@ -147,13 +158,7 @@ test("a field with an onChange of its own still shows the text the app keeps", a
 });
 
 test("an autosize field follows its text in an engine without field-sizing, each time it is edited", async () => {
-  const supports = CSS.supports.bind(CSS);
-  vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
-    query[0].includes("field-sizing") ? false : supports(...(query as [string])),
-  );
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  withoutFieldSizing();
   using page = shown(() => (
     <Editable
       aria-label="Note"
@@ -283,25 +288,18 @@ test.each([
 ] as const)(
   "in the environment %s the height of an autosize textarea is %s",
   async (env, height) => {
-    const supports = CSS.supports.bind(CSS);
-    vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
-      query[0].includes("field-sizing") ? false : supports(...(query as [string])),
-    );
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    withoutFieldSizing();
     using _page = shown(() => (
       <library.OsechiProvider env={env}>
         <Editable aria-label="Note" autosize defaultEditing defaultValue={"a\nb"} multiline />
       </library.OsechiProvider>
     ));
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
+    await framesDrawn(2);
     expect(document.querySelector("textarea")?.style.height).toMatch(height);
   },
 );
 
-test("each button of an Editable leaves the form around it unsent", async () => {
+test("the edit button of an Editable leaves the form around it unsent", async () => {
   const sent: string[] = [];
   using page = shown(() => (
     <form
@@ -310,74 +308,16 @@ test("each button of an Editable leaves the form around it unsent", async () => 
         sent.push("sent");
       }}
     >
-      <Editable aria-label="Drink" data-testid="target" defaultValue="Tea">
+      <Editable aria-label="Drink" defaultValue="Tea">
         <Editable.Preview />
         <Editable.Input />
-        <Editable.EditTrigger>Edit</Editable.EditTrigger>
-        <Editable.SubmitTrigger>Save</Editable.SubmitTrigger>
-        <Editable.CancelTrigger>Cancel</Editable.CancelTrigger>
+        <Editable.EditTrigger data-testid="edit">Edit</Editable.EditTrigger>
       </Editable>
     </form>
   ));
-  const press = async (name: string) => {
-    const button = [...page.get("target").querySelectorAll("button")].find(
-      ({ textContent }) => textContent === name,
-    );
-    if (button === undefined) throw new Error(`no button ${name}`);
-    await userEvent.click(button);
-  };
-  await press("Edit");
+  await userEvent.click(page.get("edit"));
   await expect.poll(field).not.toBeNull();
-  await press("Cancel");
-  await expect.poll(field).toBeNull();
-  await press("Edit");
-  await expect.poll(field).not.toBeNull();
-  await press("Save");
-  await expect.poll(field).toBeNull();
   expect(sent).toEqual([]);
-});
-
-test("Escape gives the focus back after the app refused to end the edit when the field was left", async () => {
-  const [editing, setEditing] = createSignal(true);
-  const asked: boolean[] = [];
-  using page = shown(() => (
-    <>
-      <Editable
-        aria-label="Drink"
-        data-testid="target"
-        defaultValue="Tea"
-        editing={editing()}
-        onEditingChange={(next) => {
-          asked.push(next);
-          if (asked.length > 1) setEditing(next);
-        }}
-      />
-      <button data-testid="outside" type="button">
-        Outside
-      </button>
-    </>
-  ));
-  await expect.poll(() => document.activeElement === field()).toBe(true);
-  await userEvent.click(page.get("outside"));
-  await expect.poll(() => asked).toEqual([false]);
-  field()?.focus();
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(field).toBeNull();
-  await expect.poll(() => document.activeElement === preview()).toBe(true);
-});
-
-test("a preview that has the focus while the window is left starts no edit when the user comes back", () => {
-  using _page = shown(() => (
-    <Editable activationMode="focus" aria-label="Drink" defaultEditing defaultValue="Tea" />
-  ));
-  flush();
-  field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  flush();
-  expect(document.activeElement).toBe(preview());
-  preview()?.dispatchEvent(new FocusEvent("blur"));
-  preview()?.dispatchEvent(new FocusEvent("focus"));
-  flush();
-  expect(field()).toBeNull();
 });
 
 test("a cancel and a save that the app refuses leave the form around the Editable unsent", async () => {

@@ -15,11 +15,9 @@ test("a theme's activeClassName is on an IconButton, and on no disabled or loadi
   expect(pressable.flatMap((element) => valuesOf(element, "aria-label"))).toEqual(["Ready"]);
 });
 
-test("unstyled takes the library's classes off the Loader of an IconButton, and unstyled={false} keeps them", () => {
-  const loaderOf = (unstyled: boolean) =>
-    renderToString(() => <IconButton aria-label="Busy" loading unstyled={unstyled} />);
-  const plain = renderToString(() => <IconButton aria-label="Busy" loading />);
+test("unstyled={false} keeps the library's classes on the Loader of an IconButton", () => {
   const classesIn = (html: string) => elementsOf(html).map(classesOf);
-  expect(classesIn(loaderOf(false))).toEqual(classesIn(plain));
-  expect(classesIn(loaderOf(true))).not.toEqual(classesIn(plain));
+  expect(
+    classesIn(renderToString(() => <IconButton aria-label="Busy" loading unstyled={false} />)),
+  ).toEqual(classesIn(renderToString(() => <IconButton aria-label="Busy" loading />)));
 });

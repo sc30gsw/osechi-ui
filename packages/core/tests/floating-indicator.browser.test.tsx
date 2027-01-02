@@ -795,14 +795,14 @@ test("it jumps in a test environment", () => {
 test("none of its own props is an attribute of its element", () => {
   const page = mounted({ displayAfterTransitionEnd: true }, "one");
   const written = page.drawn().getAttributeNames();
-  for (const prop of Object.keys({
-    target: true,
-    parent: true,
-    transitionDuration: true,
-    displayAfterTransitionEnd: true,
-    onTransitionStart: true,
-    onTransitionEnd: true,
-  } satisfies { [Prop in keyof Library.FloatingIndicatorProps]?: true })) {
+  for (const prop of [
+    "target",
+    "parent",
+    "transitionDuration",
+    "displayAfterTransitionEnd",
+    "onTransitionStart",
+    "onTransitionEnd",
+  ] satisfies (keyof Library.FloatingIndicatorProps)[]) {
     expect(written).not.toContain(prop.toLowerCase());
   }
 });

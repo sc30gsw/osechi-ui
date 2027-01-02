@@ -64,6 +64,13 @@ export const timePickerChoices = {
 
 export const timePickerOpenButton = "Choose from a list";
 
+export const timePickerBooking = {
+  open: "Book a table",
+  title: "Table",
+  time: "Time of the table",
+  closeButton: "Close the booking",
+} as const;
+
 export const timePickerListHeight = 120;
 
 export const timePickerReach = {

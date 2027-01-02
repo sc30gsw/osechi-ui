@@ -15,6 +15,11 @@ import { ComboboxEmpty } from "#/src/ComboboxEmpty.tsx";
 import { ComboboxGroup } from "#/src/ComboboxGroup.tsx";
 import { ComboboxOption } from "#/src/ComboboxOption.tsx";
 import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
+import {
+  besideTheSearch,
+  roomForAFinger,
+  scrollbarAtTheEdge,
+} from "#/src/options-dropdown-look.ts";
 import { itemsOf } from "#/src/options-filter.ts";
 import { compiledClass } from "#/src/part-sources.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
@@ -22,20 +27,6 @@ import { OptionsScrollArea } from "#/src/options-scroll-area.tsx";
 import type { ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 
 const styles = stylex.create({
-  area: {
-    marginInlineEnd: "calc(var(--combobox-padding) * -1)",
-    minHeight: 0,
-  },
-  shared: {
-    display: { default: null, '[data-floating-height="viewport"]': "flex" },
-    flexDirection: "column",
-  },
-  option: {
-    minHeight: {
-      default: null,
-      "@media (pointer: coarse)": "2.5rem",
-    },
-  },
   label: {
     flexBasis: 0,
     flexGrow: 1,
@@ -131,7 +122,7 @@ function DropdownOption<Value extends ComboboxOptionValue>(props: {
       disabled={isDisabled()}
       active={active()}
       mod={{ checked: checked() }}
-      class={props.of.unstyled ? undefined : compiledClass(styles.option)}
+      class={roomForAFinger(props.of.unstyled)}
       ref={(option: HTMLElement) => {
         option.addEventListener("click", () => {
           if (untrack(isRefused)) props.of.onRefused?.(props.item.value);
@@ -209,7 +200,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
     <Show when={props.withScrollArea !== false} fallback={list()}>
       <OptionsScrollArea
         maxDropdownHeight={props.maxDropdownHeight}
-        class={props.unstyled ? undefined : compiledClass(styles.area)}
+        class={scrollbarAtTheEdge(props.unstyled)}
         {...props.scrollAreaProps}
       >
         {list()}
@@ -220,7 +211,7 @@ export function OptionsDropdown<Value extends ComboboxOptionValue>(
     <ComboboxDropdown
       p={props.unstyled ? undefined : props.body?.padding}
       hidden={props.hidden || (isEmpty() && !hasSearch() && !rendersSomething(message()))}
-      class={hasSearch() && !props.unstyled ? compiledClass(styles.shared) : undefined}
+      class={hasSearch() ? besideTheSearch(props.unstyled) : undefined}
       onMouseDown={(event) => {
         if (event.target !== combobox.store.searchInput()) event.preventDefault();
       }}

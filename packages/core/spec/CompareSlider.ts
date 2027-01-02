@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, soon, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -404,7 +404,7 @@ const entries: readonly Entry[] = [
     }),
     assert: async (found) => {
       mouse(found.root, "mousemove", found.root, [150, 50]);
-      await expect.poll(() => now(found)).toBe(75);
+      await soon(() => expect(now(found)).toBe(75));
       expect(computed(found.at(part("divider")), "transition-duration")).toBe("0s");
       const control = found.at(part("before")).querySelector("button");
       if (control === null) throw new Error("the layer has no control");
@@ -435,7 +435,7 @@ const entries: readonly Entry[] = [
       expect(read(), "in a drag").toEqual(all("0s"));
       expect(handleOf(found).hasAttribute("data-dragging"), "dragged").toBe(true);
       mouse(document, "mouseup", found.root, [40, 50]);
-      await expect.poll(read, { message: "after it" }).toEqual(all("0.3s"));
+      await soon(() => expect(read(), "after it").toEqual(all("0.3s")));
       expect(handleOf(found).hasAttribute("data-dragging"), "let go").toBe(false);
     },
     status: "holds",

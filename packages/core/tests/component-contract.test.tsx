@@ -541,7 +541,8 @@ test(
       expect(name).toBe(`${carrier}${member}`);
       const fixture = fixtures[name as keyof typeof fixtures];
       if (fixture?.standalone) continue;
-      const named = dotted(fixture?.carrier ?? carrier);
+      const around = fixture?.within === carrier ? carrier : fixture?.carrier;
+      const named = dotted(around ?? carrier);
       expect(() => renderBuilt(name, {}), name).toThrow(
         new RegExp(`^\\S+ must be rendered inside ${named.replace(".", "\\.")}\\.$`),
       );
@@ -639,15 +640,18 @@ test.each(servedComponents)(
         ...(hiding === undefined ? {} : { [String(hiding)]: undefined }),
         ...propsThatShow(name, prop),
       };
-      const drawn = inTheCarrier.includes(prop) ? renderCarrier : render;
-      const without = drawn(name, { ...shown, [prop]: undefined });
+      const drawn = (given: Readonly<Record<string, unknown>>) =>
+        inTheCarrier.includes(prop)
+          ? renderCarrier(name, given)
+          : renderUnderTheme(name, {}, given);
+      const without = drawn({ ...shown, [prop]: undefined });
 
-      const zero = drawn(name, { ...shown, [prop]: 0 });
+      const zero = drawn({ ...shown, [prop]: 0 });
       if (kind === "state") {
         expect(zero, `${prop}={0} sets the state`).not.toBe(without);
-        const set = render(name, { ...shown, [prop]: true });
+        const set = drawn({ ...shown, [prop]: true });
         expect(zero, `${prop}={0} as true`).toBe(set);
-        expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+        expect(drawn({ ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
       } else if (missing.includes(prop)) {
         expect(zero, `${prop}={0}, which only the browser shows`).toBe(without);
       } else if (kind === "membersOnly") {
@@ -655,7 +659,7 @@ test.each(servedComponents)(
       } else {
         expect(zero, `${prop}={0}`).toContain(">0<");
       }
-      expectNothingFrom(kind, prop, (value) => drawn(name, { ...shown, [prop]: value }));
+      expectNothingFrom(kind, prop, (value) => drawn({ ...shown, [prop]: value }));
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
   },

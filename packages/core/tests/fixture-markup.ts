@@ -63,10 +63,6 @@ export function renderCarrier(name: string, props: ConsumerProps): string {
   return renderBuiltCarrier(around, name, { ...fixturePropsOf(name), ...props });
 }
 
-export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
-  return renderBuiltUnder(theme, name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
-}
-
 export function renderTwiceOnOnePage(name: string): string {
   return renderBuiltTwice(name, fixturePropsOf(name), aroundOf(name));
 }
@@ -87,9 +83,7 @@ function withoutItsTarget(name: string, html: string): string {
   return html.replace(written[0], "");
 }
 
-export function render(name: string, props: ConsumerProps = {}): string {
-  const fixtureProps = fixturePropsOf(name);
-  const html = withoutItsTarget(name, renderGiven(name, { ...fixtureProps, ...props }));
+function expectPropsOffTheElements(name: string, html: string, props: ConsumerProps): void {
   const writesItself: readonly PropertyKey[] = isComponentName(name)
     ? (fixtures[name].ownAttributes ?? [])
     : [];
@@ -97,7 +91,7 @@ export function render(name: string, props: ConsumerProps = {}): string {
   expect(
     attributesNamed(
       html,
-      Object.keys(fixtureProps).filter(
+      Object.keys(fixturePropsOf(name)).filter(
         (prop) => prop !== childrenProp && !byThePart.has(prop) && !writesItself.includes(prop),
       ),
     ),
@@ -107,6 +101,18 @@ export function render(name: string, props: ConsumerProps = {}): string {
     attributesNamed(html, handledOffEveryElement),
     "no prop that createParts handles, but class and style, reaches an element as an attribute",
   ).toEqual([]);
+}
+
+export function render(name: string, props: ConsumerProps = {}): string {
+  const html = withoutItsTarget(name, renderGiven(name, { ...fixturePropsOf(name), ...props }));
+  expectPropsOffTheElements(name, html, props);
+  return html;
+}
+
+export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
+  const given = { ...fixturePropsOf(name), ...props };
+  const html = renderBuiltUnder(theme, name, given, aroundOf(name));
+  expectPropsOffTheElements(name, withoutItsTarget(name, html), props);
   return html;
 }
 

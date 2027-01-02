@@ -224,6 +224,11 @@ const placements = [
 
 const rendersBesideTheRoot: readonly { tag: string; reason: string }[] = [
   {
+    tag: "ActionBarPlace",
+    reason:
+      "a screen reader hears a status only when it is on the page before its text, so the bar's stays beside it while the bar is closed and gone",
+  },
+  {
     tag: "TreeMoveTexts",
     reason:
       "a screen reader needs the instructions and the announcements of a move outside the tree, whose children may only be nodes",

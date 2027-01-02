@@ -3,6 +3,12 @@ export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChe
 export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
+export { ActionBar, type ActionBarProps } from "#/src/ActionBar.tsx";
+export {
+  ActionBarCloseButton,
+  type ActionBarCloseButtonProps,
+} from "#/src/ActionBarCloseButton.tsx";
+export { ActionBarDivider, type ActionBarDividerProps } from "#/src/ActionBarDivider.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";

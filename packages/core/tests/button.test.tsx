@@ -24,3 +24,10 @@ test("Button loading Loader does not emit role=status inside aria-hidden loader 
   const html = renderToString(() => <Button loading>Saving</Button>);
   expect(html).not.toContain('role="status"');
 });
+
+test("Button writes data-disabled with the number or the text it is given", () => {
+  for (const given of [0, 2, "soon"]) {
+    const root = rootElementOf(renderToString(() => <Button data-disabled={given}>Save</Button>));
+    expect(valuesOf(root, "data-disabled")).toEqual([String(given)]);
+  }
+});

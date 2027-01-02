@@ -10,6 +10,7 @@ import {
 } from "@osechi/core";
 import {
   agentRef,
+  answerEscape,
   callHandler,
   createParts,
   defaultsOf,
@@ -406,6 +407,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const isDuration = () => settings().type === "duration";
   const isTwelveHours = () => settings().format === "12h";
   const isFixed = () => Boolean(props.disabled || props.readOnly);
+  const showsNoDropdown = () =>
+    props.popoverProps?.disabled ?? (isFixed() || !props.withDropdown || isDuration());
+  const showsDropdown = () => !showsNoDropdown() && (props.popoverProps?.opened ?? isOpen());
   const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
     hours: {
@@ -510,7 +514,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       transitionProps={{ duration: 0 }}
       position="bottom-start"
       withRoles={false}
-      disabled={isFixed() || !props.withDropdown || isDuration()}
+      disabled={showsNoDropdown()}
       unstyled={props.unstyled}
       {...props.popoverProps}
     >
@@ -548,7 +552,9 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             onKeyDown={(event) => {
               callHandler(props.onKeyDown, event);
               const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false;
-              if (closes && isOpen()) close();
+              if (!closes || !showsDropdown()) return;
+              answerEscape(event);
+              close();
             }}
             onFocusIn={(event) => {
               setIsOpen(true);

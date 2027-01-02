@@ -550,8 +550,17 @@ test(
 );
 
 test.each(servedComponents)(
-  "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, elementPropsMissingFromServerMarkup: late = [], hiddenBy, props }) => {
+  "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, so an element a consumer passes is created once for each",
+  (
+    name,
+    {
+      elementProps,
+      elementPropsMissingFromServerMarkup: late = [],
+      hiddenBy,
+      props,
+      partsShowingEachProp = 1,
+    },
+  ) => {
     const rendered = Object.keys(elementProps);
     const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
@@ -562,7 +571,9 @@ test.each(servedComponents)(
     for (const prop of rendered) {
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
-      expect(readsInOneRender(name, prop, shown), prop).toBe(missing.includes(prop) ? 0 : 1);
+      expect(readsInOneRender(name, prop, shown), prop).toBe(
+        missing.includes(prop) ? 0 : partsShowingEachProp,
+      );
     }
   },
 );
@@ -1762,6 +1773,10 @@ const wideAroundAFocusedField = classesOfRule(
   /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
+const ringAroundAFocusedButton = classesOfRule(
+  /\.([\w-]+):has\(> button:focus-visible\)\{outline-style:solid\}/g,
+);
+
 const passesTheFocusOn = classesOfRule(
   /\.([\w-]+):has\((?:> :focus-visible\)\{--(?:chip|rating|sc)|> \* > :focus-visible\)\{--switch)-outline:solid\}/g,
 );
@@ -1823,13 +1838,17 @@ test.each(playedComponents)(
     const ringed =
       drawsTheRingOfItsInput(elements) ||
       (ringDrawnBy !== undefined && elementsOf(render(ringDrawnBy)).some(drawsTheRingAroundIt));
+    const buttonRinged =
+      ringDrawnBy !== undefined &&
+      elementsOf(render(ringDrawnBy)).some((element) => carries(element, ringAroundAFocusedButton));
     const thumbIsRinged = elements.some((element) => carries(element, takesTheFocusOfItsRoot));
     const withoutARing = elements
       .filter(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input"),
+          !(ringed && element.tag === "input") &&
+          !(buttonRinged && element.tag === "button"),
       )
       .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))
       .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);

@@ -25,6 +25,7 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
 const { createShownValue } = await import("#/dist/authoring.js");
@@ -61,6 +62,7 @@ const {
   Popover,
   Chip,
   Radio,
+  RangeSlider,
   Rating,
   SegmentedControl,
   Select,
@@ -99,8 +101,10 @@ type ValueHolder =
   | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
   | "TimeGrid";
 
+const upToHundred = (from: number | undefined): [number, number] | undefined =>
+  from === undefined ? undefined : [from, 100];
+
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
@@ -718,6 +722,23 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  RangeSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <RangeSlider
+          thumbLabel="Slider"
+          thumbProps={(index) => (index === 0 ? { "data-testid": "target" } : {})}
+          value={upToHundred(given())}
+          onChange={([from]) => changed(from)}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
     },
   },
   Stepper: {

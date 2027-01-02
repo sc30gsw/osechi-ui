@@ -254,7 +254,7 @@ export type OsechiTheme = {
     textWrap?: TextWrap | null;
     sizes?: { readonly [Key in HeadingLevel]?: HeadingStyle };
   };
-  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. The types take a shade past the tenth after a name of the app's own, not after a library palette's or `primary`. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
+  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, each past the tenth named as `brand.10` is, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's, `primary` or another of these `colors`, a virtual one included. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. The types take a shade past the tenth after a name of the app's own, not after a library palette's or `primary`. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
   /** The backgrounds of the light and of the dark scheme: `surfaces: { dark: { page: "#000", panel: "#161616" } }`. A style prop takes one by its name, as `bg="surface-panel"`: `surface-page`, `surface-panel`, `surface-panel-2`, `surface-sunken`, `surface-muted` and `surface-input`. One that is not given keeps the library's colour in its scheme, but `input` follows the `panel`, and an inner theme changes only the ones it gives. The library checks no contrast against them. */
   surfaces?: OsechiThemeSurfaces | null;
@@ -442,7 +442,7 @@ function redeclaredPalettesOf(
   }
   const replaced = new Set(own.map(([name]) => name));
   const pointsAtReplaced = (palette: DeclaredPalette | undefined) =>
-    palette?.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark));
+    palette?.kind === "virtual" && palette.through.some((name) => replaced.has(name));
   const primary = primaryPaletteOf(merged.primaryColor, isPaletteOf(merged)) ?? primaryPalette;
   if (
     isGiven(theme.primaryColor) ||

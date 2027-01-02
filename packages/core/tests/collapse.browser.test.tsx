@@ -303,3 +303,14 @@ test("a transition that outlives a change made and undone in one task ends none 
   await ended(collapse.root());
   await expect.poll(() => collapse.calls).toEqual(["start", "start", "start", "end"]);
 });
+
+test("a Collapse taken away while its transition runs reports no end", async () => {
+  const collapse = mounted({ transitionDuration: endsByHand });
+  const root = collapse.root();
+  holdBackStartedTransitions(root);
+  collapse.expand(true);
+  await heldPartway(root);
+  collapse[Symbol.dispose]();
+  await atRest();
+  expect(collapse.calls).toEqual(["start"]);
+});

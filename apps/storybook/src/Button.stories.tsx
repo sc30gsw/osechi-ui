@@ -1,6 +1,6 @@
 import { Button, type ButtonProps, createTheme, Group, OsechiProvider } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, spyOn, userEvent } from "storybook/test";
+import { expect, fn, spyOn, userEvent, within } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import { eachVariantNamed, plainVariants, ownLookAndSizePlay } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -163,6 +163,15 @@ export const EveryDisabled: Story = {
 export const EveryLoading: Story = {
   ...everyValueOf(meta, "loading"),
   play: everyValueOf(meta, "loading").play,
+};
+
+export const LoadingWithSections: Story = {
+  args: { loading: true, leftSection: "L", rightSection: "R" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /Save/ });
+    await expect(within(button).getByText("L")).not.toBeVisible();
+    await expect(within(button).getByText("R")).not.toBeVisible();
+  },
 };
 
 export const GivenLoaderProps: Story = {

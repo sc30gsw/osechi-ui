@@ -1,10 +1,21 @@
-import { createEffect, createSignal, Show } from "solid-js";
+import { createEffect, createSignal, flush, Show } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { framesDrawn } from "#/tests/moments.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createEditable, Editable, Modal, Popover } = library;
+
+function withoutFieldSizing(): void {
+  const supports = CSS.supports.bind(CSS);
+  vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
+    query[0].includes("field-sizing") ? false : supports(...(query as [string])),
+  );
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+}
 
 const field = () => document.querySelector<HTMLInputElement>("input:not([type=hidden])");
 
@@ -147,13 +158,7 @@ test("a field with an onChange of its own still shows the text the app keeps", a
 });
 
 test("an autosize field follows its text in an engine without field-sizing, each time it is edited", async () => {
-  const supports = CSS.supports.bind(CSS);
-  vi.spyOn(CSS, "supports").mockImplementation((...query: [string, string?]) =>
-    query[0].includes("field-sizing") ? false : supports(...(query as [string])),
-  );
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  withoutFieldSizing();
   using page = shown(() => (
     <Editable
       aria-label="Note"
@@ -237,4 +242,118 @@ test("once the app has refused a text, a cancel does not give it back, though an
   await expect.poll(() => page.get("target").textContent).toBe("Edited");
   made[0].cancel();
   expect(reverted).toEqual(["Tea"]);
+});
+
+const preview = () => document.querySelector<HTMLElement>("[class*=Editable-preview]");
+
+test.each(["Enter", " "])(
+  "the key %j on the preview starts the edit and does nothing else, such as a scroll",
+  (key) => {
+    using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+    const press = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    preview()?.dispatchEvent(press);
+    flush();
+    expect(press.defaultPrevented).toBe(true);
+    expect(field()?.value).toBe("Tea");
+  },
+);
+
+test("another key on the preview keeps its default and starts no edit", () => {
+  using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+  const press = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+  preview()?.dispatchEvent(press);
+  flush();
+  expect(press.defaultPrevented).toBe(false);
+  expect(field()).toBeNull();
+});
+
+test("the name of an empty preview with no placeholder is the label alone", () => {
+  using _page = shown(() => <Editable aria-label="Drink" />);
+  expect(preview()?.getAttribute("aria-label")).toBe("Drink");
+});
+
+test.each([
+  [undefined, ""],
+  [3, null],
+])("an autosize textarea with maxRows %s has data-no-overflow %j", (maxRows, mark) => {
+  using _page = shown(() => (
+    <Editable aria-label="Note" autosize defaultEditing maxRows={maxRows} multiline />
+  ));
+  expect(document.querySelector("textarea")?.getAttribute("data-no-overflow")).toBe(mark);
+});
+
+test.each([
+  ["default", /px$/],
+  ["test", /^$/],
+] as const)(
+  "in the environment %s the height of an autosize textarea is %s",
+  async (env, height) => {
+    withoutFieldSizing();
+    using _page = shown(() => (
+      <library.OsechiProvider env={env}>
+        <Editable aria-label="Note" autosize defaultEditing defaultValue={"a\nb"} multiline />
+      </library.OsechiProvider>
+    ));
+    await framesDrawn(2);
+    expect(document.querySelector("textarea")?.style.height).toMatch(height);
+  },
+);
+
+test("an edit that the app refuses leaves the form around the Editable unsent", async () => {
+  const sent: string[] = [];
+  using page = shown(() => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        sent.push("sent");
+      }}
+    >
+      <Editable aria-label="Drink" defaultValue="Tea" editing={false}>
+        <Editable.Preview />
+        <Editable.Input />
+        <Editable.EditTrigger data-testid="edit">Edit</Editable.EditTrigger>
+      </Editable>
+    </form>
+  ));
+  await userEvent.click(page.get("edit"));
+  expect(field()).toBeNull();
+  expect(sent).toEqual([]);
+});
+
+test("a cancel and a save that the app refuses leave the form around the Editable unsent", async () => {
+  const sent: string[] = [];
+  using page = shown(() => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        sent.push("sent");
+      }}
+    >
+      <Editable aria-label="Drink" defaultValue="Tea" editing>
+        <Editable.Input />
+        <Editable.SubmitTrigger data-testid="save">Save</Editable.SubmitTrigger>
+        <Editable.CancelTrigger data-testid="cancel">Cancel</Editable.CancelTrigger>
+      </Editable>
+    </form>
+  ));
+  await userEvent.click(page.get("save"));
+  await userEvent.click(page.get("cancel"));
+  expect(field()).not.toBeNull();
+  expect(sent).toEqual([]);
+});
+
+test("the preview of an Editable named by an aria-label alone has no aria-labelledby", () => {
+  using _page = shown(() => <Editable aria-label="Drink" defaultValue="Tea" />);
+  expect(preview()?.hasAttribute("aria-labelledby")).toBe(false);
+});
+
+test.each([
+  [true, "none"],
+  [false, "both"],
+])("with autosize %s a user can resize the textarea of an Editable: %s", (autosize, resize) => {
+  using _page = shown(() => (
+    <Editable aria-label="Note" autosize={autosize} defaultEditing multiline />
+  ));
+  const textarea = document.querySelector("textarea");
+  expect(textarea && getComputedStyle(textarea).resize).toBe(resize);
 });

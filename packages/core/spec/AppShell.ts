@@ -492,6 +492,39 @@ const entries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "AppShell.z-index.static",
+    says: "in the static mode the navbar and the aside are one below the header and the footer, and one above them where they cover the content",
+    about: "prop zIndex",
+    fixture: inAPage(),
+    assert: async (rendered) => {
+      const order = () =>
+        (["header", "footer", "navbar", "aside"] as const).map((name) =>
+          computed(rendered.at(of[name]), "z-index"),
+        );
+      await rendered.atWidth(1200, () => {
+        expect(order(), "beside the content").toEqual(["100", "100", "99", "99"]);
+      });
+      await rendered.atWidth(90, () => {
+        expect(order(), "over the content").toEqual(["100", "100", "101", "101"]);
+      });
+    },
+  },
+  {
+    ...holds,
+    id: "AppShell.z-index.static-alt",
+    says: "in the static mode with layout alt the navbar and the aside are one above the header and the footer",
+    about: "prop zIndex",
+    fixture: inAPage({ layout: "alt" }),
+    assert: (rendered) => {
+      expect(
+        (["header", "navbar", "aside"] as const).map((name) =>
+          computed(rendered.at(of[name]), "z-index"),
+        ),
+      ).toEqual(["100", "101", "101"]);
+    },
+  },
+  {
+    ...holds,
     id: "AppShell.transition.duration",
     says: "transitionDuration is how long a section takes to come and go, 200 milliseconds unless given",
     about: "prop transitionDuration",

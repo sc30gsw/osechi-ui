@@ -84,8 +84,14 @@ type Fixture<Component> = {
   outOfAnAgentsReach?: OutOfAnAgentsReach;
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
+  takesAPressBeforeItHydrates?: true;
+  stateMarks?: readonly {
+    readonly props: Partial<PropsOf<Component>>;
+    readonly marks: readonly `data-${string}`[];
+  }[];
   wraps?: string;
   paintsAColor?: true;
+  handlersHeardOffItsRef?: readonly (`on${string}` & keyof PropsOf<Component>)[];
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];

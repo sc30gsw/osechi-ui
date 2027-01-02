@@ -614,6 +614,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
   },
   {
+    file: "packages/core/src/popover-scroll-area-gutter.ts",
+    reason:
+      "it reads the padding around the area as the area comes to the page and each time the element that has it changes its size, so that the scrollbar lies over it",
+  },
+  {
     file: "packages/core/src/press-origin.ts",
     reason:
       "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
@@ -622,6 +627,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/radio-arrows.ts",
     reason:
       "it reads the direction of the card at each arrow key, which decides the card beside it, and whether a card shows, which a group of cards also asks each time a card or its size changes",
+  },
+  {
+    file: "packages/core/src/scroller-clear-area.ts",
+    reason:
+      "it reads at each focus from the keyboard how much of the focused element a control covers, and at each change of the direction which way the scroller reads",
   },
   {
     file: "packages/core/src/scroll-area-extents.ts",
@@ -1053,6 +1063,14 @@ type OtherOutline = {
 };
 
 const otherwiseOutlined: readonly OtherOutline[] = [
+  {
+    file: "packages/core/src/AngleSlider.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason:
+      "a press moves focus to the root so that the next key reaches the thumb: it is no tab stop, and the thumb takes the ring with that key",
+  },
   {
     file: "packages/animated/src/DeviceFrame.tsx",
     property: "outlineStyle",

@@ -27,9 +27,9 @@ test.each([
   [{ value: 30, min: 20, max: 40 }, 50],
   [{ value: -5, min: 0, max: 100 }, 0],
   [{ value: 500, min: 0, max: 100 }, 100],
-  [{ value: Number.NaN, min: 0, max: 100 }, 0],
   [{ value: 5, min: 5, max: 5 }, 100],
   [{ value: 4, min: 5, max: 5 }, 0],
+  [{ value: 3, min: 5, max: 2 }, 0],
 ])("%o fills %d of 100", (given, share) => {
   expect(meterShare(given)).toBe(share);
 });

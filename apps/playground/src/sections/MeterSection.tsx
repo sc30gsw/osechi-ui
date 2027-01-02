@@ -9,7 +9,6 @@ const settings = {
   "Square corners": { radius: 0 },
   Violet: { color: "violet" },
   "In gigabytes": { format: (value) => `${value / 5} of 20 GB` },
-  "Slow to fill": { transitionDuration: 1500 },
   "Only the track": { label: undefined, withValue: false, "aria-label": "Disk" },
 } satisfies Readonly<Record<string, Partial<MeterProps>>>;
 

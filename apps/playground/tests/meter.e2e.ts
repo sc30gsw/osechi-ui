@@ -68,6 +68,11 @@ describe("a disk that fills up and a battery that runs down", () => {
     await caption(browser, component, "押した後：「6 of 20 GB」と出た。", text);
     expect(await disk.getAttribute("aria-valuetext")).toBe("6 of 20 GB");
 
+    const colour = () =>
+      disk
+        .locator('[class*="Meter-bar"]')
+        .evaluate((root) => getComputedStyle(root).backgroundColor);
+    const green = await colour();
     const shape = {
       image: "shape",
       parts: [disk, button("A thick track"), button("Square corners"), button("Violet")],
@@ -81,6 +86,8 @@ describe("a disk that fills up and a battery that runs down", () => {
     await disk.evaluate((root) =>
       Promise.all(root.getAnimations({ subtree: true }).map(({ finished }) => finished)),
     );
+    expect(await track.evaluate((root) => getComputedStyle(root).borderRadius)).toBe("0px");
+    expect(await colour()).not.toBe(green);
     await caption(browser, component, "押した後：太く、角が四角く、紫になった。", shape);
 
     const bare = { image: "only-the-track", parts: [disk, button("Only the track")] };

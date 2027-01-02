@@ -294,6 +294,7 @@ const withoutAKeyboardPattern = {
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
+  "packages/core/src/Meter.tsx": "a meter takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
   "packages/core/src/Rating.tsx":
     "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",

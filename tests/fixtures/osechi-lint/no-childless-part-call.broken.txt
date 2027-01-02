@@ -1,9 +1,0 @@
-export function Bar() {
-  return (
-    <div {...root}>
-      <div {...part("bar")} />
-      <div data-at="end" {...part("end")}></div>
-      <path {...dotPart("dot")} />
-    </div>
-  );
-}

@@ -82,13 +82,13 @@ export type MeterProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The amount. One outside `min` and `max` fills the track as the nearer end does. */
+    /** The amount. One outside `min` and `max` fills the track as the nearer end does, and one that is no finite number, such as 0 / 0, as `min` does. */
     value: number;
     /** The least amount, 0 unless given. */
     min?: number;
     /** The greatest amount, 100 unless given. */
     max?: number;
-    /** Where the low part of the range ends. With `low` or `high` the fill is green in the part that holds `optimum`, yellow in the part beside it and red in the part beyond, unless `color` is given. */
+    /** Where the low part of the range ends. With `low` or `high` the fill is green in the part that holds `optimum`, yellow in the part beside it and red in the part beyond, unless `color` is given. Where the state matters, say it in `label` or `format` too, because a colour alone does not reach everyone. */
     low?: number;
     /** Where the high part of the range starts. */
     high?: number;
@@ -122,10 +122,19 @@ export function Meter(rawProps: MeterProps): JSX.Element {
     givenUnder(props, name) ?? givenUnder(props.attributes?.root, name);
   const generatedId = `${createUniqueId()}-label`;
   const labelId = () => textId(givenUnder(props.attributes?.label, "id")) ?? generatedId;
-  const share = () => meterShare(props);
+  const value = () => (Number.isFinite(props.value) ? props.value : props.min);
+  const range = () => ({
+    value: value(),
+    min: props.min,
+    max: props.max,
+    low: props.low,
+    high: props.high,
+    optimum: props.optimum,
+  });
+  const share = () => meterShare(range());
   const text = () => props.format?.(props.value) ?? `${Math.round(share())}%`;
   const behaviour = createBehaviour(meter, () => ({
-    value: props.value,
+    value: value(),
     min: props.min,
     max: props.max,
     getValueLabel: text,
@@ -153,10 +162,10 @@ export function Meter(rawProps: MeterProps): JSX.Element {
           transitionDuration === undefined ? undefined : `${transitionDuration}ms`,
       },
       color: { filled: { color: "--meter-color" }, orPrimary: true },
-      mod: () => [sizeMod(props.size), { tone: meterTone(props) }],
+      mod: () => [sizeMod(props.size), { tone: meterTone(range()) }],
       fallback: {
         "aria-labelledby": () =>
-          hasLabel() && given("aria-label") === undefined ? labelId() : undefined,
+          hasLabel() && textId(given("aria-label")) === undefined ? labelId() : undefined,
       },
     }),
     { root: { slot: "root", ours: ["aria-labelledby", "data-slot"], sdkStyle: () => ({}) } },

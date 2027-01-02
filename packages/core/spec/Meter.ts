@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { backgroundOf, computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { backgroundOf, computed, pixelsInRem, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Address, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -91,15 +91,57 @@ export const meterSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Meter.min-max.range",
-      says: "min and max are the ends of the track, here 20 and 40, and 25 is a quarter",
+      id: "Meter.min.start",
+      says: "min is where the track starts, and from 20 to 40, 25 is a quarter",
       about: "prop min",
       fixture: bare({ value: 25, min: 20, max: 40 }),
       assert: (rendered) => {
         expect(filledShare(rendered), "share").toBe(25);
         expect(read(rendered.root), "what is read").toEqual(["20", "40", "25", "25%"]);
-        rendered.update({ max: 30 });
+        rendered.update({ min: 0 });
+        expect(filledShare(rendered), "share from 0").toBe(63);
+      },
+      status: "holds",
+    },
+    {
+      id: "Meter.max.end",
+      says: "max is where the track ends, and of 20, 5 is a quarter",
+      about: "prop max",
+      fixture: bare({ value: 5, max: 20 }),
+      assert: (rendered) => {
+        expect(filledShare(rendered), "share").toBe(25);
+        expect(rendered.root.getAttribute("aria-valuemax"), "what is read").toBe("20");
+        rendered.update({ max: 10 });
         expect(filledShare(rendered), "share with a nearer end").toBe(50);
+      },
+      status: "holds",
+    },
+    {
+      id: "Meter.value.no-number",
+      says: "a value that is no finite number, as of an app that divides by 0, is shown and read as min",
+      about: "variable --meter-share",
+      fixture: meter({ value: Number.NaN, low: 50, high: 80, optimum: 0 }),
+      assert: (rendered) => {
+        const expectTheStart = (given: string) => {
+          expect(computed(rendered.root, "--meter-share"), given).toBe("0%");
+          expect(read(rendered.root), given).toEqual(["0", "100", "0", "0%"]);
+          expect(rendered.root.getAttribute("data-tone"), given).toBe("good");
+        };
+        expectTheStart("0 / 0");
+        rendered.update({ value: Number.POSITIVE_INFINITY });
+        expectTheStart("1 / 0");
+      },
+      status: "holds",
+    },
+    {
+      id: "Meter.label.empty-aria-label",
+      says: "an empty aria-label leaves the name to the label, and one with text takes its place",
+      about: "prop label",
+      fixture: meter({ "aria-label": "" }),
+      assert: ({ root, update }) => {
+        expect(root.hasAttribute("aria-labelledby"), "empty").toBe(true);
+        update({ "aria-label": "Disk of the server" });
+        expect(root.hasAttribute("aria-labelledby"), "with text").toBe(false);
       },
       status: "holds",
     },
@@ -271,5 +313,24 @@ export const meterSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    ...(
+      [
+        ["size", "--meter-size", 30, pixelsInRem(30)],
+        ["radius", "--meter-radius", 3, pixelsInRem(3)],
+        ["transitionDuration", "--meter-transition-duration", 1200, "1200ms"],
+      ] as const
+    ).map(
+      ([prop, variable, given, written]) =>
+        ({
+          id: `Meter.variable.${prop}`,
+          says: `${prop} writes ${variable} on the root, where a style of the app can change it`,
+          about: `variable ${variable}`,
+          fixture: bare({ [prop]: given }),
+          assert: ({ root }: Rendered) => {
+            expect(computed(root, variable), prop).toBe(written);
+          },
+          status: "holds",
+        }) as const,
+    ),
   ],
 };

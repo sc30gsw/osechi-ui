@@ -44,6 +44,7 @@ export const meterLook: LookSpec = [
     looks(meter({ size }), "border-top-left-radius", radius, undefined, track),
     looks(meter({ size }), "border-top-left-radius", radius, undefined, bar),
   ]),
+  looks(meter(), "border-top-width", "0px", undefined, track),
   looks(meter(), "font-size", "0.875rem", undefined, { at: { part: "label" } }),
   looks(meter(), "font-weight", "500", undefined, { at: { part: "label" } }),
   looks(meter(), "font-size", "0.875rem", undefined, { at: { part: "value" } }),

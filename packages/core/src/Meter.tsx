@@ -56,11 +56,14 @@ const styles = stylex.create({
     gridColumn: "2",
   },
   track: {
+    borderColor: "CanvasText",
     backgroundColor: `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     borderRadius: "var(--meter-radius, var(--osechi-radius-default, calc(var(--meter-size) / 2)))",
+    borderStyle: "solid",
+    borderWidth: { default: 0, [forcedColors]: "0.0625rem" },
+    boxSizing: "border-box",
     gridColumn: "1 / -1",
     height: "var(--meter-size)",
-    outline: { default: null, [forcedColors]: "0.0625rem solid CanvasText" },
     overflow: "hidden",
   },
   bar: {
@@ -151,6 +154,7 @@ export function Meter(rawProps: MeterProps): JSX.Element {
         "label",
         "withValue",
         "format",
+        "color",
         "transitionDuration",
         "children",
       ],

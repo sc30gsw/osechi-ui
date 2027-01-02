@@ -6,6 +6,7 @@ A `Meter` shows an amount in a range that is known, such as how full a disk is. 
 
 - `meter-disk`: less is better. The buttons under it change the amount, and its settings change the text, the size, the corners and the colour.
 - `meter-battery`: more is better. It runs down as the disk fills up.
+- `meter-room`: a range from 20 to 40 with its own text, which fills slowly.
 
 ## How to get to it (user POV)
 

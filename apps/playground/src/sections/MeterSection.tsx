@@ -39,6 +39,16 @@ export function MeterSection() {
           high={50}
           optimum={100}
         />
+        <Meter
+          data-testid="meter-room"
+          label="Room"
+          withValue
+          value={20 + used() / 5}
+          min={20}
+          max={40}
+          format={(value) => `${value} °C`}
+          transitionDuration={1000}
+        />
         <Group>
           <Button onClick={() => setUsed(30)}>30% used</Button>
           <Button onClick={() => setUsed(65)}>65% used</Button>

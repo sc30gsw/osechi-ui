@@ -49,6 +49,7 @@ describe("a disk that fills up and a battery that runs down", () => {
     );
     expect(await tones()).toEqual(["poor", "poor"]);
     expect(await disk.getAttribute("aria-valuetext")).toBe("90%");
+    expect(await section.getByTestId("meter-room").getAttribute("aria-valuetext")).toBe("38 °C");
   });
 
   test("takes its text, its size and its colour from its settings", async ({

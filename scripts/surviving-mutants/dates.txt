@@ -129,6 +129,46 @@ packages/dates/src/PickerControl.tsx: "lastInRange", | "lastInRange" => ""
 packages/dates/src/PickerControl.tsx: "selected", | "selected" => ""
 packages/dates/src/PickerControl.tsx: "size", | "size" => ""
 packages/dates/src/PickerControl.tsx: keep: [ | [ … => []
+packages/dates/src/PickerInputBase.tsx: <div {...part("dropdownContent")} data-with-presets={props.withPresets ? "" : undefined}> | "" => "Stryker was here!"
+packages/dates/src/PickerInputBase.tsx: aria-expanded={opensAModal() ? (isOpen() ? "true" : "false") : target["aria-expanded"]} | "true" => ""
+packages/dates/src/PickerInputBase.tsx: aria-modal={props.popoverProps?.trapFocus === false ? undefined : "true"} | "true" => ""
+packages/dates/src/PickerInputBase.tsx: aria-modal={props.popoverProps?.trapFocus === false ? undefined : "true"} | false => true
+packages/dates/src/PickerInputBase.tsx: aria-modal={props.popoverProps?.trapFocus === false ? undefined : "true"} | props.popoverProps?.trapFocus === false => false
+packages/dates/src/PickerInputBase.tsx: aria-modal={props.popoverProps?.trapFocus === false ? undefined : "true"} | props.popoverProps?.trapFocus === false => props.popoverProps?.trapFocus !== false
+packages/dates/src/PickerInputBase.tsx: aria-modal={props.popoverProps?.trapFocus === false ? undefined : "true"} | props.popoverProps?.trapFocus === false => true
+packages/dates/src/PickerInputBase.tsx: callHandler(props.clearButtonProps?.onClick, event); | props.clearButtonProps?.onClick => props.clearButtonProps.onClick
+packages/dates/src/PickerInputBase.tsx: callHandler(props.onClick, event); | callHandler(props.onClick, event); => ;
+packages/dates/src/PickerInputBase.tsx: const isLost = activeElement === document.body || dropdown?.contains(activeElement); | activeElement === document.body => activeElement !== document.body
+packages/dates/src/PickerInputBase.tsx: const isLost = activeElement === document.body || dropdown?.contains(activeElement); | activeElement === document.body => false
+packages/dates/src/PickerInputBase.tsx: const isLost = activeElement === document.body || dropdown?.contains(activeElement); | activeElement === document.body || dropdown?.contains(activeElement) => true
+packages/dates/src/PickerInputBase.tsx: const modalId = () => props.modalProps?.id ?? `${id()}-modal`; | `${id()}-modal` => ``
+packages/dates/src/PickerInputBase.tsx: data-read-only={props.readOnly ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/PickerInputBase.tsx: disabled={props.submitDisabled || props.submitButtonProps?.disabled} | props.submitDisabled || props.submitButtonProps?.disabled => false
+packages/dates/src/PickerInputBase.tsx: disabled={props.submitDisabled || props.submitButtonProps?.disabled} | props.submitDisabled || props.submitButtonProps?.disabled => props.submitDisabled && props.submitButtonProps?.disabled
+packages/dates/src/PickerInputBase.tsx: if (!isOff()) props.onDropdownChange(!props.dropdownOpened); | !isOff() => true
+packages/dates/src/PickerInputBase.tsx: if (isByKeyboard && isLost) input?.focus({ preventScroll: true }); | input?.focus => input.focus
+packages/dates/src/PickerInputBase.tsx: if (isByKeyboard && isLost) input?.focus({ preventScroll: true }); | isByKeyboard && isLost => isByKeyboard || isLost
+packages/dates/src/PickerInputBase.tsx: if (isByKeyboard && isLost) input?.focus({ preventScroll: true }); | isByKeyboard && isLost => true
+packages/dates/src/PickerInputBase.tsx: if (isByKeyboard && isLost) input?.focus({ preventScroll: true }); | true => false
+packages/dates/src/PickerInputBase.tsx: if (isByKeyboard && isLost) input?.focus({ preventScroll: true }); | { preventScroll: true } => {}
+packages/dates/src/PickerInputBase.tsx: if (opened) isByKeyboard = false; | false => true
+packages/dates/src/PickerInputBase.tsx: if (opened) isByKeyboard = false; | opened => false
+packages/dates/src/PickerInputBase.tsx: isByKeyboard = false; | false => true
+packages/dates/src/PickerInputBase.tsx: let isByKeyboard = false; | false => true
+packages/dates/src/PickerInputBase.tsx: onPointerDown={() => { | { … => {}
+packages/dates/src/PickerInputBase.tsx: opensAModal() && isOpen() ? `${modalId()}-body` : target["aria-controls"] | "aria-controls" => ""
+packages/dates/src/PickerInputBase.tsx: pointer={props.pointer !== false && !props.readOnly} | props.pointer !== false && !props.readOnly => props.pointer !== false || !props.readOnly
+packages/dates/src/PickerInputBase.tsx: pointer={props.pointer !== false && !props.readOnly} | props.pointer !== false && !props.readOnly => true
+packages/dates/src/PickerInputBase.tsx: pointer={props.pointer !== false && !props.readOnly} | props.pointer !== false => true
+packages/dates/src/PickerInputBase.tsx: props.modalProps?.onClose?.(); | props.modalProps?.onClose?.() => props.modalProps?.onClose()
+packages/dates/src/PickerInputBase.tsx: props.onClear?.(); | props.onClear?.() => props.onClear()
+packages/dates/src/PickerInputBase.tsx: withCloseButton={false} | false => true
+packages/dates/src/PickerInputBase.tsx: withRoles={isPopover() && !props.readOnly && props.popoverProps?.withRoles !== false} | !props.readOnly => props.readOnly
+packages/dates/src/PickerInputBase.tsx: withRoles={isPopover() && !props.readOnly && props.popoverProps?.withRoles !== false} | false => true
+packages/dates/src/PickerInputBase.tsx: withRoles={isPopover() && !props.readOnly && props.popoverProps?.withRoles !== false} | isPopover() && !props.readOnly => isPopover() || !props.readOnly
+packages/dates/src/PickerInputBase.tsx: withRoles={isPopover() && !props.readOnly && props.popoverProps?.withRoles !== false} | props.popoverProps?.withRoles !== false => true
+packages/dates/src/PickerInputBase.tsx: {...part("submitButton", () => props.submitButtonProps)} | "submitButton" => ""
+packages/dates/src/PickerInputBase.tsx: {...part("submitButton", () => props.submitButtonProps)} | () => props.submitButtonProps => () => undefined
 packages/dates/src/TimeGrid.tsx: "allowDeselect", | "allowDeselect" => ""
 packages/dates/src/TimeGrid.tsx: "amPmLabels", | "amPmLabels" => ""
 packages/dates/src/TimeGrid.tsx: "children", | "children" => ""
@@ -203,6 +243,7 @@ packages/dates/src/TimePicker.tsx: "secondsInputLabel", | "secondsInputLabel" =>
 packages/dates/src/TimePicker.tsx: "secondsInputProps", | "secondsInputProps" => ""
 packages/dates/src/TimePicker.tsx: "secondsPlaceholder", | "secondsPlaceholder" => ""
 packages/dates/src/TimePicker.tsx: "secondsRef", | "secondsRef" => ""
+packages/dates/src/TimePicker.tsx: "secondsStep", | "secondsStep" => ""
 packages/dates/src/TimePicker.tsx: "type", | "type" => ""
 packages/dates/src/TimePicker.tsx: "value", | "value" => ""
 packages/dates/src/TimePicker.tsx: "withDropdown", | "withDropdown" => ""
@@ -215,7 +256,6 @@ packages/dates/src/TimePicker.tsx: callHandler(props.onFocusOut, event); | callH
 packages/dates/src/TimePicker.tsx: callHandler(props.onKeyDown, event); | callHandler(props.onKeyDown, event); => ;
 packages/dates/src/TimePicker.tsx: callHandler(props.onMouseDown, event); | callHandler(props.onMouseDown, event); => ;
 packages/dates/src/TimePicker.tsx: change((shown) => shown.setValue("")); | "" => "Stryker was here!"
-packages/dates/src/TimePicker.tsx: const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false; | props.popoverProps?.closeOnEscape => props.popoverProps.closeOnEscape
 packages/dates/src/TimePicker.tsx: const hoursId = () => props.hoursInputProps?.id || `${id()}-hours`; | props.hoursInputProps?.id || `${id()}-hours` => true
 packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | "aria-label" => ""
 packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | false => true
@@ -264,8 +304,6 @@ packages/dates/src/TimePicker.tsx: onNext={() => focus("amPm")} | "amPm" => ""
 packages/dates/src/TimePicker.tsx: onNext={() => focus("amPm")} | () => focus("amPm") => () => undefined
 packages/dates/src/TimePicker.tsx: onNext={() => focus(settings().withSeconds ? "seconds" : "amPm")} | "seconds" => ""
 packages/dates/src/TimePicker.tsx: onPrevious={() => focus(settings().withSeconds ? "seconds" : "minutes")} | "seconds" => ""
-packages/dates/src/TimePicker.tsx: props.popoverProps?.onChange?.(false); | false => true
-packages/dates/src/TimePicker.tsx: props.popoverProps?.onChange?.(false); | props.popoverProps?.onChange => props.popoverProps.onChange
 packages/dates/src/TimePicker.tsx: ref={[adopt("seconds"), props.secondsRef]} | "seconds" => ""
 packages/dates/src/TimePicker.tsx: return event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget); | event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget) => event.relatedTarget instanceof Node || event.currentTarget.contains(event.relatedTarget)
 packages/dates/src/TimePicker.tsx: return time().getValue() === asked; | time().getValue() === asked => true
@@ -285,6 +323,11 @@ packages/dates/src/clamp-date.ts: if (maxDate && compareDates(date, maxDate) > 0
 packages/dates/src/clamp-date.ts: if (minDate && compareDates(date, minDate) < 0) return toDateTimeString(minDate); | compareDates(date, minDate) < 0 => compareDates(date, minDate) <= 0
 packages/dates/src/create-calendar.ts: const [calendars, setCalendars] = createSignal<readonly RegisteredCalendar[]>([]); | [] => ["Stryker was here"]
 packages/dates/src/create-calendar.ts: onChange: (next) => next !== null && options.onDateChange?.(next), | next !== null => true
+packages/dates/src/create-date-picker-input.ts: return createPickerInput(options, "month"); | "month" => ""
+packages/dates/src/create-month-picker-input.ts: ): PickerInputController { | { … => {}
+packages/dates/src/create-month-picker-input.ts: return createPickerInput(options, "year"); | "year" => ""
+packages/dates/src/create-quarter-picker-input.ts: ): PickerInputController { | { … => {}
+packages/dates/src/create-quarter-picker-input.ts: return createPickerInput(options, "year"); | "year" => ""
 packages/dates/src/create-time-picker.ts: const focus: FocusField = (field) => [...pickers].at(-1)?.(field); | [...pickers].at(-1)?.(field) => [...pickers].at(-1)(field)
 packages/dates/src/create-time-picker.ts: const text = given || (before === undefined && untrack(() => options.defaultValue)) || ""; | "" => "Stryker was here!"
 packages/dates/src/create-time-picker.ts: const text = given || (before === undefined && untrack(() => options.defaultValue)) || ""; | before === undefined => true
@@ -301,12 +344,14 @@ packages/dates/src/create-time-picker.ts: pickers.delete(focusField); | pickers.
 packages/dates/src/create-time-picker.ts: return () => { | { … => {}
 packages/dates/src/create-time-picker.ts: return this.type === "duration" ? "24h" : (options.format?.() ?? "24h"); | "24h" => "" (2 of 2)
 packages/dates/src/create-time-picker.ts: told: step.tells ?? told, | step.tells ?? told => step.tells && told
-packages/dates/src/dates-provider.tsx: get labelSeparator() { | { … => {}
+packages/dates/src/create-week-picker-input.ts: ): PickerInputController { | { … => {}
+packages/dates/src/create-week-picker-input.ts: return createPickerInput(options, "month"); | "month" => ""
+packages/dates/src/create-year-picker-input.ts: ): PickerInputController { | { … => {}
+packages/dates/src/create-year-picker-input.ts: return createPickerInput(options, "decade"); | "decade" => ""
 packages/dates/src/dates-provider.tsx: getLabelSeparator: (given) => given ?? context.labelSeparator, | (given) => given ?? context.labelSeparator => () => undefined
-packages/dates/src/dates-provider.tsx: getLabelSeparator: (given) => given ?? context.labelSeparator, | given ?? context.labelSeparator => given && context.labelSeparator
+packages/dates/src/dates-provider.tsx: getSubmitButtonLabel: (given) => given ?? context.submitButtonLabel, | (given) => given ?? context.submitButtonLabel => () => undefined
 packages/dates/src/dates-provider.tsx: labelSeparator: createMemo(() => props.settings.labelSeparator), | () => props.settings.labelSeparator => () => undefined
-packages/dates/src/dates-provider.tsx: return given.labelSeparator?.() ?? defaults.labelSeparator; | given.labelSeparator?.() => given.labelSeparator()
-packages/dates/src/dates-provider.tsx: return given.labelSeparator?.() ?? defaults.labelSeparator; | given.labelSeparator?.() ?? defaults.labelSeparator => given.labelSeparator?.() && defaults.labelSeparator
+packages/dates/src/dates-provider.tsx: submitButtonLabel: createMemo(() => props.settings.submitButtonLabel), | () => props.settings.submitButtonLabel => () => undefined
 packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | "" => "Stryker was here!"
 packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}` => ``
 packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd() => `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimStart()
@@ -392,6 +437,11 @@ packages/dates/src/internal-date-list.tsx: if (!controls().get(date())?.disabled
 packages/dates/src/internal-date-list.tsx: tabindex={isInTabOrder(date()) ? 0 : -1} | -1 => +1
 packages/dates/src/internal-date-list.tsx: today: createToday(() => props.page), | () => props.page => () => undefined
 packages/dates/src/internal-date-list.tsx: {controls().get(date())?.children ?? label(date())} | controls().get(date())?.children => controls().get(date()).children
+packages/dates/src/internal-day-focus.ts: const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0; | command.days < 0 => command.days <= 0
+packages/dates/src/internal-day-focus.ts: const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0; | command.days < 0 => true
+packages/dates/src/internal-day-focus.ts: const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0; | view.controls === "weeks" && command.days < 0 => true
+packages/dates/src/internal-day-focus.ts: const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0; | view.controls === "weeks" && command.days < 0 => view.controls === "weeks" || command.days < 0
+packages/dates/src/internal-day-focus.ts: const edge = view.controls === "weeks" && command.days < 0 ? 6 : 0; | view.controls === "weeks" => true
 packages/dates/src/internal-day-focus.ts: const showing = columnAt(paged) === nowhere ? date : paged; | columnAt(paged) === nowhere => false
 packages/dates/src/internal-day-focus.ts: const to = command.days < 0 ? "previous" : "next"; | command.days < 0 => command.days <= 0
 packages/dates/src/internal-day-focus.ts: const week = Array.from({ length: 7 }, (_, day) => addPeriods(first, day * days, "day")); | day * days => day / days
@@ -454,6 +504,7 @@ packages/dates/src/internal-day-period-input.tsx: size={shown().length + 1} | sh
 packages/dates/src/internal-day-period-input.tsx: takeText(event.currentTarget, event.inputType.startsWith("delete")); | event.inputType.startsWith("delete") => event.inputType.endsWith("delete")
 packages/dates/src/internal-day-period.ts: const last = Array.from(text).at(-1) ?? ""; | "" => "Stryker was here!"
 packages/dates/src/internal-day-period.ts: if (matches.length > 1) return { typed: start }; | matches.length > 1 => matches.length >= 1
+packages/dates/src/internal-dropdown-room.ts: return merge({ padding: 8 }, typeof given === "object" ? given : {}, { | typeof given === "object" => true
 packages/dates/src/internal-empty-mark.ts: if (target === input.form) markOnceApplied(); | target === input.form => true
 packages/dates/src/internal-empty-mark.ts: if (watched === undefined) return; | watched === undefined => false
 packages/dates/src/internal-empty-mark.ts: input.addEventListener("change", markOnceApplied, { signal }); | "change" => ""
@@ -466,6 +517,11 @@ packages/dates/src/internal-empty-mark.ts: return { startsEmpty: untrack(() => !
 packages/dates/src/internal-empty-mark.ts: watched?.toggleAttribute("data-empty", !watched.value); | watched?.toggleAttribute => watched.toggleAttribute
 packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day < 14 => day <= 14
 packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day > 10 => day >= 10
+packages/dates/src/internal-held-dates.ts: .every((date) => date === null || write === undefined || write(date) === date); | write(date) === date => false
+packages/dates/src/internal-held-dates.ts: const isWritten = [selected.value] | [selected.value] … => [selected.value].flat().some(date => date === null || write === undefined || write(date) === date)
+packages/dates/src/internal-held-dates.ts: if (isCurrent) askInTheNewShape(); | isCurrent => true
+packages/dates/src/internal-held-dates.ts: isCurrent = false; | false => true
+packages/dates/src/internal-held-dates.ts: return () => { | { … => {}
 packages/dates/src/internal-level-focus.tsx: const cells = table?.body.rows.item(row)?.cells; | table?.body => table.body
 packages/dates/src/internal-level-focus.tsx: const rows = table?.rows() ?? []; | [] => ["Stryker was here"]
 packages/dates/src/internal-level-focus.tsx: const rows = table?.rows() ?? []; | table?.rows => table.rows
@@ -511,21 +567,79 @@ packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undef
 packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => selected && undefined
 packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => true
 packages/dates/src/internal-picked-weeks.ts: pick: (date) => weeks.pick(weekStart(date)), | (date) => weeks.pick(weekStart(date)) => () => undefined
+packages/dates/src/internal-picker-input-controller.ts: if (!opened.latest()) return; | !opened.latest() => false
+packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | !showsTheValue => false
+packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | !showsTheValue => showsTheValue
+packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | !showsTheValue => true
+packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | untrack(goToTheValue); => ;
+packages/dates/src/internal-picker-input-controller.ts: if (date !== null && date !== calendar.getDate()) calendar.setDate(date); | date !== calendar.getDate() => true
+packages/dates/src/internal-picker-input-controller.ts: if (date !== null && date !== calendar.getDate()) calendar.setDate(date); | date !== null && date !== calendar.getDate() => date !== null || date !== calendar.getDate()
+packages/dates/src/internal-picker-input-controller.ts: if (date !== null && date !== calendar.getDate()) calendar.setDate(date); | date !== null && date !== calendar.getDate() => true
+packages/dates/src/internal-picker-input-controller.ts: if (date !== null && date !== calendar.getDate()) calendar.setDate(date); | date !== null => true
+packages/dates/src/internal-picker-input-controller.ts: if (heldDate === undefined) { | heldDate === undefined => true
+packages/dates/src/internal-picker-input-controller.ts: if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) { | calendar.getLevel() !== levelAtFirst() => true
+packages/dates/src/internal-picker-input-controller.ts: if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) { | heldLevel === undefined && calendar.getLevel() !== levelAtFirst() => heldLevel === undefined || calendar.getLevel() !== levelAtFirst()
+packages/dates/src/internal-picker-input-controller.ts: if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) { | heldLevel === undefined && calendar.getLevel() !== levelAtFirst() => true
+packages/dates/src/internal-picker-input-controller.ts: if (heldLevel === undefined && calendar.getLevel() !== levelAtFirst()) { | heldLevel === undefined => true
+packages/dates/src/internal-picker-input-controller.ts: if (opened.latest() || input()?.disabled) return; | input()?.disabled => input().disabled
+packages/dates/src/internal-picker-input-controller.ts: input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null; | input()?.fallbackDate => input().fallbackDate
+packages/dates/src/internal-picker-input-controller.ts: input()?.valueDate ?? toDateString(options.defaultDate) ?? input()?.fallbackDate ?? null; | input()?.valueDate => input().valueDate
+packages/dates/src/internal-picker-input-controller.ts: inputs.delete(given); | inputs.delete(given); => ;
+packages/dates/src/internal-picker-input-controller.ts: let showsTheValue = false; | false => true
+packages/dates/src/internal-picker-input-controller.ts: registerCalendar: (drawn) => { | { … => {}
+packages/dates/src/internal-picker-input-controller.ts: return () => { | { … => {}
+packages/dates/src/internal-picker-input-controller.ts: showsTheValue = false; | false => true (1 of 2)
+packages/dates/src/internal-picker-input-controller.ts: showsTheValue = false; | false => true (2 of 2)
+packages/dates/src/internal-picker-input-controller.ts: showsTheValue = true; | true => false
+packages/dates/src/internal-picker-input-controller.ts: toggleDropdown: () => setDropdownOpened(!opened.latest()), | !opened.latest() => opened.latest()
+packages/dates/src/internal-picker-input-controller.ts: toggleDropdown: () => setDropdownOpened(!opened.latest()), | () => setDropdownOpened(!opened.latest()) => () => undefined
+packages/dates/src/internal-picker-input-name.ts: const textOf = (id: unknown) => (typeof id === "string" && id !== "" ? id : undefined); | typeof id === "string" => true
+packages/dates/src/internal-picker-input-name.ts: if (given !== undefined || props.withAria === false) return given; | given !== undefined || props.withAria === false => true
+packages/dates/src/internal-picker-input-name.ts: labelId() ?? (textOf(givenUnder(props, "aria-label")) === undefined ? undefined : id()); | "aria-label" => ""
+packages/dates/src/internal-picker-input-name.ts: labelId() ?? (textOf(givenUnder(props, "aria-label")) === undefined ? undefined : id()); | textOf(givenUnder(props, "aria-label")) === undefined => true
+packages/dates/src/internal-picker-input-name.ts: rendersSomething(label()) && props.inputWrapperOrder?.includes("label") !== false; | "label" => ""
+packages/dates/src/internal-picker-input-name.ts: rendersSomething(label()) && props.inputWrapperOrder?.includes("label") !== false; | false => true
+packages/dates/src/internal-picker-input-name.ts: rendersSomething(label()) && props.inputWrapperOrder?.includes("label") !== false; | props.inputWrapperOrder?.includes("label") !== false => true
+packages/dates/src/internal-picker-input-name.ts: return named === undefined ? undefined : `${named} ${valueId()}`; | named === undefined => true
+packages/dates/src/internal-picker-input-states.ts: if (dates.type === "range") return dates.value[0] !== null && dates.value[1] !== null; | dates.value[0] !== null => true
+packages/dates/src/internal-picker-input-value.ts: canSubmit: () => askedAtClose(draft()) === undefined, | askedAtClose(draft()) === undefined => true
+packages/dates/src/internal-picker-input-value.ts: const value = createMemo(() => options.held.selected(), { equals: isSameSelection }); | { equals: isSameSelection } => {}
+packages/dates/src/internal-picker-input-value.ts: if (!isOpened && before) onFlush(emptyAnUnfinishedRange); | !isOpened && before => !isOpened || before
+packages/dates/src/internal-picker-input-value.ts: if (!isOpened && before) onFlush(emptyAnUnfinishedRange); | !isOpened && before => true
+packages/dates/src/internal-picker-input-value.ts: if (step.draft !== undefined) setDraft(step.draft); | step.draft !== undefined => true
+packages/dates/src/internal-picker-input-value.ts: shown: () => (options.isDrafting() && isShown() ? draft() : value()), | options.isDrafting() && isShown() => options.isDrafting() || isShown()
+packages/dates/src/internal-picker-input-value.ts: shown: () => (options.isDrafting() && isShown() ? draft() : value()), | options.isDrafting() && isShown() => true
+packages/dates/src/internal-picker-input-value.ts: { landsAfterEachStep: () => !options.held.controlled() }, | () => !options.held.controlled() => () => undefined
+packages/dates/src/internal-picker-input-value.ts: { landsAfterEachStep: () => !options.held.controlled() }, | { landsAfterEachStep: () => !options.held.controlled() } => {}
+packages/dates/src/internal-picker-input.tsx: "classes", | "classes" => ""
+packages/dates/src/internal-picker-input.tsx: "styles", | "styles" => ""
+packages/dates/src/internal-picker-input.tsx: "unstyled", | "unstyled" => ""
+packages/dates/src/internal-picker-input.tsx: "wrappedTheme", | "wrappedTheme" => ""
+packages/dates/src/internal-picker-input.tsx: >[] { | { … => {}
+packages/dates/src/internal-picker-input.tsx: date: () => props.settings.date, | () => props.settings.date => () => undefined
+packages/dates/src/internal-picker-input.tsx: dropdownOpened: () => props.settings.popoverProps?.opened, | () => props.settings.popoverProps?.opened => () => undefined
+packages/dates/src/internal-picker-input.tsx: get attributes() { | { … => {}
+packages/dates/src/internal-picker-input.tsx: get defaultDropdownOpened() { | { … => {}
+packages/dates/src/internal-picker-input.tsx: get fallbackDate() { | { … => {}
+packages/dates/src/internal-picker-input.tsx: level: () => props.settings.level, | () => props.settings.level => () => undefined
+packages/dates/src/internal-picker-input.tsx: pickProps(props.root as Record<string, unknown>, [ | [ … => []
+packages/dates/src/internal-picker-input.tsx: props.settings.value === undefined ? props.settings.defaultValue : props.settings.value; | props.settings.value === undefined => false
+packages/dates/src/internal-picker-input.tsx: props.settings.value === undefined ? props.settings.defaultValue : props.settings.value; | props.settings.value === undefined => props.settings.value !== undefined
+packages/dates/src/internal-picker-input.tsx: props.settings.value === undefined ? props.settings.defaultValue : props.settings.value; | props.settings.value === undefined => true
+packages/dates/src/internal-picker-input.tsx: return getDefaultClampedDate({ | { … => {}
+packages/dates/src/internal-picker-input.tsx: return omit(props.settings.attributes ?? {}, "root"); | "root" => ""
+packages/dates/src/internal-picker-input.tsx: withPresets={props.settings.presets !== undefined} | props.settings.presets !== undefined => false
+packages/dates/src/internal-picker-input.tsx: withPresets={props.settings.presets !== undefined} | props.settings.presets !== undefined => props.settings.presets === undefined
+packages/dates/src/internal-picker-input.tsx: withPresets={props.settings.presets !== undefined} | props.settings.presets !== undefined => true
+packages/dates/src/internal-picker-input.tsx: { | { … => {} (2 of 2)
 packages/dates/src/internal-picker-presets.tsx: <div {...props.part("presetsList")}> | "presetsList" => ""
 packages/dates/src/internal-picker-presets.tsx: const buttons: HTMLButtonElement[] = []; | [] => ["Stryker was here"]
 packages/dates/src/internal-picker-presets.tsx: const stop = () => Math.min(reached(), props.presets.length - 1); | props.presets.length - 1 => props.presets.length + 1
 packages/dates/src/internal-picker-presets.tsx: event.preventDefault(); | event.preventDefault(); => ;
 packages/dates/src/internal-picker-presets.tsx: if (to >= 0 && to < props.presets.length) buttons[to].focus(); | to >= 0 => to > 0
 packages/dates/src/internal-picker-selection.ts: before ?? { selected: selected(), hovered: null }, | { selected: selected(), hovered: null } => {}
-packages/dates/src/internal-picker-selection.ts: if (before === undefined) return undefined; | before === undefined => false
 packages/dates/src/internal-picker-selection.ts: if (dates.type === "multiple" && firstDate === null) return; | firstDate === null => true
-packages/dates/src/internal-picker-selection.ts: if (isCurrent) askInTheNewShape(); | isCurrent => true
-packages/dates/src/internal-picker-selection.ts: isCurrent = false; | false => true
-packages/dates/src/internal-picker-selection.ts: return () => { | { … => {}
 packages/dates/src/internal-picker-selection.ts: return before?.selected === after.selected && before.hovered === after.hovered; | before?.selected => before.selected
-packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => autofocus && undefined
-packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => false
-packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => true
 packages/dates/src/internal-picker-selection.ts: { period }, | { period } => {}
 packages/dates/src/internal-picker.tsx: (props.settings.numberOfColumns !== undefined && props.settings.numberOfColumns !== 1) | props.settings.numberOfColumns !== 1 => true
 packages/dates/src/internal-picker.tsx: <DayPickerContext value={weeks?.picker ?? (period === "day" ? selection : null)}> | period === "day" => true
@@ -606,6 +720,13 @@ packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selection
 packages/dates/src/internal-spin-input.tsx: { defer: true }, | true => false
 packages/dates/src/internal-spin-input.tsx: { defer: true }, | { defer: true } => {}
 packages/dates/src/internal-spin-value.ts: if (key.key === "0" && field.value === 0 && isPastTheField) return { moves: "next" }; | key.key === "0" => true
+packages/dates/src/internal-staged-value.ts: changes += 1; | changes += 1 => changes -= 1
+packages/dates/src/internal-staged-value.ts: if (change === changes) options.onChange?.(next); | options.onChange?.(next) => options.onChange(next)
+packages/dates/src/internal-staged-value.ts: if (press !== undefined && latest() !== next) tell(next); | latest() !== next => true
+packages/dates/src/internal-staged-value.ts: if (press !== undefined && latest() !== next) tell(next); | press !== undefined && latest() !== next => press !== undefined || latest() !== next
+packages/dates/src/internal-staged-value.ts: if (press !== undefined && latest() !== next) tell(next); | press !== undefined && latest() !== next => true
+packages/dates/src/internal-staged-value.ts: if (press !== undefined && latest() !== next) tell(next); | press !== undefined => true
+packages/dates/src/internal-staged-value.ts: options.onChange?.(next); | options.onChange?.(next) => options.onChange(next)
 packages/dates/src/internal-temporal.ts: const cycles = cyclesFromTheEnd((whole / millisecondsOfACycle) * yearsOfACycle); | (whole / millisecondsOfACycle) * yearsOfACycle => whole / millisecondsOfACycle / yearsOfACycle
 packages/dates/src/internal-temporal.ts: return Math.abs(year) > farYear ? Math.sign(year) : 0; | Math.abs(year) > farYear => Math.abs(year) >= farYear
 packages/dates/src/internal-time-fields.ts: const [whole, ...parts] = writtenTime.exec((named?.before ?? text).trim()) ?? []; | [] => ["Stryker was here"]
@@ -734,3 +855,5 @@ packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week)
 packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | date === month.today() => true
 packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | week.some((date) => date === month.today()) => week.every(date => date === month.today())
 packages/dates/src/internal-week-rows.ts: week.some((date) => { | week.some((date) => { … => week.every(date => { …
+packages/dates/src/internal-weeks-text.ts: from === null ? "" : `${start(from)} ${input.labelSeparator} ${to === null ? "" : end(to)}`; | "" => "Stryker was here!" (2 of 2)
+packages/dates/src/internal-weeks-text.ts: from === null ? "" : `${start(from)} ${input.labelSeparator} ${to === null ? "" : end(to)}`; | to === null => false

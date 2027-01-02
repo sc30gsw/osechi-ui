@@ -24,6 +24,7 @@ export const pickerInputBaseFixtures = {
       onDropdownChange: () => undefined,
       children: "Content",
       label: "Label",
+      placeholder: "Pick",
       withAsterisk: true,
       description: "Hint",
       error: "Err",

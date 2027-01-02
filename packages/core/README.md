@@ -68,6 +68,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Mark`, with `MarkProps`
+- `Marquee`, with `MarqueeProps`
 - `MaskInput`, with `MaskInputProps`
 - `MenuCheckboxItem`, with `MenuCheckboxItemProps`
 - `MenuDivider`, with `MenuDividerProps`
@@ -109,6 +110,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Slider`, with `SliderProps`
 - `Space`, with `SpaceProps`
 - `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
+- `Spoiler`, with `SpoilerProps`
 - `Stack`, with `StackProps`
 - `Stat`, with `StatProps`, carries `Stat.Label`, `Stat.Value`, `Stat.Diff`, `Stat.Icon`, `Stat.Countdown`
 - `Stepper`, with `StepperProps`, carries `Stepper.Step`, `Stepper.Completed`
@@ -145,6 +147,107 @@ vp run -r build
 
 `build.ts` runs Babel with the StyleX plugin through `build-pipeline.ts` and writes `dist/*.jsx` (StyleX compiled away, JSX kept), the declarations `dist/*.d.ts` (`tsc` over the sources, rewritten by `build-declarations.ts` so they name no StyleX type and no `#/` path; a type error does not stop the build, since `vp check` reports it), and `dist/styles.css` (the layer order, the SDK's hidden rule inside `@layer ui-sdk`, then every other rule inside `@layer osechi`) and `dist/tailwind.css`, the entry for a Tailwind v4 app that the bullet on layers below describes. A consumer imports the components from `@osechi/core` and the stylesheet from `@osechi/core/styles.css`, or, in a Tailwind v4 app, `@osechi/core/tailwind.css`. An app that uses few components can load less CSS, as "Load the CSS of the components you use" says. The stylesheet sets no page font: the page's text keeps the app's font, and the library's own text takes `--osechi-font-family`, as the font bullet below says.
 
+## Build your own parts
+
+An app builds parts of its own on the same behaviour as this library, UI SDK, from `@osechi/core/ui-sdk`. It installs `@osechi/core` and nothing more.
+
+The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing` and `/renderer`. The SDK's guide works for the names and the options of `@ui-sdk/core`: import each from `@osechi/core/ui-sdk`. The names of `@ui-sdk/solid` are not in the entry. Where the guide uses its `createParts`, `usePart` or `usePrimitive`, use `createBehaviour` and `behaviour.slot`. `createParts` of `@osechi/core/authoring` shares only the name.
+
+This dialog has the look of `Button` and `Paper`:
+
+```tsx
+import { Button, Paper } from "@osechi/core";
+import { createBehaviour, dialog } from "@osechi/core/ui-sdk";
+import { Portal } from "@solidjs/web";
+import { Show } from "solid-js";
+
+export function DeleteDialog(props: { onAsk: () => void }) {
+  const behaviour = createBehaviour(dialog, () => ({}));
+  return (
+    <>
+      <Button {...behaviour.slot("trigger", { own: () => ({ onClick: () => props.onAsk() }) })}>
+        Delete
+      </Button>
+      <Show when={behaviour.present("content")}>
+        <Portal>
+          <Paper p="md" {...behaviour.slot("content")}>
+            <h2 {...behaviour.slot("title")}>Delete the file?</h2>
+            <Button {...behaviour.slot("close")}>Keep it</Button>
+          </Paper>
+        </Portal>
+      </Show>
+    </>
+  );
+}
+```
+
+- **`createBehaviour(primitive, options)`** makes one instance. `options` is a function, so a prop or a signal that it reads stays in step.
+- **`behaviour.slot(name, { props, own })`** gives the attributes, the handlers and the `ref` of one part. Spread them on an element or on a component of this library, such as `Tabs.Tab`.
+  - `props` is a function that gives what the slot asks for, such as the `value` of a tab. The types say which slot needs it.
+  - `own` is a function that gives your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. Read each signal inside `props` or `own`. The `ref` that `own` gives first is called once for each element, so make a `ref` that comes from a function, such as `createClickOutside(...)`, in the body of your component and name it in `own`. One made inside `own` stops working when a value there changes.
+- **`behaviour.present(name)`** says whether the part is on the page now, for the `when` of a `Show`.
+- **`behaviour.api`** holds the methods of the instance, for your handlers. JSX does not follow what such a method returns. To show the state, take it from the option that reports it, such as `onPressedChange`, into a signal.
+- **A behaviour that the SDK lacks** is one you write with `definePrimitive`, `createRovingFocus`, `createTypeahead` and its other helpers, and give to `createBehaviour`.
+- **A part with `classes`, `styles`, style props and default props from the theme** takes its props from `createParts` of `@osechi/core/authoring`, which `behaviour.bind` joins to the slots. Style it with plain CSS through its stable classes, such as `osechi-Star-root`. StyleX is not needed.
+
+```tsx
+import { createParts, type ElementProps } from "@osechi/core/authoring";
+import { createBehaviour, toggle } from "@osechi/core/ui-sdk";
+import { createSignal } from "solid-js";
+
+const parts = { root: {}, icon: {} };
+
+export function Star(props: ElementProps<"button", typeof parts, object>) {
+  const [pressed, setPressed] = createSignal(false);
+  const behaviour = createBehaviour(toggle, () => ({ onPressedChange: setPressed }));
+  const { root, part } = behaviour.bind(createParts("Star", parts, props, { keep: ["children"] }), {
+    root: { slot: "root" },
+  });
+  return (
+    <button {...root}>
+      <span {...part("icon")}>{pressed() ? "★" : "☆"}</span>
+      {props.children}
+    </button>
+  );
+}
+```
+
+### Style them with your own CSS
+
+A part takes its look from your `class`, whichever tool writes it. The SDK brings no look. Its state is on the element, as `aria-pressed`, `data-open` and the like, so a style can follow it.
+
+With Tailwind CSS, in an app that imports `@osechi/core/tailwind.css`:
+
+```tsx
+<button
+  {...behaviour.slot("root", {
+    own: () => ({ class: "rounded-full px-3 aria-pressed:bg-amber-300" }),
+  })}
+>
+  Favourite
+</button>
+```
+
+With StyleX, in an app that has the StyleX plugin in its own build:
+
+```tsx
+const styles = stylex.create({
+  star: {
+    color: "black",
+    backgroundColor: {
+      default: "white",
+      ":is([aria-pressed='true'])": "gold",
+    },
+  },
+});
+
+<button {...behaviour.slot("root", { own: () => stylex.attrs(styles.star) })}>Favourite</button>;
+```
+
+Both work the same on a component of this library: on `Button`, your class beats the library's own look.
+
+The names, options and slots from the SDK follow the SDK's version, which is a beta. A release of this library that moves to a newer SDK can change them. An app that uses only the components of this library is not affected, and its bundle holds nothing of this entry.
+
 ## Load the CSS of the components you use
 
 `@osechi/core/styles.css` holds the CSS of every component. An app that uses a few of them can import the base and one file for each component instead:
@@ -180,7 +283,7 @@ import "@osechi/core/styles/Tabs.css";
 - The stylesheet starts with `@layer ui-sdk, osechi;`, so every rule of the library beats the SDK's rules, which sit in `ui-sdk`, except the SDK's `!important` declarations. A consumer who orders layers itself, by naming `osechi` in an `@layer` statement before the library's stylesheet or by importing the stylesheet into a layer, decides where `ui-sdk` falls, and names `ui-sdk` before `osechi`, or before the layer it imports into. A Tailwind v4 app imports `@osechi/core/tailwind.css` in place of the stylesheet, before or after `@import "tailwindcss"`, and writes no order statement: the entry states Tailwind's order, `@layer theme, base, components, utilities;`, and imports the stylesheet into Tailwind's `components`, so the library beats Tailwind's reset in `base`, and a utility class and an unlayered rule of the app beat the library. The `<style>` that `OsechiProvider` writes for a theme, and the one a component writes for its container queries, set only custom properties, outside every cascade layer, so they beat the library's defaults whether the page links its stylesheet before or after the markup and whatever order the app states. The theme's rules have no specificity, so an unlayered rule of the app's own on the same element still beats them, and a layered one does not. An app that orders its own layers imports the stylesheet and writes `@layer ui-sdk, theme, base, osechi, components, utilities;` first, the SDK's layer first as the SDK's `layer.css` asks, in its stylesheet, before the imports of Tailwind and of the library, and then the order is the same whichever it imports first. With neither the entry nor that statement the order follows the imports: the library imported before Tailwind ranks below its reset, which clears a Button's background, and imported after it ranks above its `utilities`, which then lose to the library. `apps/playground/tests/tailwind-consumer.test.ts` builds the six setups, the entry, the app's statement and neither, each imported before and after Tailwind, with Tailwind's command line, and renders a provider's theme and a container `Grid` with the entry's build in `<head>` and after the markup.
 - Next, inside `ui-sdk`, it holds the rule the SDK writes at run time to keep a hidden part of a behaviour component hidden, `display: none !important` on a hidden element with a `data-slot`, narrowed to an element whose `class` starts with the stable class prefix, `osechi-`, or holds it after a space. `build.ts` reads that rule from the SDK's package and adds the narrowing through `:where()`, so it adds no specificity. The server's markup is hidden by it before any script runs, when a style prop, a consumer's class or a consumer's `style` without `!important` gives the part a `display`, and an element of another library with a `data-slot` is left alone, one whose class holds `osechi-` inside a word included. Once a behaviour component hydrates, the SDK adds its own rule, which reaches every hidden element with a `data-slot` on the page.
 - The last layer inside `osechi`, `hidden`, hides a `hidden` element whose `class` starts with the stable class prefix or holds it after a space, so a part with no slot, such as a `Box`, that is hidden stays hidden when a class of the library's or a style prop gives it a `display`. It leaves an element with `hidden="until-found"` to the browser. A consumer's own class or `style` that sets `display` on such a part beats that rule, as it beats every rule of the library.
-- An app whose page an agent of UI SDK works on puts `AgentFields` from `@osechi/core/agent` around the part the agent may fill. The agent, which the app makes with the SDK's own `createAgent`, then finds `TextInput`, `Textarea` and `TimeInput` by their labels, reads them, fills them and clears them. It finds `NativeSelect` too, reads its options and chooses one by its value or its label, or a list of them with `multiple`. It fills and clears `PinInput`, but never reads its code. It turns `Checkbox`, `Switch` and `Checkbox.Card` on and off, and chooses a `Radio` or `Radio.Card` that stands outside a group. It finds a `Radio.Group` as one field, reads its options and chooses one by its value or its label. It finds two parts of `@osechi/dates` as well: it fills and clears a `TimePicker`, and reads the times of a `TimeGrid` that has an `aria-label` and a `role`, and chooses one. For a check, a switch, a radio or a time of a `TimeGrid`, the answer to a request says whether the app took it. For a `TimePicker`, it says whether the time went into the fields. Outside `AgentFields` the agent sees none of these fields. The entry is apart from `@osechi/core`, so an app without an agent does not load the code that tells the SDK.
+- An app whose page an agent of UI SDK works on puts `AgentFields` from `@osechi/core/agent` around the part the agent may fill. The agent, which the app makes with the SDK's own `createAgent`, then finds `TextInput`, `Textarea` and `TimeInput` by their labels, reads them, fills them and clears them. It finds `NativeSelect` too, reads its options and chooses one by its value or its label, or a list of them with `multiple`. It fills and clears `PinInput`, but never reads its code. It turns `Checkbox`, `Switch` and `Checkbox.Card` on and off, and chooses a `Radio` or `Radio.Card` that stands outside a group. It finds a `Radio.Group` as one field, reads its options and chooses one by its value or its label. It presses `UnstyledButton`, `Link`, `NavLink`, `Burger`, the steps of a `Stepper`, `Timer.Control` and a `Button` that is a link. It presses every other `Button` with or without `AgentFields`. It turns a `Pagination` with the same buttons as a person, and reads its page, its first and its last page. Where two of them stand on one page, give their buttons different names with `getItemProps`. It gives a `Rating` with an `aria-label` a rating. It finds two parts of `@osechi/dates` as well: it fills and clears a `TimePicker`, and reads the times of a `TimeGrid` that has an `aria-label` and a `role`, and chooses one. For a check, a switch, a radio, a rating or a time of a `TimeGrid`, the answer to a request says whether the app took it. For a `TimePicker`, it says whether the time went into the fields. Outside `AgentFields` the agent sees none of the parts named here but a `Button` that is no link. The entry is apart from `@osechi/core`, so an app without an agent does not load the code that tells the SDK.
 - Another component library of this repository writes its components with `@osechi/core/authoring`, which holds `createParts`, its helpers and prop types, `createBehaviour`, and `bindSlot`, which merges a component's own handlers under the ones it is given. A field is made on `InputBase` from `@osechi/core`: `InputBaseOwnProps` and `inputFamily` give its props and the theme entries it reads, `wraps: Object.keys(InputBase.classes)` hands `createParts`' styles, classes and attributes of each part to it, `stableClassesLike` gives its `classes` from those of `InputBase`, or from the `styles` of a component whose `styles` name every part, and `callHandler` runs a caller's handler beside its own. It reads the tokens and constants from `@osechi/core/authoring/<name>.stylex`, where `<name>` is `tokens`, `statuses`, `primary-colors`, `variant-colors`, `focus-ring`, `default-radius`, `target-size` or `writing-direction`, since StyleX reads a value only through a specifier that ends in `.stylex`. Its `build.ts` calls `buildExtension` from `component-library.ts`. Its stylesheet states the same layer order and holds only its own rules, in `osechi.extensions.<name>`, after `osechi.components` and before `osechi.style-props`, where its styles' class names start with `sx<name>-` and its variables' with `sx-`, as the core's do. So a page links it beside `@osechi/core/styles.css`, before or after it: its components beat the core components they are made of, and a style prop, a consumer's class and `style` beat both.
 - Every variable's rules come first. The style props' rules follow in order of shorthand depth, then breakpoint: every `m` rule, then every `mx` and `my` rule, then every `mt`, `mb`, `ml`, `mr`, `ms` and `me` rule. So `<Box p={{ base: "xs", md: "lg" }} pt={0}>` keeps its top padding at 0 at md and above.
 - A component's own props that set its layout, such as the minimum size `Space` takes from `h` and `w`, are its variables: rows that its `Component.variables.ts` gives `defineVariables` from `src/variables.ts`, under the name of the component that owns them. The component names, in the `variables` option of its `createParts` call, the prop or the function of its props that gives each variable of its group, and the type of that option requires every one. `createParts` keeps the props it names off the root and turns each value into an `sx-` class and the `--sx-` custom property it reads, the same way as a style prop, at its base and, for a responsive row, at each breakpoint. A row that names the `property` it alone feeds on the root, such as `min-height` there or `flex-wrap` for `Flex`'s `wrap`, sets that property from its class, and a CSS-wide keyword sets it as a style prop's keyword does. So a value and a keyword at different breakpoints apply each at its own, and a style prop on the same property beats both. A row that names a property a shorthand of another row also sets, such as `Flex`'s `rowGap` beside its `gap`, names that row in `within`, and its rules come after every rule of that row, so `rowGap` beats a `gap` given at any breakpoint. A row that names no property, such as `Group`'s `gap`, which its children's width also reads, sets the custom property named for it, such as `--group-gap`, which the component's own styles read, and a CSS-wide keyword given to its prop reaches only its `--sx-` custom property. A row may carry child rules, which style the children of the element that carries its class, or the children of a child they name, from a layer nested first in `style-props`, so a style prop on a child still beats them. `unstyled` drops only a row that carries child rules, value and keyword alike, and keeps every other row, so `<Space unstyled h={24} />` keeps its minimum height.

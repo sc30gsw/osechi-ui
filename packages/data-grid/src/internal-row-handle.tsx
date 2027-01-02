@@ -2,9 +2,10 @@ import type { ComponentProps, JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { RowOrder } from "#/src/internal-row-order.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
+import type { DataGridRow } from "#/src/types.ts";
 
 type RowHandleProps<Data extends RowData> = {
-  readonly id: string;
+  readonly row: DataGridRow<Data>;
   readonly label: string;
   readonly order: RowOrder<Data>;
   readonly part: (name: "dragHandle") => Pick<ComponentProps<"button">, "class" | "style">;
@@ -20,9 +21,9 @@ function GripIcon(): JSX.Element {
 
 function MovableRowHandle<Data extends RowData>(props: RowHandleProps<Data>): JSX.Element {
   let element!: HTMLButtonElement;
-  const moves = props.order.items.handle(() => props.id);
+  const moves = props.order.items.handle(() => props.row.id);
   props.order.items.join(
-    () => props.id,
+    () => props.row.id,
     () => element.closest("tr"),
   );
   return (
@@ -46,7 +47,7 @@ function MovableRowHandle<Data extends RowData>(props: RowHandleProps<Data>): JS
 
 export function RowHandle<Data extends RowData>(props: RowHandleProps<Data>): JSX.Element {
   return (
-    <Show when={props.order.canMove()}>
+    <Show when={props.order.canMove(props.row)}>
       <MovableRowHandle {...props} />
     </Show>
   );

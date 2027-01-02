@@ -17,7 +17,7 @@ export type PickerInputSharedProps = Omit<InputBaseOwnProps, "inputSize" | "mult
   submitButtonProps?: ButtonProps;
   /** Shows a button that empties the input, while it has a value. */
   clearable?: boolean;
-  /** What the right section shows: the clear button and `rightSection`, or only one of them. */
+  /** What the right section shows: the clear button and `rightSection`, or only one of them. A loader at the right counts as the `rightSection`. */
   clearSectionMode?: ClearSectionMode;
   /** The props of the clear button. */
   clearButtonProps?: CloseButtonProps;

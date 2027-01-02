@@ -13,6 +13,7 @@ declare module "@tanstack-source/ci" {
       ...values: readonly (string | number | readonly string[])[]
     ) => Promise<{ readonly stdout: string }>;
     readonly addPath: (directory: string) => void;
+    readonly setOutput: (name: string, value: readonly string[]) => void;
   }
 
   interface ActionStep {
@@ -31,7 +32,14 @@ declare module "@tanstack-source/ci" {
     readonly timeoutMinutes: number;
     readonly checkout: { readonly depth: number };
     readonly egress: readonly string[];
-    readonly matrix?: Readonly<Record<string, readonly (string | number)[]>>;
+    readonly needs?: readonly string[];
+    readonly outputs?: Readonly<Record<string, "string[]">>;
+    readonly matrix?: Readonly<
+      Record<
+        string,
+        readonly (string | number)[] | { readonly from: string; readonly output: string }
+      >
+    >;
     readonly matrixInclude?: readonly Values[];
     readonly steps: readonly Step[];
   }

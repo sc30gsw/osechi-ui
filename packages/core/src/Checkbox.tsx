@@ -52,7 +52,7 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { shrinks, statuses } from "#/src/statuses.stylex.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { finger, targetSize } from "#/src/target-size.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -160,18 +160,6 @@ const own = stylex.create({
       [labelAtTheLeft]: 1,
     },
     position: "relative",
-    transform: {
-      default: null,
-      ":has(> :enabled:active)": {
-        default: shrinks.to95,
-        "@media (prefers-reduced-motion: reduce)": "none",
-      },
-    },
-    "--osechic-press-x": "50%",
-    "--osechic-press-y": "50%",
-    transitionDuration: inlineControlMotion.iconDuration,
-    transitionProperty: "transform",
-    transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--checkbox-size)",
   },
   input: {

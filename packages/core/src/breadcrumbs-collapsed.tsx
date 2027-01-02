@@ -15,6 +15,7 @@ import { createOverflowFit } from "#/src/create-overflow-fit.ts";
 import { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
 import { Menu, type MenuProps } from "#/src/menu.tsx";
 import { wholeItems } from "#/src/overflow-list-fit.ts";
+import { defaultsOf, withDefaults } from "#/src/parts.ts";
 import { resolveVariables } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -26,6 +27,12 @@ export type CollapseProps = {
   readonly unstyled?: boolean;
   readonly menuProps?: Omit<MenuProps, "children">;
 };
+
+const buttonDefaults = defaultsOf<IconButtonProps>()({
+  "aria-label": "Show collapsed breadcrumbs",
+  size: 24,
+  variant: "subtle",
+});
 
 function HiddenLink(props: { readonly entry: CrumbLink }): JSX.Element {
   const label = () => props.entry.label as JSX.Element;
@@ -127,22 +134,22 @@ export function CollapsedPath(props: {
   };
   const pressAnchor = () => (shown() === 0 ? "start" : props.settings.collapseFrom);
   const button = (): IconButtonProps => {
-    const given: IconButtonProps = props.settings.overflowButtonProps ?? {};
+    const own: IconButtonProps = props.settings.overflowButtonProps ?? {};
+    const given = withDefaults(buttonDefaults, own);
     const unstyled = given.unstyled ?? props.settings.unstyled;
-    const variant = given.variant ?? "subtle";
-    const isPlain = variant === "subtle";
-    const isPill = !unstyled && given.size === undefined;
+    const isPlain = given.variant === "subtle";
+    const isPill = !unstyled && own.size === undefined;
     const border =
       isPlain && !unstyled ? `1px solid ${tokens["--osechi-color-border"]}` : undefined;
     return {
-      "aria-label": given["aria-label"] ?? "Show collapsed breadcrumbs",
+      "aria-label": given["aria-label"],
       bd: given.bd ?? border,
       ...(isPlain && given.color === undefined && { color: "currentColor" }),
       h: given.h ?? (isPill ? 16 : undefined),
       mih: given.mih ?? (isPill ? 0 : undefined),
-      size: given.size ?? 24,
+      size: given.size,
       unstyled,
-      variant,
+      variant: given.variant,
     };
   };
   const rest = () => (

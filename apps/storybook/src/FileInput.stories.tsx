@@ -1,7 +1,12 @@
 import { FileInput } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
-import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import {
+  clearsBesideALoader,
+  fieldStoriesOf,
+  inputStories,
+  pointerEventsOf,
+} from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -149,6 +154,13 @@ export const HeldByTheApp: Story = {
   },
 };
 
+export const WithoutTheClip: Story = {
+  args: { rightSection: null },
+  play: async ({ canvas }) => {
+    await expect(field(canvas).parentElement?.querySelector("svg")).toBeNull();
+  },
+};
+
 export const Clearable: Story = {
   args: {
     clearable: true,
@@ -271,12 +283,22 @@ export const LoadingOnTheRight: Story = {
   play: input.LoadingOnTheRight.play,
 };
 
+export const LoadingBesideTheClearButton: Story = {
+  args: { clearable: true, defaultValue: tea, loading: true },
+  play: clearsBesideALoader,
+};
+
 export const LoadingOnTheLeft: Story = {
   ...input.LoadingOnTheLeft,
+  args: { ...input.LoadingOnTheLeft.args, rightSection: null },
   play: input.LoadingOnTheLeft.play,
 };
 
-export const NotLoading: Story = { ...input.NotLoading, play: input.NotLoading.play };
+export const NotLoading: Story = {
+  ...input.NotLoading,
+  args: { ...input.NotLoading.args, rightSection: null },
+  play: input.NotLoading.play,
+};
 
 export const Sections: Story = {
   args: {

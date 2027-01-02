@@ -20,7 +20,7 @@ export type OsechiSurfaces = {
   sunken?: string | null;
   /** `Code`, `Pill`, and the code in a `Typography`. */
   muted?: string | null;
-  /** The fields, `Checkbox`, `Radio` and `Dropzone`. A `filled` field stays grey. Without it a field has the colour of the `panel`, a shade off it in a `Paper`, a `Popover`, a `Modal`, a `Drawer` or a `Fieldset`, a `Checkbox` is grey in a `Fieldset`, a `Checkbox.Card` or a `Radio.Card`, and a `Radio` has the colour of the `page`. */
+  /** The fields, `Checkbox`, `Radio` and `Dropzone`. A `filled` field stays grey. Without it a field has the colour of the `panel`, a shade off it in a `Paper`, a `Popover`, a `Modal`, a `Drawer` or a `Fieldset`, and a `Checkbox` or a `Radio` is grey in a `Fieldset`, a `Checkbox.Card` or a `Radio.Card`. */
   input?: string | null;
 };
 

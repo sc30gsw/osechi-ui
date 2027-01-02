@@ -21,7 +21,7 @@ import {
 } from "#/scripts/fails-first.ts";
 import { specSuites } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
-import type { Observed } from "#/scripts/skill-checks.ts";
+import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -111,7 +111,7 @@ const tests = readdirSync(".", { recursive: true })
       });
     });
   });
-writeFileSync(process.env.OSECHI_OBSERVED_TESTS, JSON.stringify(tests));
+writeFileSync(process.env.OSECHI_OBSERVED_TESTS, tests.map((test) => JSON.stringify(test)).join("\\n"));
 const failed = tests.some((test) => test.state === "failed");
 process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
@@ -388,6 +388,92 @@ test(
       expect(second).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"] });
       expect(second.pathFirsts).toHaveLength(3);
     });
+  },
+);
+
+test(
+  "a fix that a later revert takes back whole is not judged, and one that is taken back in part is",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const provesNothing = { "tests/b.test.ts": testOf({ "b is there": "src/b.ts has b" }) };
+    await inScratchRepository(
+      { ...brokenSources, "src/b.ts": "b\n" },
+      ({ base, commit, check }) => {
+        commit("fix: a", { "src/a.ts": "fixed\n", "src/c.ts": "c\n", ...provesNothing });
+        const head = commit("revert: a", { "src/a.ts": "broken\n" });
+        expect(check(base, head)).toMatchObject({ status: 1, flagged: ["fix: a"] });
+      },
+    );
+    const long = (...lines: readonly string[]) => lines.join("\n");
+    const middle = Array.from({ length: 20 }, (_, line) => `line ${line}`);
+    await inScratchRepository(
+      { "src/b.ts": "b\n", "src/a.ts": long(...middle, "broken\n") },
+      ({ base, commit, git, check }) => {
+        const fix = commit("fix: a", {
+          "src/a.ts": long(...middle, "fixed\n"),
+          "src/c.ts": "c\n",
+          ...provesNothing,
+        });
+        commit("chore: move a down", { "src/a.ts": long("above", ...middle, "fixed\n") });
+        git("revert", "--no-commit", fix);
+        git("commit", "--quiet", "--message", "revert: a");
+        const undone = git("rev-parse", "HEAD").trim();
+        expect(check(base, undone)).toMatchObject({ status: 0, held: [], flagged: [] });
+
+        const retyped = commit("refactor: a", {
+          "src/a.ts": long("above", ...middle, "fixed\n"),
+          "src/c.ts": "c\n",
+          ...provesNothing,
+        });
+        expect(check(base, retyped)).toMatchObject({ status: 0, held: [], flagged: [] });
+
+        git("reset", "--quiet", "--hard", undone);
+        const again = commit("fix: a again", { "src/c.ts": "c\n", ...provesNothing });
+        expect(check(base, again)).toMatchObject({ status: 1, flagged: ["fix: a again"] });
+      },
+    );
+  },
+);
+
+test(
+  "a fix is judged when its revert is taken back, when only another branch reverts it, and when its one revert is that of a twin",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const provesNothing = { "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }) };
+    const takeBack = (git: (...args: string[]) => string, message: string) => {
+      git("revert", "--no-commit", "HEAD");
+      git("commit", "--quiet", "--message", message);
+      return git("rev-parse", "HEAD").trim();
+    };
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      commit("fix: a", { "src/a.ts": "fixed\n", ...provesNothing });
+      takeBack(git, "revert: a");
+      const back = takeBack(git, 'Revert "revert: a"');
+      expect(check(base, back)).toMatchObject({ status: 1, flagged: ["fix: a"] });
+    });
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      const side = commit("fix: a on the side", { "src/a.ts": "fixed\n", ...provesNothing });
+      git("checkout", "--quiet", "--detach", base);
+      commit("fix: a", { "src/a.ts": "fixed\n", ...provesNothing });
+      takeBack(git, "revert: a");
+      git("merge", "--quiet", "--no-ff", "--message", "merge the side", side);
+      const head = git("rev-parse", "HEAD").trim();
+      expect(check(base, head)).toMatchObject({ status: 1, flagged: ["fix: a on the side"] });
+    });
+    const block = "start\none\ntwo\nbroken\nthree\nfour\nend\n";
+    const mended = block.replace("broken", "fixed");
+    await inScratchRepository(
+      { ...brokenSources, "src/a.ts": block + block },
+      ({ base, commit, git, check }) => {
+        commit("test: b", provesNothing);
+        commit("fix: the first a", { "src/a.ts": mended + block, "tests/c.test.ts": "" });
+        git("rm", "--quiet", "tests/c.test.ts");
+        git("commit", "--quiet", "--message", "chore: no c");
+        commit("fix: the second a", { "src/a.ts": mended + mended, "tests/c.test.ts": "" });
+        const head = takeBack(git, "revert: the second a");
+        expect(check(base, head).flagged).toEqual(["fix: the first a"]);
+      },
+    );
   },
 );
 
@@ -1256,7 +1342,7 @@ test(
 );
 
 test(
-  "a run that timed out at the commit or on the parent, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
+  "a run that timed out at the commit or on the parent with no test seen, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -1286,6 +1372,48 @@ test(
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("unjudged");
+  },
+);
+
+test(
+  "a test that failed on the parent before a later test froze or killed the run holds the fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const seen = (name: string, state: ObservedTest["state"]): ObservedTest => ({
+      file: "tests/a.test.ts",
+      name,
+      state,
+      messages: [],
+      ms: 1,
+    });
+    const atCommit: Observed = {
+      end: { kind: "exited", code: 0 },
+      output: "",
+      tests: [seen("fits", "passed"), seen("comes to rest", "passed")],
+    };
+    const frozen = (tests: readonly ObservedTest[]): Observed => ({
+      end: { kind: "timedOut" },
+      output: "",
+      tests,
+    });
+
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("fits", "failed")]))).toEqual({
+      kind: "held",
+      line: "a: tests/a.test.ts > fits passes at the commit and fails on its parent.",
+    });
+    expect(
+      parentFindingOf("a", plan, atCommit, {
+        ...frozen([seen("fits", "failed")]),
+        end: { kind: "killed" },
+      }).kind,
+    ).toBe("held");
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("fits", "passed")])).kind).toBe(
+      "unjudged",
+    );
+    expect(parentFindingOf("a", plan, atCommit, frozen([seen("older", "failed")])).kind).toBe(
+      "unjudged",
+    );
   },
 );
 

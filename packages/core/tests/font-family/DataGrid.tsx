@@ -34,7 +34,7 @@ export const dataGridFontFamily: FontFamilySection = {
   markup: () => (
     <>
       <DataGrid data-testid="DataGrid" data={[{ name: "Ada" }]} columns={columns} />
-      <DataGrid store={twoSelected}>
+      <DataGrid store={twoSelected()}>
         <DataGrid.Toolbar data-testid="DataGrid.Toolbar">
           <DataGrid.GlobalFilter data-testid="DataGrid.GlobalFilter" />
           <DataGrid.RowCount data-testid="DataGrid.RowCount" />

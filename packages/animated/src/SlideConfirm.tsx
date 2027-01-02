@@ -252,7 +252,7 @@ export type SlideConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** The words on the track, such as "Slide to pay". They name the button while no other text takes their place, so an element must hold text. */
     label: JSX.Element;
-    /** Tells how to confirm without a slide, such as "Press again to pay". It describes the button to assistive technology, and takes the place of `label` for 3 seconds after a press. Give it text, which is what is read, and keep it short: the widest message sets the width of the button. */
+    /** Tells how to confirm without a slide, such as "Press again to pay". Its text describes the button to assistive technology, and it takes the place of `label` for 3 seconds after a press. An icon alone is not read out. Keep it short: the widest message sets the width of the button. */
     hint: JSX.Element;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
@@ -413,6 +413,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: arm.isArmed,
+    hint: () => props.hint,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
@@ -424,8 +425,10 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
   const isNamed = (message: Message) => message === "label" && keepsItsName();
 
   const hintId = createUniqueId();
+  const isDescribing = () => shown() !== "hint" && hasWords("hint");
   const description = () =>
-    [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+    [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
+    undefined;
   const outcome = createMemo<Outcome>((before) => outcomeAfter(before, action.status()));
   const shakes = () => {
     const { status, failures } = outcome();
@@ -495,7 +498,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
           {drawn("label", () => (
             <Show when={!isBesideTheCross()}>{label()}</Show>
           ))}
-          {drawn("hint", () => props.hint)}
+          {drawn("hint", given.hint)}
           {drawn("pending", given.pending)}
           {drawn("done", given.done)}
           {drawn("failed", () => (

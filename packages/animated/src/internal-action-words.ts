@@ -5,11 +5,13 @@ import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts"
 
 type Outcome = Exclude<ActionStatus, "idle">;
 
-export type Message = "label" | "hint" | Outcome;
+type Given = "hint" | Outcome;
+
+export type Message = "label" | Given;
 
 export type ActionWords = {
   readonly shown: Accessor<Message>;
-  readonly given: Readonly<Record<Outcome, () => JSX.Element>>;
+  readonly given: Readonly<Record<Given, () => JSX.Element>>;
   readonly hasWords: (message: Message) => boolean;
   readonly keep: (message: Message, element: HTMLElement) => void;
 };
@@ -17,22 +19,23 @@ export type ActionWords = {
 export function createActionWords(of: {
   readonly status: Accessor<ActionStatus>;
   readonly isArmed: Accessor<boolean>;
+  readonly hint: () => JSX.Element;
   readonly pendingLabel: () => JSX.Element;
   readonly doneLabel: () => JSX.Element;
   readonly failedLabel: () => JSX.Element;
 }): ActionWords {
   const given = {
+    hint: children(of.hint),
     pending: children(of.pendingLabel),
     done: children(of.doneLabel),
     failed: children(of.failedLabel),
   };
+  const hasWords = (message: Message) => message === "label" || rendersSomething(given[message]());
   const shown = (): Message => {
     const status = of.status();
-    if (of.isArmed() && takesAPress(status)) return "hint";
+    if (of.isArmed() && hasWords("hint") && takesAPress(status)) return "hint";
     return status === "idle" ? "label" : status;
   };
-  const hasWords = (message: Message) =>
-    message === "label" || message === "hint" || rendersSomething(given[message]());
 
   let beforeTheHint: Message | undefined;
   const elements: Partial<Record<Message, HTMLElement>> = {};

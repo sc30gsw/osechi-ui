@@ -321,6 +321,20 @@ const slideEntries: SlideConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "SlideConfirm.hint.empty",
+    says: "a hint that says nothing describes nothing, and a press leaves the label",
+    about: "prop hint",
+    fixture: button({ hint: undefined }),
+    assert: ({ root }) => {
+      expect(root.getAttribute("aria-describedby")).toBeNull();
+      return withHands(root, async ({ press }) => {
+        await press();
+        expect(shownText(root)).toBe(label);
+      });
+    },
+    status: "holds",
+  },
+  {
     id: "SlideConfirm.hint.second-press",
     says: "a short press shows the hint and reads it out, and a second one between 500 ms and 3000 ms later confirms",
     about: "prop hint",

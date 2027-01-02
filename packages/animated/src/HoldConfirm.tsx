@@ -118,7 +118,7 @@ export type HoldConfirmProps = ElementProps<
     onConfirm: () => unknown;
     /** How long the button must be held, in milliseconds. */
     holdDuration?: number;
-    /** Tells how to confirm. It describes the button to assistive technology, and takes the place of the label for 3 seconds after a short press. Give it text, which is what is read, and keep it short: the widest message sets the width of the button. */
+    /** Tells how to confirm. Its text describes the button to assistive technology, and it takes the place of the label for 3 seconds after a short press. An icon alone is not read out. Keep it short: the widest message sets the width of the button. */
     hint: JSX.Element;
     /** Shown beside a loader while the action runs, and read out. Without it only the loader shows. */
     pendingLabel?: JSX.Element;
@@ -219,6 +219,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const { shown, given, hasWords, keep } = createActionWords({
     status: action.status,
     isArmed: arm.isArmed,
+    hint: () => props.hint,
     pendingLabel: () => props.pendingLabel,
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
@@ -226,8 +227,10 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const isNamed = (message: Message) => message === "label" && !hasWords(shown());
 
   const hintId = createUniqueId();
+  const isDescribing = () => shown() !== "hint" && hasWords("hint");
   const description = () =>
-    [props["aria-describedby"], shown() === "hint" ? undefined : hintId].filter(Boolean).join(" ");
+    [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
+    undefined;
 
   const drawn = (message: Message, content: () => JSX.Element) => (
     <span
@@ -242,7 +245,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       {content()}
     </span>
   );
-  const withIcon = (message: keyof typeof given, icon: () => JSX.Element) =>
+  const withIcon = (message: Exclude<keyof typeof given, "hint">, icon: () => JSX.Element) =>
     drawn(message, () => (
       <>
         <span {...part("icon")} aria-hidden="true">
@@ -277,7 +280,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     >
       <span {...part("messages")}>
         {drawn("label", () => props.children)}
-        {drawn("hint", () => props.hint)}
+        {drawn("hint", given.hint)}
         {withIcon("pending", () => (
           <Loader
             aria-hidden="true"

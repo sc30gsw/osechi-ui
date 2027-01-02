@@ -52,8 +52,8 @@ export function TourSection() {
           <Button id="tour-save" onClick={() => setSaves((count) => count + 1)}>
             Save the page
           </Button>
+          <Text data-testid="tour-saves">Saved {saves()} times</Text>
         </Group>
-        <Text data-testid="tour-saves">Saved {saves()} times</Text>
         <Text data-testid="tour-log">
           Last: {last()}
           {hasSeenAll() ? ", seen to the end" : ""}

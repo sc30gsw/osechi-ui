@@ -202,6 +202,7 @@ export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
+export { Spoiler, type SpoilerProps } from "#/src/Spoiler.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Stat, type StatProps } from "#/src/Stat.tsx";
 export { StatCountdown, type StatCountdownProps } from "#/src/StatCountdown.tsx";

@@ -25,6 +25,7 @@ export const selectDetailsToggles = [
   "Line the bowls up",
   "Colour the arrow",
   "Show only the clear button",
+  "Load the bowls",
   "Write the bowls in my way",
   "Show every seat at once",
   "Show more seats",

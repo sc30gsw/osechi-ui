@@ -7,5 +7,6 @@ export const dataGridVariables = defineVariables("DataGrid", {
   "data-grid-min-height": { kind: "length", responsive: false },
   "data-grid-radius": { kind: "length", scale: "radius", responsive: false },
   "data-grid-selection-hit-area": { kind: "length", responsive: false },
+  "data-grid-sticky-header-offset": { kind: "length", responsive: false },
   "data-grid-striped-color": { kind: "raw", scale: "color", responsive: false },
 });

@@ -640,6 +640,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     reason:
       "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
   },
+  {
+    file: "packages/data-grid/src/internal-sticky-layout.ts",
+    reason:
+      "it reads how far the columns are scrolled at each scroll and each change of size, to tell which pinned side has columns under it",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];

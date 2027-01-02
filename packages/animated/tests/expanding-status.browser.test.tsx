@@ -673,7 +673,7 @@ test("the ref an app gives to ExpandingStatus, its Target or its Details is call
     </ExpandingStatus>
   ));
   const partOf = (element: Element) =>
-    [...element.classList].find((name) => name.startsWith("osechi-")) ?? "";
+    [...element.classList].find((name) => name.startsWith("osechi-ExpandingStatus")) ?? "";
   expect(given.map(partOf).toSorted((one, other) => one.localeCompare(other))).toEqual([
     "osechi-ExpandingStatus-root",
     "osechi-ExpandingStatusDetails-root",

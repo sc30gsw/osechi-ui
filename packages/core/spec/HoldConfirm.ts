@@ -1014,10 +1014,14 @@ const fillEntries: HoldConfirmEntry[] = [
     about: "part root",
     fixture: button({ status: "done" }),
     media: { forcedColors: true },
-    assert: ({ root }) => {
-      const { height, backgroundColor } = fillOf(root);
-      expect(height).toBe("4px");
-      expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    assert: ({ root, update }) => {
+      const fills = (["outline", "filled", "gradient"] as const).map((variant) => {
+        update({ variant });
+        const { height, backgroundColor } = fillOf(root);
+        return `${height} ${backgroundColor}`;
+      });
+      expect(fills[0]).toMatch(/^4px rgb\(/);
+      expect(new Set(fills).size).toBe(1);
     },
     status: "holds",
   },

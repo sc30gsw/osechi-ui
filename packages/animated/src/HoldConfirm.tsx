@@ -69,8 +69,8 @@ const styles = stylex.create({
     "::before": {
       backgroundColor: {
         default: fillUnderTheText,
-        [isFilled]: shadeOppositeToTheText,
-        [isGradient]: shadeOppositeToTheText,
+        [isFilled]: { default: shadeOppositeToTheText, [forcedColors]: "Highlight" },
+        [isGradient]: { default: shadeOppositeToTheText, [forcedColors]: "Highlight" },
         [forcedColors]: "Highlight",
       },
       backgroundImage: {

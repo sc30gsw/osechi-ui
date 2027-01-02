@@ -11,7 +11,7 @@ A `Listbox` with `multiple` holds a list of values, its app's while the app give
 
 When this breaks, people lose options they chose before they searched, or a form sends more values than the app allows.
 
-`formal/listbox/Listbox.tla.ts` is the model of that behaviour: the list's own values, the app's, the rule in force, and which options the search shows. Its steps call the kernel in `packages/core/src/listbox-states.ts`. So tla-ts checks the model's rules on the code that ships. `packages/core/tests/listbox-model.browser.test.tsx` ties the model to the page: it takes every step from every state on a built `Listbox`, and reads which options it shows, chooses and disables, and the hidden input.
+`formal/listbox/Listbox.tla.ts` is the model of that behaviour: the list's own values, the app's, the rule in force, and which options the search shows. Its steps call the kernel in `packages/core/src/listbox-states.ts`. So tla-ts checks the model's rules on the code that ships. `packages/core/tests/listbox-model.browser.test.tsx` ties the model to the page: it takes every step from every state on a built `Listbox`, and reads which options it shows, chooses and disables, and the hidden input. The model has no step for a press on a read-only or disabled list, so the replay presses every option there before it reads the page.
 
 ## Covered code
 

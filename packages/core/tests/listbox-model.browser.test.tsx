@@ -74,6 +74,11 @@ function mounted(vars: Vars) {
         steps[action](parameters.map(String));
         flush();
       }
+      if (["readOnly", "disabled"].includes(rule())) {
+        for (const option of options()) option.click();
+        pressAll();
+        flush();
+      }
       await settled();
       const shown = {
         options: options().map((option) => ({

@@ -2,7 +2,7 @@ import { HoldConfirm } from "@osechi/animated";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { expect, fireEvent, fn, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 
@@ -113,6 +113,14 @@ export const Failed: Story = {
     await expect(canvas.getByRole("button", { name: /Not deleted/ })).not.toHaveAttribute(
       "aria-disabled",
     );
+  },
+};
+
+export const MarkInPlaceOfTheIcon: Story = {
+  args: { leftSection: "🗑", status: "failed" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /Not deleted/ });
+    await waitFor(() => expect(within(button).getByText("🗑")).not.toBeVisible());
   },
 };
 

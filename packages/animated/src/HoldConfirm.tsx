@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
+import { Button, type ButtonProps } from "@osechi/core";
 import {
   announce,
   createParts,
@@ -25,13 +25,14 @@ import {
   createUniqueId,
   onCleanup,
   onFlush,
+  Show,
   untrack,
 } from "solid-js";
-import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { bindHoldWithinTheElement } from "#/src/internal-hold.ts";
 import { type Arm, shortPressOn } from "#/src/internal-hold-confirm-states.ts";
+import { type Outcome, OutcomeMark } from "#/src/internal-outcome-mark.tsx";
 
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
@@ -39,6 +40,9 @@ const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const isFilled = '[data-variant="filled"]';
 const isGradient = '[data-variant="gradient"]';
+const isInPlaceOfAnother = "[data-in-place]";
+const isReplaced = ":not(:only-child)";
+const isOnlyRead = '[data-message="pending"]';
 const isFull = ':is([data-holding], [data-status="pending"], [data-status="done"])';
 
 const isTintedAndFull = `:not(${isFilled}, ${isGradient})${isFull}`;
@@ -51,6 +55,8 @@ const fillUnderTheText = `var(--osechic-in-dark, ${inTheTextsHue(0.65)}) var(--o
 
 const onlyOnDarkAndLight = "clamp(0, max(l - 0.8, 0.4 - l) * 1000000, 1)";
 const towardTheMiddle = `oklch(from ${variantColors.background} calc(0.54 + clamp(0, (l - 0.6) * 1000, 1) * 0.11) min(c, 0.17) h / ${onlyOnDarkAndLight})`;
+
+const appears = stylex.keyframes({ from: { opacity: 0 } });
 
 const styles = stylex.create({
   root: {
@@ -112,6 +118,7 @@ const styles = stylex.create({
   },
   message: {
     alignItems: "center",
+    clipPath: { default: null, [isOnlyRead]: "inset(50%)" },
     display: "inline-flex",
     gap: tokens["--osechi-spacing-xs"],
     gridArea: "1 / 1",
@@ -125,10 +132,36 @@ const styles = stylex.create({
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
+    width: { default: null, [isOnlyRead]: 1 },
+    height: { default: null, [isOnlyRead]: 1 },
+    overflow: { default: null, [isOnlyRead]: "hidden" },
+    whiteSpace: { default: null, [isOnlyRead]: "nowrap" },
+  },
+  icons: {
+    display: "inline-flex",
+    position: "relative",
   },
   icon: {
+    alignItems: "center",
+    animationDuration: tokens["--osechi-duration-normal"],
+    animationName: {
+      default: null,
+      [isInPlaceOfAnother]: { default: appears, [reducedMotion]: "none" },
+    },
     display: "inline-flex",
     flexShrink: 0,
+    inset: { default: null, [isInPlaceOfAnother]: 0 },
+    justifyContent: "center",
+    opacity: { default: 0, "[data-current]": 1 },
+    position: { default: null, [isInPlaceOfAnother]: "absolute" },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: {
+      default: "opacity, visibility",
+      [isReplaced]: "none",
+      [reducedMotion]: "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    visibility: { default: "hidden", "[data-current]": "visible" },
   },
 });
 
@@ -142,7 +175,7 @@ export type HoldConfirmProps = ElementProps<
     holdDuration?: number;
     /** Tells how to confirm. Its text describes the button to assistive technology, and it takes the place of the label for 3 seconds after a short press. An icon alone is not read out. Keep it short: the widest message sets the width of the button. */
     hint: JSX.Element;
-    /** Shown beside a loader while the action runs, and read out. Without it only the loader shows. */
+    /** Names the button while the action runs, and is read out. The loader takes the place of the label and the sections. */
     pendingLabel?: JSX.Element;
     /** Shown beside a tick once the action is done, and read out. Without it only the tick shows. */
     doneLabel?: JSX.Element;
@@ -163,22 +196,22 @@ export type HoldConfirmProps = ElementProps<
     fullWidth?: ButtonProps["fullWidth"];
     gradient?: ButtonProps["gradient"];
     justify?: ButtonProps["justify"];
+    /** Stands before the label. The tick or the cross takes its place. */
     leftSection?: ButtonProps["leftSection"];
     loaderProps?: ButtonProps["loaderProps"];
     radius?: ButtonProps["radius"];
+    /** Stands after the label. Without a `leftSection` the tick or the cross takes its place. */
     rightSection?: ButtonProps["rightSection"];
     size?: ButtonProps["size"];
     variant?: ButtonProps["variant"];
   },
-  Exclude<keyof typeof Button.classes, "root" | "loader">
+  Exclude<keyof typeof Button.classes, "root">
 >;
 
 const defaults = defaultsOf<HoldConfirmProps>("HoldConfirm")({
   holdDuration: 1000,
   resetAfter: 2000,
 });
-
-const loaderColor: LoaderProps["color"] = "currentColor";
 
 const doublePressTime = 500;
 
@@ -190,8 +223,6 @@ function armAt(armed: number | undefined, now: number): Arm {
 }
 
 type Message = "label" | "hint" | Exclude<ActionStatus, "idle">;
-
-const { loader: _loader, ...buttonClasses } = Button.classes;
 
 export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
@@ -220,7 +251,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       "rightSection",
     ],
     mod: () => ({ status: action.status(), fills: true }),
-    wraps: Object.keys(buttonClasses),
+    wraps: Object.keys(Button.classes),
     winningStyle: () => ({ "--hold-delay": `${props.holdDuration}ms` }),
   });
   const action = createAction({
@@ -324,13 +355,45 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       {content()}
     </span>
   );
-  const withIcon = (message: Exclude<keyof typeof given, "hint">, icon: () => JSX.Element) =>
-    drawn(message, () => (
-      <>
-        <span {...part("icon")} aria-hidden="true">
-          {icon()}
+  const left = children(() => props.leftSection);
+  const right = children(() => props.rightSection);
+  const placeOfTheMark = () => {
+    if (rendersSomething(left())) return "left";
+    return rendersSomething(right()) ? "right" : "message";
+  };
+  const markOf = (outcome: Outcome, isInPlace: boolean) => (
+    <span
+      {...part("icon")}
+      aria-hidden="true"
+      data-current=""
+      data-in-place={isInPlace ? "" : undefined}
+    >
+      <OutcomeMark outcome={outcome} />
+    </span>
+  );
+  const isAtRest = () => shown() === "label" || shown() === "hint";
+  const section = (place: "left" | "right", iconOfTheApp: () => JSX.Element) => (
+    <Show when={rendersSomething(iconOfTheApp())}>
+      <span {...part("icons")}>
+        <span
+          {...part("icon")}
+          data-current={isAtRest() ? "" : undefined}
+          hidden={props.unstyled === true && !isAtRest()}
+        >
+          {iconOfTheApp()}
         </span>
-        {given[message]()}
+        <Show when={placeOfTheMark() === place}>
+          <Show when={shown() === "done"}>{markOf("done", true)}</Show>
+          <Show when={shown() === "failed"}>{markOf("failed", true)}</Show>
+        </Show>
+      </span>
+    </Show>
+  );
+  const outcome = (reached: Outcome) =>
+    drawn(reached, () => (
+      <>
+        <Show when={placeOfTheMark() === "message"}>{markOf(reached, false)}</Show>
+        {given[reached]()}
       </>
     ));
 
@@ -343,13 +406,14 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       fullWidth={props.fullWidth}
       gradient={props.gradient}
       justify={props.justify}
-      leftSection={props.leftSection}
+      leftSection={section("left", left)}
+      loaderProps={props.loaderProps}
+      loading={action.status() === "pending"}
       radius={props.radius}
-      rightSection={props.rightSection}
+      rightSection={section("right", right)}
       size={props.size}
       variant={props.variant}
       ref={untrack(() => [props.ref ?? [], setButton].flat())}
-      aria-busy={action.status() === "pending" ? "true" : props["aria-busy"]}
       aria-disabled={takesAPress(action.status()) ? props["aria-disabled"] : "true"}
       aria-describedby={description()}
       onClick={pressShortly}
@@ -357,30 +421,19 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       <span {...part("messages")}>
         {drawn("label", () => props.children)}
         {drawn("hint", given.hint)}
-        {withIcon("pending", () => (
-          <Loader
-            aria-hidden="true"
-            color={loaderColor}
-            size="1.25em"
-            unstyled={props.unstyled}
-            {...props.loaderProps}
-          />
-        ))}
-        {withIcon("done", () => (
-          <CheckIcon height="0.875em" width="0.875em" />
-        ))}
-        {withIcon("failed", () => (
-          <CrossIcon />
-        ))}
+        {drawn("pending", given.pending)}
+        {outcome("done")}
+        {outcome("failed")}
       </span>
     </Button>
   );
 }
 
 HoldConfirm.classes = {
-  ...stableClassesLike("HoldConfirm", buttonClasses),
+  ...stableClassesLike("HoldConfirm", Button.classes),
   messages: stableClass("HoldConfirm", "messages"),
   message: stableClass("HoldConfirm", "message"),
+  icons: stableClass("HoldConfirm", "icons"),
   icon: stableClass("HoldConfirm", "icon"),
 };
 HoldConfirm.extend = extend<HoldConfirmProps>;

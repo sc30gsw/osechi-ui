@@ -38,7 +38,7 @@ const reference = {
     "size",
     "variant",
   ],
-  parts: ["root", "inner", "label", "section", "messages", "message", "icon"],
+  parts: ["root", "inner", "label", "section", "messages", "message", "icons", "icon", "loader"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -62,6 +62,8 @@ const button = (props: Partial<Given> = {}) =>
 
 const unbuiltButton = (props: Props) =>
   unbuilt("HoldConfirm", { hint, onConfirm: () => undefined, leftSection: "$", ...props }, label);
+
+const pendingButton = (props: Props) => unbuiltButton({ status: "pending", ...props });
 
 type Hands = {
   readonly pass: (ms: number) => Promise<unknown>;
@@ -577,19 +579,82 @@ const statusEntries: HoldConfirmEntry[] = [
     says: "without a label for a status an icon takes its place, and the button keeps its name",
     about: "prop doneLabel",
     fixture: button(),
-    assert: ({ root, update, all }) => {
+    assert: async ({ root, update, all }) => {
       for (const status of ["pending", "done", "failed"] as const) {
         update({ status });
+        await atRest();
         expect(shownText(root), status).toBe("");
         expect(
-          root.querySelector("[data-shown] svg, [data-shown] [aria-hidden] > *"),
+          all(status === "pending" ? { part: "loader" } : { part: "icon" }).filter(
+            (mark) => status === "pending" || mark.closest("[data-shown]") !== null,
+          ),
           status,
-        ).not.toBeNull();
+        ).toHaveLength(1);
         const named = all({ part: "message" }).filter(
           (message) => getComputedStyle(message).visibility === "visible",
         );
         expect(named.map(({ textContent }) => textContent).join(""), status).toContain(label);
       }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.leftSection.one-mark",
+    says: "the icons of the app and the loader, the tick or the cross never show together, and the button keeps its width",
+    about: "prop leftSection",
+    fixture: button(labelled),
+    assert: async ({ root, update, all }) => {
+      const isSeen = (element: Element) =>
+        element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const seen = () =>
+        [
+          ...all({ part: "icon" }),
+          ...all({ part: "loader" }).flatMap(({ children }) => [...children]),
+        ]
+          .filter(
+            (mark) => isSeen(mark) && mark.closest("[data-message]:not([data-shown])") === null,
+          )
+          .map(({ textContent }) => textContent);
+      const sections = [
+        { leftSection: "$", rightSection: undefined },
+        { leftSection: undefined, rightSection: "%" },
+        { leftSection: "$", rightSection: "%" },
+        { leftSection: undefined, rightSection: undefined },
+      ];
+      for (const given of sections) {
+        const icons = Object.values(given).filter((icon) => icon !== undefined);
+        update({ ...given, status: "idle" });
+        await atRest();
+        const width = root.offsetWidth;
+        expect(seen(), "idle").toEqual(icons);
+        for (const status of ["pending", "done", "failed"] as const) {
+          update({ status });
+          await atRest();
+          expect(seen(), `${icons.join()} ${status}`).toEqual([""]);
+          expect(root.offsetWidth, `${icons.join()} ${status}`).toBe(width);
+        }
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.pendingLabel.loader-alone",
+    says: "while the action runs the loader stands alone in the middle, and pendingLabel names the button without room of its own",
+    about: "prop pendingLabel",
+    fixture: button({ pendingLabel: "Deleting everything in the project", leftSection: "$" }),
+    assert: async ({ root, update, at }) => {
+      const width = root.offsetWidth;
+      update({ status: "pending" });
+      await atRest();
+      const middle = (element: Element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return (left + right) / 2;
+      };
+      expect(Math.abs(middle(at({ part: "loader" })) - middle(root))).toBeLessThan(1);
+      expect(getComputedStyle(at({ part: "label" })).opacity).toBe("0");
+      expect(shownText(root)).toBe("Deleting everything in the project");
+      update({ pendingLabel: undefined });
+      expect(root.offsetWidth).toBe(width);
     },
     status: "holds",
   },
@@ -887,10 +952,10 @@ export const holdConfirmSpec: FunctionSpec<typeof reference> = {
     ...sharedSuite({
       component: "HoldConfirm",
       reference,
-      fixture: unbuiltButton,
+      fixture: pendingButton,
       statuses: { ...sharedStatuses, "static classes": "holds" },
     }),
-    ...rootPromises<typeof reference>("HoldConfirm", unbuiltButton),
+    ...rootPromises<typeof reference>("HoldConfirm", pendingButton),
     ...pressEntries,
     ...statusEntries,
     ...fillEntries,

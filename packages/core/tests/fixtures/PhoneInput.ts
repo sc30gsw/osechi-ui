@@ -4,6 +4,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 export const phoneInputFixtures = {
   PhoneInput: {
     tag: "div",
+    outOfAnAgentsReach: "a list that opens",
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: false,

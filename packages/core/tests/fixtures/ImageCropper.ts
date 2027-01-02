@@ -12,6 +12,7 @@ export const imageCropperFixtures = {
     drawings: [{ children: undefined }],
   },
   ImageCropperControls: {
+    outOfAnAgentsReach: "a slider",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

@@ -1,14 +1,15 @@
-import type { RowData } from "#/src/internal-table-core.ts";
+import type { RowData, Table } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createFilteringOptions, facetedValuesOf, withFilter } from "#/src/internal-filtering.ts";
 import { createColumnSizing } from "#/src/internal-column-sizing.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
+import { createPinning, followRowsAsShown } from "#/src/internal-pinning.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
 import { createHeldRowSelection } from "#/src/internal-row-selection.ts";
 import { createSortingOptions, withSortingDecided } from "#/src/internal-sorting.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import { utilityColumns } from "#/src/internal-utility-columns.ts";
-import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
+import type { DataGridFeatures, DataGridOptions, DataGridStore } from "#/src/types.ts";
 
 function read<Value extends object>(value: Value | (() => Value)): Value {
   return typeof value === "function" ? value() : value;
@@ -79,6 +80,10 @@ export function createDataGrid<Data extends RowData>(
   const sorting = createSortingOptions(options, withRowReorder);
   const filtering = createFilteringOptions(options, written);
   const pages = createPages(options);
+  const pinning = createPinning(options, {
+    utilities: () => utilities().flatMap(({ id }) => id ?? []),
+    columnPinning: () => table.baseAtoms.columnPinning.get(),
+  });
   const rowSelection = createHeldRowSelection(options);
   const state = createMemo(() =>
     merge(
@@ -88,6 +93,7 @@ export function createDataGrid<Data extends RowData>(
       filtering.state,
       pages.options.state,
       rowSelection(),
+      pinning.options.state,
     ),
   );
   const getRowId = createMemo(() => options.getRowId);
@@ -109,8 +115,8 @@ export function createDataGrid<Data extends RowData>(
       return state();
     },
   };
-  const table = createLiveTable<Data>(
-    merge(columnSizing.options, sorting, filtering, pages.options, given),
+  const table: Table<DataGridFeatures, Data> = createLiveTable<Data>(
+    merge(columnSizing.options, sorting, filtering, pages.options, pinning.options, given),
     options,
     () => options.tableOptions,
     pages.initial,
@@ -135,6 +141,7 @@ export function createDataGrid<Data extends RowData>(
     );
   });
   followPages(table, options, { isPaged: pages.isPaged, holdsReordered });
+  followRowsAsShown(table, pinning.pinsRows);
   createEffect(
     data,
     () => {
@@ -182,6 +189,18 @@ export function createDataGrid<Data extends RowData>(
     },
     get onRowOrderChange() {
       return onRowOrderChange();
+    },
+    get withColumnPinning() {
+      return pinning.pinsColumns();
+    },
+    get columnPinning() {
+      return table.atoms.columnPinning.get();
+    },
+    get withRowPinning() {
+      return pinning.pinsRows();
+    },
+    get rowPinning() {
+      return table.atoms.rowPinning.get();
     },
     get withPagination() {
       return pages.isPaged();

@@ -13,7 +13,7 @@ export function createRowMoves<Data extends RowData>(grid: Grid<Data>): GridPart
       const isDragging = createMemo(() => grid.order.items.isDragging(row().id));
       return {
         get "aria-keyshortcuts"() {
-          return grid.order.canMove() ? "Alt+ArrowUp Alt+ArrowDown" : undefined;
+          return grid.order.canMove(row()) ? "Alt+ArrowUp Alt+ArrowDown" : undefined;
         },
         get "data-dragging"() {
           return isDragging() ? "" : undefined;
@@ -22,7 +22,7 @@ export function createRowMoves<Data extends RowData>(grid: Grid<Data>): GridPart
           return isMoving() ? "" : undefined;
         },
         onKeyDown: (event) => {
-          if (!isStep(event.key) || !grid.order.canMove()) return;
+          if (!isStep(event.key) || !grid.order.canMove(row())) return;
           if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           event.preventDefault();
           grid.order.step(row(), steps[event.key]);

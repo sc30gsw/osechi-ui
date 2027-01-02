@@ -4,9 +4,11 @@ import { tellAgentOfCheck } from "#/src/tell-agent-of-checks.ts";
 import { tellAgentOfChoice } from "#/src/tell-agent-of-choice.ts";
 import { tellAgentOfEntry } from "#/src/tell-agent-of-entry.ts";
 import { tellAgentOfRadios, tellAgentOfTimes } from "#/src/tell-agent-of-options.ts";
+import { tellAgentOfButton } from "#/src/tell-agent-of-button.ts";
 import { tellAgentOfText } from "#/src/tell-agent-of-text.ts";
 
 const tellAgent: TellAgent = {
+  button: tellAgentOfButton,
   check: tellAgentOfCheck,
   radios: tellAgentOfRadios,
   entry: tellAgentOfEntry,

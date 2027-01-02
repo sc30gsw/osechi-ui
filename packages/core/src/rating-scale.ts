@@ -9,6 +9,19 @@ export function roundedRating(value: number, { fractions }: RatingScale): number
   return Math.round(value * fractions) / fractions;
 }
 
+const shownDigits = 4;
+
+export function ratingText(rating: number): string {
+  return String(Number(rating.toFixed(shownDigits)));
+}
+
+export function ratingOfText(text: string, scale: RatingScale): number | undefined {
+  const asked = text.trim() === "" ? Number.NaN : Number(text);
+  const rating = roundedRating(asked, scale);
+  const isOnTheScale = rating >= 0 && rating <= scale.count;
+  return isOnTheScale && ratingText(rating) === ratingText(asked) ? rating : undefined;
+}
+
 export function starOf(rating: number): number {
   return Math.max(1, Math.ceil(rating));
 }

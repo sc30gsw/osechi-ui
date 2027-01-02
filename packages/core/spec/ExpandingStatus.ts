@@ -20,7 +20,7 @@ const reference = {
     "children",
     "opened",
     "defaultOpened",
-    "onOpenedChange",
+    "onChange",
     "closeOnClickOutside",
     "closeOnEscape",
     "transitionDuration",
@@ -109,7 +109,7 @@ const becomes = (rendered: Rendered, state: "true" | "false") =>
   vi.waitFor(() => expect(expanded(rendered)).toBe(state));
 
 const changes: boolean[] = [];
-const onOpenedChange = (opened: boolean) => void changes.push(opened);
+const onChange = (opened: boolean) => void changes.push(opened);
 
 const pressOn = (element: Element) => {
   for (const type of ["pointerdown", "pointerup"]) {
@@ -140,9 +140,9 @@ const own: readonly Entry[] = [
   },
   {
     id: "ExpandingStatus.opened.press",
-    says: "a press of the target opens it and the next one closes it, and onOpenedChange hears both",
-    about: "prop onOpenedChange",
-    fixture: status({ onOpenedChange }),
+    says: "a press of the target opens it and the next one closes it, and onChange hears both",
+    about: "prop onChange",
+    fixture: status({ onChange }),
     assert: async (rendered) => {
       changes.length = 0;
       targetOf(rendered).click();
@@ -157,7 +157,7 @@ const own: readonly Entry[] = [
     id: "ExpandingStatus.opened.controlled",
     says: "with opened given it asks the app and changes only when opened does",
     about: "prop opened",
-    fixture: status({ opened: false, onOpenedChange }),
+    fixture: status({ opened: false, onChange }),
     assert: async (rendered) => {
       changes.length = 0;
       targetOf(rendered).click();

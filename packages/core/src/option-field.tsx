@@ -27,6 +27,7 @@ import {
 import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import { createLoaderBesideClear, widthBesideClear } from "#/src/loader-beside-clear.ts";
 import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import { type OptionLook, OptionsDropdown, type DropdownBody } from "#/src/options-dropdown.tsx";
 import {
@@ -37,7 +38,6 @@ import { compiledClass } from "#/src/part-sources.ts";
 import type { PillsInputProps } from "#/src/PillsInput.tsx";
 import type { PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 import { given, rendersSomething } from "#/src/renders-something.ts";
-import { scaled } from "#/src/scale.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
 
@@ -60,7 +60,7 @@ export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
     onClear?: () => void;
     /** Shows a button that empties the field, while there is a value that the user can change. */
     clearable?: boolean;
-    /** What the right section holds while `clearable` has something to clear: `both`, `rightSection` for the `rightSection` or the chevron alone, `clear` for the clear button alone. */
+    /** What the right section holds while `clearable` has something to clear: `both`, `rightSection` for the `rightSection` or the chevron alone, `clear` for the clear button alone. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** Given to the clear button that `clearable` shows. For its press, use `onClear`. */
     clearButtonProps?: Omit<ComboboxClearButtonProps, "onClear">;
@@ -132,18 +132,10 @@ export function dropdownClasses(component: string): DropdownParts {
   ) as DropdownParts;
 }
 
-const ownStyle = (style: unknown) =>
+export const ownStyle = (style: unknown) =>
   typeof style === "object" && style !== null ? (style as JSX.CSSProperties) : {};
 
-const opensQuickly = { duration: 150 } as const;
-
-const roomForTheClearButton: Readonly<Record<string, string>> = {
-  xs: "0.75rem",
-  sm: "1rem",
-  md: "1.375rem",
-  lg: "1.75rem",
-  xl: "2.375rem",
-};
+export const opensQuickly = { duration: 150 } as const;
 
 type Edited = InputEvent & { readonly currentTarget: HTMLInputElement };
 
@@ -216,13 +208,15 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   const error = children(() => of.error);
   const ownSection = madeInInput({ size: () => of.size }, () => children(() => of.rightSection));
   const clears = () => of.clearable === true && setup.hasValue() && canInteract();
+  const besideClear = createLoaderBesideClear(
+    of,
+    () => clears() && of.clearSectionMode !== "rightSection",
+  );
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
     const isBesideAnother = setup.withChevron || rendersSomething(ownSection());
-    if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
-    return scaled(
-      `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
-    );
+    if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return besideClear.width();
+    return widthBesideClear(of.size);
   };
   let isLeaving = false;
   const press = () => {
@@ -234,6 +228,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     children(() => (
       <FieldRightSection
         given={ownSection()}
+        loader={besideClear.loader()}
         clearable={clears()}
         mode={of.clearSectionMode}
         unstyled={of.unstyled}
@@ -280,6 +275,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     },
     get pointer() {
       return !setup.takesText();
+    },
+    get loadingPosition() {
+      return besideClear.input.loadingPosition;
     },
     get rightSectionWidth() {
       return rightSectionWidth();

@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const pickerControlFixtures = {
   PickerControl: {
+    outOfAnAgentsReach: "told by its parent",
     tag: "button",
     booleanAttribute: "disabled",
     takesDisplay: true,

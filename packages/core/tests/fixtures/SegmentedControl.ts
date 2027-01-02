@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const segmentedControlFixtures = {
   SegmentedControl: {
+    outOfAnAgentsReach: "a choice",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

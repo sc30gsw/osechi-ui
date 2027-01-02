@@ -1,7 +1,8 @@
 import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
 import { besideTheTheme } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createMemo, Match, omit, Show, Switch } from "solid-js";
+import { createMemo, Match, omit, Show, Switch, untrack } from "solid-js";
+import { ExpandToggle } from "#/src/internal-expand-toggle.tsx";
 import { labelOf } from "#/src/internal-labels.ts";
 import { RowHandle } from "#/src/internal-row-handle.tsx";
 import type { RowOrder } from "#/src/internal-row-order.ts";
@@ -20,6 +21,7 @@ export type UtilityLook = {
   readonly part: (
     name:
       | "dragHandle"
+      | "expandIcon"
       | "headerLabel"
       | "rowNumber"
       | "selectAllCheckbox"
@@ -37,14 +39,14 @@ type UtilityHeaderProps<Data extends RowData> = UtilityLook & {
 type UtilityCellProps<Data extends RowData> = UtilityLook & {
   readonly name: UtilityColumn;
   readonly row: DataGridRow<Data>;
-  readonly number: number;
+  readonly number: number | undefined;
   readonly order: RowOrder<Data>;
 };
 
 const controlSize = "var(--data-grid-control-size)";
 
 function controlPart(look: UtilityLook) {
-  const given = look.part("selectionControl");
+  const given = untrack(() => look.part("selectionControl"));
   return {
     attributes: omit(given, "class", "style"),
     get class() {
@@ -158,11 +160,14 @@ export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>)
       </Match>
       <Match when={props.name === "reorder"}>
         <RowHandle
-          id={props.row.id}
           label={labelOf(props.labels, "dragToReorder")}
           order={props.order}
           part={props.part}
+          row={props.row}
         />
+      </Match>
+      <Match when={props.name === "expand" && props.row.getCanExpand()}>
+        <ExpandToggle labels={props.labels} look={props.part("expandIcon")} row={props.row} />
       </Match>
     </Switch>
   );

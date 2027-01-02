@@ -54,7 +54,10 @@ const takesAFunction = (name: string) =>
 
 const takesText = (name: string) => name === "Highlight";
 const holdsAList = (name: string) =>
-  name === "CheckboxGroup" || name === "MultiSelect" || name === "SwitchGroup";
+  name === "CheckboxGroup" ||
+  name === "MultiSelect" ||
+  name === "SwitchGroup" ||
+  name === "TagsInput";
 
 const required = (name: string) => ({
   value: "first",
@@ -217,9 +220,13 @@ type WithoutParts = {
 }[keyof LibraryExports];
 
 const followedInItsOwnTest = "TooltipGroup";
+const takesOnlyChildren = "PopoverGroup";
+const notFollowedHere: readonly string[] = [followedInItsOwnTest, takesOnlyChildren];
 
 const followed: {
-  readonly [Name in Exclude<WithoutParts, typeof followedInItsOwnTest>]: Followed;
+  readonly [
+    Name in Exclude<WithoutParts, typeof followedInItsOwnTest | typeof takesOnlyChildren>
+  ]: Followed;
 } = {
   Combobox: {
     prop: "withOverlay",
@@ -326,7 +333,9 @@ const followed: {
   },
 };
 
-test.for(themed.filter((name) => !Object.hasOwn(followed, name) && name !== followedInItsOwnTest))(
+test.for(
+  themed.filter((name) => !Object.hasOwn(followed, name) && !notFollowedHere.includes(name)),
+)(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));

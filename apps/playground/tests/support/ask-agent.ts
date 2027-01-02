@@ -8,16 +8,20 @@ const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/he
 
 type Page = ReturnType<typeof playwrightPage>;
 
-export function asks(page: Page, label: string, asked: string | readonly string[]) {
+export function asks(page: Page, label: string, asked: number | string | readonly string[]) {
   return acts(page, label, "setValue", [asked]);
 }
 
 export function asksToClear(page: Page, label: string) {
-  return acts(page, label, "clear", []);
+  return acts(page, label, "clear");
 }
 
 export function asksToCheck(page: Page, label: string, checked: boolean) {
   return acts(page, label, "setChecked", [checked]);
+}
+
+export async function asksToPress(page: Page, label: string) {
+  return (await acts(page, label, "press")).ok;
 }
 
 export function answerTo(page: Page, label: string, value: string) {
@@ -41,15 +45,15 @@ export function answerTo(page: Page, label: string, value: string) {
 function acts(
   page: Page,
   label: string,
-  asked: "setValue" | "setChecked" | "clear",
-  given: readonly unknown[],
+  asked: "setValue" | "setChecked" | "clear" | "press",
+  given?: readonly unknown[],
 ) {
   return page.evaluate(
     async ([module, name, action, args]) => {
       const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
       const agent = await createAgent();
       const { ok } = await agent.act({
-        steps: [{ ref: name, action, args: [...args] }],
+        steps: [{ ref: name, action, ...(args && { args: [...args] }) }],
       });
       const seen = agent
         .snapshot()

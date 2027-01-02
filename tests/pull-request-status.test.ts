@@ -14,7 +14,9 @@ import {
   statusOf,
 } from "#/scripts/pull-request-status.ts";
 import { git } from "#/scripts/git.ts";
-import { parseRequiredChecks } from "#/scripts/github-api.ts";
+import { keep } from "#/scripts/pull-request-check/kept.ts";
+import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { parseRequiredChecks, type RequiredCheck } from "#/scripts/github-api.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -57,14 +59,17 @@ function statusFor(overrides: {
   pull?: PullRequest;
   runs?: CheckRun[];
   owners?: OwningPullRequest[];
+  required?: readonly RequiredCheck[];
+  recorded?: boolean;
   copy?: SourceCopy;
 }) {
   return statusOf({
     pull: overrides.pull ?? mainPull,
     defaultBranch: "main",
     owners: overrides.owners ?? [],
-    required,
+    required: overrides.required ?? required,
     runs: overrides.runs ?? passing,
+    recorded: overrides.recorded ?? false,
     copy: overrides.copy ?? { kind: "same" },
   });
 }
@@ -173,25 +178,67 @@ describe("statusOf", () => {
   );
 
   test(
-    "a pull request with no required check in the default branch's rules is blocked, and skipped and neutral runs count as passed",
+    "skipped and neutral runs of a required check count as passed",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const none = statusOf({
-        pull: mainPull,
-        defaultBranch: "main",
-        owners: [],
-        required: [],
-        runs: [],
-        copy: { kind: "same" },
-      });
       const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
       const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
 
-      expect(none.lines).toContain(
-        "blocker: No required check was found in the default branch's rules.",
-      );
       expect(statusFor({ runs: skipped }).verdict).toBe("can merge");
       expect(statusFor({ runs: neutral }).verdict).toBe("can merge");
+    },
+  );
+
+  const noRule = { required: [], recorded: true } as const;
+  const rerun = passing.map((run) => ({ ...run, id: run.id + 1_000_000 }));
+  const cancelled = rerun.map((run) => ({ ...run, conclusion: "cancelled" }));
+  const queued = rerun.map((run) => ({
+    ...run,
+    id: run.id + 1,
+    status: "queued",
+    conclusion: null,
+  }));
+  const running = passing.map((run) => ({ ...run, status: "in_progress", conclusion: null }));
+
+  test.each([
+    { case: "the local record alone", runs: [], verdict: "can merge" },
+    {
+      case: "a red check that passed on its second run",
+      runs: [...runsWithVerifyFailed, ...rerun],
+      verdict: "can merge",
+    },
+    { case: "a check that still runs", runs: running, verdict: "can merge" },
+    { case: "a red check", runs: runsWithVerifyFailed, verdict: "blocked" },
+    {
+      case: "a red check whose second run was cancelled and whose third has not ended",
+      runs: [...runsWithVerifyFailed, ...cancelled, ...queued],
+      verdict: "blocked",
+    },
+    {
+      case: "a cancelled run that a later one replaces",
+      runs: [...passing, ...cancelled, ...queued],
+      verdict: "can merge",
+    },
+    { case: "a check whose last run was cancelled", runs: cancelled, verdict: "blocked" },
+  ])(
+    "without a rule that requires a check, $case gives: $verdict",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    ({ runs, verdict }) => {
+      const status = statusFor({ ...noRule, runs });
+
+      expect(status.verdict).toBe(verdict);
+      expect(status.lines.join("\n")).toContain("has no rule that requires a check");
+    },
+  );
+
+  test(
+    "without a rule that requires a check, a head with no record of the local checks waits",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({ ...noRule, recorded: false });
+
+      expect(status.verdict).toBe("pending");
+      expect(status.lines.join("\n")).toContain("the local checks passed on b6838e9");
     },
   );
 
@@ -382,26 +429,39 @@ if (answer === undefined) {
 process.stdout.write(JSON.stringify(answer));
 `;
 
-const srcStandIn = (head: string | undefined) => `#!${process.execPath}
+type SourceStandIn = {
+  head: string | undefined;
+  record?: PullRequestRecord;
+  kept?: PullRequestRecord;
+};
+
+const srcStandIn = ({ head, record }: SourceStandIn) => `#!${process.execPath}
+const asked = process.argv.slice(2).join(" ");
+const answered = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
+if (asked.startsWith("ci runs --workflow pull-request --branch claude/p3-13b-transitions"))
+  answered({ items: ${JSON.stringify(record === undefined ? [] : [{ id: "run", headSha: pullOnMain.head.sha, status: "completed" }])} });
+if (asked.startsWith("ci view run"))
+  answered({ inputs: { record: ${JSON.stringify(JSON.stringify(record ?? {}))} } });
 const wanted = "pr list -R owner/repo --head claude/p3-13b-transitions --json headRefOid";
-if (!process.argv.slice(2).join(" ").startsWith(wanted)) process.exit(1);
+if (!asked.startsWith(wanted)) process.exit(1);
 ${head === undefined ? "process.exit(1);" : `process.stdout.write(${JSON.stringify(head)});`}
 `;
 
 async function checked(
   answers: Record<string, unknown>,
   args = ["233"],
-  source: { head: string | undefined } = { head: pullOnMain.head.sha },
+  source: SourceStandIn = { head: pullOnMain.head.sha },
 ) {
   return inTemporaryTree({ answers: JSON.stringify(answers), "bin/.keep": "" }, (root) => {
     const gh = join(root, "bin/gh");
     writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
     chmodSync(gh, 0o755);
     const src = join(root, "bin/src");
-    writeFileSync(src, srcStandIn(source.head));
+    writeFileSync(src, srcStandIn(source));
     chmodSync(src, 0o755);
     git(["init", "--quiet"], { cwd: root });
     git(["remote", "add", "source", "https://source.example/@owner/repo.git"], { cwd: root });
+    if (source.kept !== undefined) keep(root, source.kept);
     const env = { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` };
     return {
       ...spawnSync(process.execPath, [check, ...args], { cwd: root, encoding: "utf8", env }),
@@ -424,7 +484,7 @@ const api = {
   pull: "repos/{owner}/{repo}/pulls/233",
   repository: "repos/{owner}/{repo}",
   rules: "repos/{owner}/{repo}/rules/branches/main",
-  runs: "--paginate --slurp repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100",
+  runs: "--paginate --slurp repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?filter=all&per_page=100",
 };
 
 function answersFor(runs: unknown): Record<string, unknown> {
@@ -475,6 +535,37 @@ describe("the pull request status check", () => {
 
       expect(run.status).toBe(0);
       expect(run.stdout).toContain("CAN MERGE on b6838e9.");
+    },
+  );
+
+  const record = {
+    head: pullOnMain.head.sha,
+    base: "main",
+    branchedAt: "a".repeat(40),
+    checks: [],
+    redOnBase: [],
+  };
+
+  test.each([
+    { case: "the record of the run on TanStack Source", source: { record }, exit: 0 },
+    { case: "the record of this checkout", source: { kept: record }, exit: 0 },
+    {
+      case: "a record against another base",
+      source: { record: { ...record, base: "x" } },
+      exit: 1,
+    },
+    { case: "no record", source: {}, exit: 1 },
+  ])(
+    "without a rule, $case makes it exit $exit",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ source, exit }) => {
+      const run = await checked({ ...passedAnswers(), [api.rules]: [] }, ["233"], {
+        head: pullOnMain.head.sha,
+        ...source,
+      });
+
+      expect(run.status).toBe(exit);
+      expect(run.stdout + run.stderr).toContain("has no rule that requires a check");
     },
   );
 

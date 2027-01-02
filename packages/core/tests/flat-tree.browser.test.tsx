@@ -152,3 +152,59 @@ test("rows that the app shows one at a time keep one tab stop as they come and g
   setCount(1);
   expect(await tabStops()).toEqual(["package.json"]);
 });
+
+test("with no onScrollToIndex a key that moves to a row that is not rendered leaves the focus", async () => {
+  const errors: string[] = [];
+  const told = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.message);
+  };
+  window.addEventListener("error", told);
+  onTestFinished(() => window.removeEventListener("error", told));
+  using page = flatPage({ window: 2, node: { onScrollToIndex: undefined } });
+  page.get("src").focus();
+  await page.press("End");
+  expect(page.focused()).toBe("src");
+  expect(errors).toEqual([]);
+});
+
+test("a key whose default the app prevents moves nothing in a FlatTreeNode", async () => {
+  using page = flatPage({ node: { onKeyDown: (event) => event.preventDefault() } });
+  page.get("src").focus();
+  await page.press("End");
+  expect(page.focused()).toBe("src");
+});
+
+test("a FlatTreeNode is busy while its children load", async () => {
+  const load = Promise.withResolvers<void>();
+  using page = flatPage({
+    data: [{ value: "remote", label: "remote", hasChildren: true }],
+    store: { onLoadChildren: () => load.promise },
+  });
+  await page.click("remote");
+  expect(page.get("remote").getAttribute("aria-busy")).toBe("true");
+  load.resolve();
+  await page.settled();
+  expect(page.get("remote").hasAttribute("aria-busy")).toBe(false);
+});
+
+test("renderNode of a FlatTreeNode is given its level, its store and whether it is open and has children", async () => {
+  using page = flatPage({
+    store: { initialExpandedState: { src: true }, initialSelectedState: ["src"] },
+    node: {
+      renderNode: (row) => (
+        <span>
+          {JSON.stringify([
+            row.level,
+            row.expanded,
+            row.hasChildren,
+            row.store.selectedState().length,
+          ])}
+        </span>
+      ),
+    },
+  });
+  await page.settled();
+  expect(page.get("src").textContent).toBe("[1,true,true,1]");
+  expect(page.get("src/index.ts").textContent).toBe("[2,false,false,1]");
+});

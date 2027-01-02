@@ -4,12 +4,14 @@ import type { DataGridColumnDef } from "#/src/types.ts";
 const utilities = {
   __reorder__: "reorder",
   __select__: "select",
+  __expand__: "expand",
   __rowNumber__: "rowNumber",
 } as const;
 
 const widths = {
   reorder: { px: 28, variable: "--data-grid-select-width" },
   select: { px: 28, variable: "--data-grid-select-width" },
+  expand: { px: 28, variable: "--data-grid-select-width" },
   rowNumber: { px: 36, variable: "--data-grid-row-number-width" },
 } as const satisfies Record<UtilityColumn, { readonly px: number; readonly variable: string }>;
 

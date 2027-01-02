@@ -11,10 +11,12 @@ import { files } from "#/tests/tree-pages.tsx";
 const {
   Accordion,
   AlphaSlider,
+  AngleSlider,
   Cascader,
   Checkbox,
   Chip,
   Combobox,
+  CompareSlider,
   createCombobox,
   HueSlider,
   Menu,
@@ -23,6 +25,7 @@ const {
   Radio,
   SegmentedControl,
   Slider,
+  Spoiler,
   Switch,
   Tabs,
   Tree,
@@ -264,6 +267,14 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
       ),
     },
     Popover: { builtBy: ["packages/core/src/popover-base.ts"], view: popover(false) },
+    Spoiler: {
+      builtBy: ["packages/core/src/Spoiler.tsx"],
+      view: () => (
+        <Spoiler maxHeight={40} showLabel="Show more" hideLabel="Show less" transitionDuration={0}>
+          <div style={{ height: "120px" }}>Notes</div>
+        </Spoiler>
+      ),
+    },
   },
   listbox: noComponentYet,
   menu: { Menu: { builtBy: ["packages/core/src/MenuDropdown.tsx"], view: menu, opensFirst: true } },
@@ -295,6 +306,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     },
   },
   slider: {
+    CompareSlider: {
+      builtBy: ["packages/core/src/compare-slider-handle.tsx"],
+      view: () => <CompareSlider aria-label="Spring and autumn" before="Spring" after="Autumn" />,
+    },
     Slider: {
       builtBy: ["packages/core/src/slider-thumb.tsx"],
       view: () => <Slider defaultValue={40} thumbLabel="Volume" />,
@@ -305,6 +320,10 @@ const casesOf: Record<Pattern, Readonly<Record<string, Case>> | string> = {
     },
     HueSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: hueSlider },
     AlphaSlider: { builtBy: ["packages/core/src/color-slider.tsx"], view: alphaSlider },
+    AngleSlider: {
+      builtBy: ["packages/core/src/AngleSlider.tsx"],
+      view: () => <AngleSlider defaultValue={90} aria-label="Heading" />,
+    },
   },
   switch: {
     "Switch with a label": {

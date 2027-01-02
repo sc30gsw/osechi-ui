@@ -76,6 +76,7 @@ const refusedFields = {
   PasswordInput: {
     secret: () => <library.PasswordInput {...refused} autocomplete="off" defaultVisible />,
   },
+  PhoneInput: () => <library.PhoneInput {...refused} />,
   PillsInput: () => <library.PillsInput {...refused} />,
   Radio: () => <library.Radio {...refused} value="a" />,
   RadioGroup: () => (
@@ -86,6 +87,7 @@ const refusedFields = {
   Select: () => <library.Select {...refused} data={["a"]} />,
   Switch: () => <library.Switch {...refused} />,
   SwitchGroup: () => <library.Switch.Group {...refused} />,
+  TagsInput: () => <library.TagsInput {...refused} />,
   TextInput: () => <library.TextInput {...refused} />,
   Textarea: () => <library.Textarea {...refused} />,
   TimeInput: () => <library.TimeInput {...refused} />,

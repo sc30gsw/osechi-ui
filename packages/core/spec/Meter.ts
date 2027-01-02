@@ -98,8 +98,8 @@ export const meterSpec: FunctionSpec<typeof reference> = {
       assert: (rendered) => {
         expect(filledShare(rendered), "share").toBe(25);
         expect(read(rendered.root), "what is read").toEqual(["20", "40", "25", "25%"]);
-        rendered.update({ min: 0 });
-        expect(filledShare(rendered), "share from 0").toBe(63);
+        rendered.update({ min: 10 });
+        expect(filledShare(rendered), "share from 10").toBe(50);
       },
       status: "holds",
     },
@@ -130,6 +130,8 @@ export const meterSpec: FunctionSpec<typeof reference> = {
         expectTheStart("0 / 0");
         rendered.update({ value: Number.POSITIVE_INFINITY });
         expectTheStart("1 / 0");
+        rendered.update({ format: (value: number) => `${value} of 20 GB` });
+        expect(read(rendered.root)[3], "what format is given").toBe("0 of 20 GB");
       },
       status: "holds",
     },

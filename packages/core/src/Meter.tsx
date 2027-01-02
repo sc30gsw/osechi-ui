@@ -132,7 +132,7 @@ export function Meter(rawProps: MeterProps): JSX.Element {
     optimum: props.optimum,
   });
   const share = () => meterShare(range());
-  const text = () => props.format?.(props.value) ?? `${Math.round(share())}%`;
+  const text = () => props.format?.(value()) ?? `${Math.round(share())}%`;
   const behaviour = createBehaviour(meter, () => ({
     value: value(),
     min: props.min,

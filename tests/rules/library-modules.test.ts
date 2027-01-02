@@ -125,10 +125,10 @@ function isTestToolInATest(file: string, dependency: string, specifier: string):
 
 const typesOf = /^@types\//;
 
-type Loader = { seam: string; handedOnBy?: string };
+type Loader = { seam: string; handedOnBy?: readonly string[] };
 
 const mayLoad = (file: string, { seam, handedOnBy }: Loader) =>
-  file === seam || file === handedOnBy;
+  file === seam || handedOnBy?.includes(file);
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -175,8 +175,8 @@ function resolvesOutsideTheSeam(file: string): string[] {
       ];
     }
     const resolvedFile = realpathSync(fileOf(resolved));
-    const entryForApps = importedThroughASeam.find(
-      ({ handedOnBy }) => handedOnBy === relativePath(resolvedFile),
+    const entryForApps = importedThroughASeam.find(({ handedOnBy }) =>
+      handedOnBy?.includes(relativePath(resolvedFile)),
     );
     if (entryForApps !== undefined) {
       return [
@@ -292,6 +292,8 @@ const withoutAKeyboardPattern = {
   "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
+  "packages/core/src/check-agent-reach.ts":
+    "it is a test tool that looks for the roles, and it draws nothing",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
@@ -537,6 +539,10 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/cascader-hover.ts",
     reason:
       "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
+    file: "packages/core/src/check-agent-reach.ts",
+    reason: "it runs in a test, when the test asks which controls of the page an agent cannot use",
   },
   {
     file: "packages/core/src/create-cropper-gesture.ts",

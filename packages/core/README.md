@@ -148,7 +148,7 @@ vp run -r build
 
 An app builds parts of its own on the same behaviour as this library, UI SDK, from `@osechi/core/ui-sdk`. It installs `@osechi/core` and nothing more.
 
-The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing` and `/renderer`. The SDK's guide works for the names and the options of `@ui-sdk/core`: import each from `@osechi/core/ui-sdk`. The names of `@ui-sdk/solid` are not in the entry. Where the guide uses its `createParts`, `usePart` or `usePrimitive`, use `createBehaviour` and `behaviour.slot`. `createParts` of `@osechi/core/authoring` shares only the name.
+The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing`, which are in `@osechi/core/testing`, and of its `/renderer`. The SDK's guide works for the names and the options of `@ui-sdk/core`: import each from `@osechi/core/ui-sdk`. The names of `@ui-sdk/solid` are not in the entry. Where the guide uses its `createParts`, `usePart` or `usePrimitive`, use `createBehaviour` and `behaviour.slot`. `createParts` of `@osechi/core/authoring` shares only the name.
 
 This dialog has the look of `Button` and `Paper`:
 
@@ -244,6 +244,51 @@ const styles = stylex.create({
 Both work the same on a component of this library: on `Button`, your class beats the library's own look.
 
 The names, options and slots from the SDK follow the SDK's version, which is a beta. A release of this library that moves to a newer SDK can change them. An app that uses only the components of this library is not affected, and its bundle holds nothing of this entry.
+
+## Test your own parts and pages
+
+`@osechi/core/testing` holds the test tools of UI SDK, every name of `@ui-sdk/core/testing`, and `checkAgentReach`. Import it only in tests.
+
+`checkPattern` presses the keys that an ARIA pattern asks for, and fails with a list of what is wrong:
+
+```tsx
+import { checkPattern, settle } from "@osechi/core/testing";
+import { render } from "@solidjs/web";
+
+render(() => <PlanTabs />, document.body);
+await settle();
+await checkPattern(document.querySelector('[role="tablist"]')!, "tabs");
+```
+
+`checkAgentReach` fails with a list of the links, buttons and fields that a person can use on the page and an agent cannot:
+
+```tsx
+import { AgentFields } from "@osechi/core/agent";
+import { checkAgentReach, settle } from "@osechi/core/testing";
+import { createAgent } from "@osechi/core/ui-sdk";
+import { render } from "@solidjs/web";
+
+const agent = createAgent();
+render(
+  () => (
+    <AgentFields>
+      <SettingsPage />
+    </AgentFields>
+  ),
+  document.body,
+);
+await settle();
+checkAgentReach(agent);
+// Controls that an agent cannot use: 1. ...
+// - <button type="button"> "Save"
+```
+
+- Make the agent before the page renders. It hears of a part as the part is made.
+- Run the test in a browser. The check reads what the page lays out.
+- It checks what the page shows now. Open a dialog, a menu or a tab first to check what is in it.
+- Give an element as the second argument to check only what is inside it.
+- Put `data-agent-hidden` on what no agent should use. The agent does not see it, and the check leaves it out.
+- An agent lists 100 components at once. On a longer page the check asks for a smaller part.
 
 ## Load the CSS of the components you use
 

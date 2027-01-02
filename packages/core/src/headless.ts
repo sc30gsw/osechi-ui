@@ -51,6 +51,7 @@ export { button } from "@ui-sdk/core/button";
 export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
+export { elementOf } from "@ui-sdk/core/observe";
 export { input, textarea } from "@ui-sdk/core/input";
 export {
   announce,

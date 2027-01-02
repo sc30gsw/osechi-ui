@@ -52,7 +52,12 @@ import {
 const [library] = componentLibraries;
 const libraryName = library.manifest.name ?? "";
 const fixtures = join(repositoryRoot, "tests/fixtures/tarball-consumer");
-const typeCheckedFixtures = ["form-rules.ts", "parts-columns.ts", "registered-modals.tsx"];
+const typeCheckedFixtures = [
+  "agent-reach.tsx",
+  "form-rules.ts",
+  "parts-columns.ts",
+  "registered-modals.tsx",
+];
 const installAndBuildTimeout = 240_000;
 const packTimeout = packageManagerAnswerTimeout * libraryPackages.length;
 const seams = allowedRuntimeDependencies();

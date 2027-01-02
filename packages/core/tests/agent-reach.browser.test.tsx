@@ -1,6 +1,4 @@
-import { elementOf } from "@ui-sdk/core/observe";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { controlsOutOfReach } from "#/tests/agent-reach.ts";
 import { fixtureView, inThePage } from "#/tests/fixture-view.ts";
 import type * as Library from "#/src/index.ts";
 import { type ComponentName, components } from "#/tests/fixtures.ts";
@@ -8,13 +6,59 @@ import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Pagination } = (await import("#/dist/index.js")) as typeof Library;
+const { checkAgentReach } = await import("#/dist/testing.js");
+const { Button, Pagination, TextInput } = (await import("#/dist/index.js")) as typeof Library;
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("the sweep finds a button in a Pagination that nothing tells the agent of", async () => {
+test("checkAgentReach lists each control that an agent cannot use, with its label or its text", async () => {
+  const agent = await createAgent();
+  const host = inThePage(() => (
+    <>
+      <AgentFields>
+        <Button>Told</Button>
+      </AgentFields>
+      <button type="button">Save it</button>
+      <label>
+        City <input type="text" name="city" />
+      </label>
+      <button type="button" data-agent-hidden>
+        For a person
+      </button>
+      <button type="button" hidden>
+        Not shown
+      </button>
+    </>
+  ));
+  await atRest();
+  expect(() => checkAgentReach(agent, host)).toThrow(
+    /^Controls that an agent cannot use: 2\.[^\n]*\n- <button type="button"> "Save it"\n- <input type="text" name="city"> "City"$/,
+  );
+});
+
+test("checkAgentReach reads the whole page when it is given no element", async () => {
+  const agent = await createAgent();
+  inThePage(() => <button type="button">Anywhere</button>);
+  await atRest();
+  expect(() => checkAgentReach(agent)).toThrow('- <button type="button"> "Anywhere"');
+});
+
+test("checkAgentReach says that a page is too long to judge, and blames no control of it", async () => {
+  const agent = await createAgent();
+  const host = inThePage(() => (
+    <AgentFields>
+      {Array.from({ length: 130 }, (_, index) => (
+        <TextInput label={`Field ${index}`} />
+      ))}
+    </AgentFields>
+  ));
+  await atRest();
+  expect(() => checkAgentReach(agent, host)).toThrow(/cannot judge this page[^\n]*smaller part/);
+});
+
+test("checkAgentReach finds a button in a Pagination that nothing tells the agent of", async () => {
   const agent = await createAgent();
   const host = inThePage(() => (
     <AgentFields>
@@ -25,7 +69,9 @@ test("the sweep finds a button in a Pagination that nothing tells the agent of",
     </AgentFields>
   ));
   await atRest();
-  expect(controlsOutOfReach(agent, elementOf, host)).toEqual(['<button type="button"></button>']);
+  expect(() => checkAgentReach(agent, host)).toThrow(
+    /^Controls that an agent cannot use: 1\.[^\n]*\n- <button type="button"> "Untold"$/,
+  );
 });
 
 test.for(components)(
@@ -35,16 +81,13 @@ test.for(components)(
     const agent = await createAgent();
     inThePage(() => <AgentFields>{fixtureView(name as ComponentName, {})}</AgentFields>);
     await atRest();
-    const missed = controlsOutOfReach(agent, elementOf, document.body);
-    if (outOfAnAgentsReach) {
-      expect(
-        missed,
-        `${name} is in reach now: take outOfAnAgentsReach out of its fixture`,
-      ).not.toEqual([]);
-    } else {
-      expect(missed, "tell the agent of it, or write outOfAnAgentsReach in its fixture").toEqual(
-        [],
-      );
-    }
+    const reach = expect(
+      () => checkAgentReach(agent),
+      outOfAnAgentsReach
+        ? `${name} is in reach now: take outOfAnAgentsReach out of its fixture`
+        : "tell the agent of it, or write outOfAnAgentsReach in its fixture",
+    );
+    if (outOfAnAgentsReach) reach.toThrow("Controls that an agent cannot use");
+    else reach.not.toThrow();
   },
 );

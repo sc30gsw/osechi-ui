@@ -33,3 +33,7 @@ declare module "#/dist/authoring.js" {
 declare module "#/dist/ui-sdk.js" {
   export * from "#/src/ui-sdk.ts";
 }
+
+declare module "#/dist/testing.js" {
+  export * from "#/src/testing.ts";
+}

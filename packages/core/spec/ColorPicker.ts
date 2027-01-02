@@ -66,6 +66,11 @@ const { renderRoot: _renderRoot, ...sharedStatuses } = layoutStatuses;
 const holds = { status: "holds" } as const;
 
 const labels = { saturationLabel: "Shade", hueLabel: "Hue", alphaLabel: "Opacity" };
+const labelled = [
+  ["saturationLabel", "the area"],
+  ["hueLabel", "the slider of the hue"],
+  ["alphaLabel", "the slider of the opacity"],
+] as const;
 const picker = (props: PropsOf<"ColorPicker"> = {}) =>
   fixture("ColorPicker", { ...labels, ...props });
 const withEveryPart = (props: Props) =>
@@ -421,18 +426,18 @@ const areaEntries: readonly Entry[] = [
       ]);
     },
   },
-  {
+  ...labelled.map(([prop, named], at): Entry => ({
     ...holds,
-    id: "ColorPicker.labels.named",
-    says: "saturationLabel, hueLabel and alphaLabel name the area and the sliders",
-    about: "prop saturationLabel",
-    fixture: picker({ format: "hexa" }),
+    id: `ColorPicker.labels.${prop}`,
+    says: `${prop} names ${named}`,
+    about: `prop ${prop}`,
+    fixture: picker({ format: "hexa", [prop]: "Named" }),
     assert: (rendered) => {
       expect(
         [areaOf(rendered), ...slidersOf(rendered)].map((one) => one.getAttribute("aria-label")),
-      ).toEqual(["Shade", "Hue", "Opacity"]);
+      ).toEqual(Object.values(labels).with(at, "Named"));
     },
-  },
+  })),
   {
     ...holds,
     id: "ColorPicker.focusable.none",
@@ -585,6 +590,17 @@ const lookEntries: readonly Entry[] = [
     fixture: picker({ swatches, style: { "--cp-swatch-size": "34px" } }),
     assert: ({ at }) => {
       expect(computed(at(part("swatch")), "width")).toBe("30px");
+    },
+  },
+  {
+    ...holds,
+    id: "ColorPicker.hidden-input.name",
+    says: "a form gets the colour under name",
+    about: "prop name",
+    fixture: picker({ name: "ink", defaultValue: "#ff0000" }),
+    assert: ({ root }) => {
+      const input = root.querySelector<HTMLInputElement>('input[type="hidden"]');
+      expect([input?.name, input?.value]).toEqual(["ink", "#ff0000"]);
     },
   },
   {

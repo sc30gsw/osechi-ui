@@ -1,18 +1,498 @@
+packages/dates/src/Calendar.tsx: : props.onYearMouseEnter?.(event, pointed), | props.onYearMouseEnter?.(event, pointed) => props.onYearMouseEnter(event, pointed)
+packages/dates/src/Calendar.tsx: <LevelCarrierContext value={carrierOf("Calendar", props, theme, { passesUnstyled: true })}> | true => false
+packages/dates/src/Calendar.tsx: <LevelCarrierContext value={carrierOf("Calendar", props, theme, { passesUnstyled: true })}> | { passesUnstyled: true } => {}
+packages/dates/src/Calendar.tsx: ? props.onMonthMouseEnter?.(event, pointed) | props.onMonthMouseEnter?.(event, pointed) => props.onMonthMouseEnter(event, pointed)
+packages/dates/src/Calendar.tsx: callHandler(props.onFocusIn, event); | callHandler(props.onFocusIn, event); => ;
+packages/dates/src/Calendar.tsx: callHandler(props.onFocusOut, event); | callHandler(props.onFocusOut, event); => ;
+packages/dates/src/Calendar.tsx: columnsToScroll: () => props.columnsToScroll, | () => props.columnsToScroll => () => undefined
+packages/dates/src/Calendar.tsx: const focus = createCalendarFocus(page, () => props.static); | () => props.static => () => undefined
+packages/dates/src/Calendar.tsx: drawnByComponents: ["monthsListControl", "yearsListControl"], | "monthsListControl" => ""
+packages/dates/src/Calendar.tsx: drawnByComponents: ["monthsListControl", "yearsListControl"], | "yearsListControl" => ""
+packages/dates/src/Calendar.tsx: drawnByComponents: ["monthsListControl", "yearsListControl"], | ["monthsListControl", "yearsListControl"] => []
+packages/dates/src/Calendar.tsx: else if (event.target !== pressed) event.preventDefault(); | event.target !== pressed => true
+packages/dates/src/Calendar.tsx: get columnsToScroll() { | { … => {}
+packages/dates/src/Calendar.tsx: get minLevel() { | { … => {}
+packages/dates/src/Calendar.tsx: if (event.key !== "Enter") return; | event.key !== "Enter" => false
+packages/dates/src/Calendar.tsx: if (turned && nextDate !== undefined) { | nextDate !== undefined => true
+packages/dates/src/Calendar.tsx: keep: [...calendarSettings, "children"], | "children" => ""
+packages/dates/src/Calendar.tsx: keep: [...calendarSettings, "children"], | [...calendarSettings, "children"] => []
+packages/dates/src/CalendarHeader.tsx: "children", | "children" => ""
+packages/dates/src/CalendarHeader.tsx: "fullWidth", | "fullWidth" => ""
+packages/dates/src/CalendarHeader.tsx: "hasNextLevel", | "hasNextLevel" => ""
+packages/dates/src/CalendarHeader.tsx: "headerControlsOrder", | "headerControlsOrder" => ""
+packages/dates/src/CalendarHeader.tsx: "label", | "label" => ""
+packages/dates/src/CalendarHeader.tsx: "levelControlAriaLabel", | "levelControlAriaLabel" => ""
+packages/dates/src/CalendarHeader.tsx: "nextDisabled", | "nextDisabled" => ""
+packages/dates/src/CalendarHeader.tsx: "nextIcon", | "nextIcon" => ""
+packages/dates/src/CalendarHeader.tsx: "nextLabel", | "nextLabel" => ""
+packages/dates/src/CalendarHeader.tsx: "onLevelClick", | "onLevelClick" => ""
+packages/dates/src/CalendarHeader.tsx: "onNext", | "onNext" => ""
+packages/dates/src/CalendarHeader.tsx: "onPrevious", | "onPrevious" => ""
+packages/dates/src/CalendarHeader.tsx: "previousDisabled", | "previousDisabled" => ""
+packages/dates/src/CalendarHeader.tsx: "previousIcon", | "previousIcon" => ""
+packages/dates/src/CalendarHeader.tsx: "previousLabel", | "previousLabel" => ""
+packages/dates/src/CalendarHeader.tsx: "size", | "size" => ""
+packages/dates/src/CalendarHeader.tsx: "withNext", | "withNext" => ""
+packages/dates/src/CalendarHeader.tsx: "withPrevious", | "withPrevious" => ""
+packages/dates/src/CalendarHeader.tsx: <AccordionChevron size={props.unstyled ? undefined : "100%"} /> | "100%" => ""
+packages/dates/src/CalendarHeader.tsx: keep: [ | [ … => []
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled && !props.static && (props["data-disabled"] ?? false) === false => !props.disabled && !props.static || (props["data-disabled"] ?? false) === false
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled && !props.static && (props["data-disabled"] ?? false) === false => false
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled && !props.static && (props["data-disabled"] ?? false) === false => true
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled && !props.static => !props.disabled || !props.static
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled && !props.static => true
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.disabled => props.disabled
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | !props.static => props.static
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | "data-disabled" => ""
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | (props["data-disabled"] ?? false) === false => (props["data-disabled"] ?? false) !== false
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | (props["data-disabled"] ?? false) === false => true
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | false => true (1 of 2)
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | false => true (2 of 2)
+packages/dates/src/Day.tsx: !props.disabled && !props.static && (props["data-disabled"] ?? false) === false, | props["data-disabled"] ?? false => props["data-disabled"] && false
+packages/dates/src/Day.tsx: "children", | "children" => ""
+packages/dates/src/Day.tsx: "date", | "date" => ""
+packages/dates/src/Day.tsx: "disabled", | "disabled" => ""
+packages/dates/src/Day.tsx: "firstInRange", | "firstInRange" => ""
+packages/dates/src/Day.tsx: "fullWidth", | "fullWidth" => ""
+packages/dates/src/Day.tsx: "hidden", | "hidden" => ""
+packages/dates/src/Day.tsx: "highlightToday", | "highlightToday" => ""
+packages/dates/src/Day.tsx: "inRange", | "inRange" => ""
+packages/dates/src/Day.tsx: "lastInRange", | "lastInRange" => ""
+packages/dates/src/Day.tsx: "outside", | "outside" => ""
+packages/dates/src/Day.tsx: "renderDay", | "renderDay" => ""
+packages/dates/src/Day.tsx: "selected", | "selected" => ""
+packages/dates/src/Day.tsx: "size", | "size" => ""
+packages/dates/src/Day.tsx: "static", | "static" => ""
+packages/dates/src/Day.tsx: "weekend", | "weekend" => ""
+packages/dates/src/Day.tsx: isPressable: () => | () => … => () => undefined
+packages/dates/src/Day.tsx: keep: [ | [ … => []
+packages/dates/src/MiniCalendar.tsx: "children", | "children" => ""
+packages/dates/src/MiniCalendar.tsx: "date", | "date" => ""
+packages/dates/src/MiniCalendar.tsx: "defaultDate", | "defaultDate" => ""
+packages/dates/src/MiniCalendar.tsx: "getDayAriaLabel", | "getDayAriaLabel" => ""
+packages/dates/src/MiniCalendar.tsx: "getDayProps", | "getDayProps" => ""
+packages/dates/src/MiniCalendar.tsx: "locale", | "locale" => ""
+packages/dates/src/MiniCalendar.tsx: "maxDate", | "maxDate" => ""
+packages/dates/src/MiniCalendar.tsx: "minDate", | "minDate" => ""
+packages/dates/src/MiniCalendar.tsx: "monthLabelFormat", | "monthLabelFormat" => ""
+packages/dates/src/MiniCalendar.tsx: "nextControlProps", | "nextControlProps" => ""
+packages/dates/src/MiniCalendar.tsx: "numberOfDays", | "numberOfDays" => ""
+packages/dates/src/MiniCalendar.tsx: "onChange", | "onChange" => ""
+packages/dates/src/MiniCalendar.tsx: "onDateChange", | "onDateChange" => ""
+packages/dates/src/MiniCalendar.tsx: "onNext", | "onNext" => ""
+packages/dates/src/MiniCalendar.tsx: "onPrevious", | "onPrevious" => ""
+packages/dates/src/MiniCalendar.tsx: "previousControlProps", | "previousControlProps" => ""
+packages/dates/src/MiniCalendar.tsx: "value", | "value" => ""
+packages/dates/src/MiniCalendar.tsx: const drawnDates = () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" "); | " " => ""
+packages/dates/src/MiniCalendar.tsx: const drawnDates = () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" "); | () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" ") => () => undefined
+packages/dates/src/MiniCalendar.tsx: const drawnDates = () => [firstDay(), chosenDay(), minDate(), maxDate()].join(" "); | [firstDay(), chosenDay(), minDate(), maxDate()] => []
+packages/dates/src/MiniCalendar.tsx: data-disabled={given.isDisabled() ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/MiniCalendar.tsx: data-disabled={isDisabled(date) ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/MiniCalendar.tsx: data-selected={isSelected(date) ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/MiniCalendar.tsx: finalValue: () => null, | () => null => () => undefined
+packages/dates/src/MiniCalendar.tsx: keep: [ | [ … => []
+packages/dates/src/MiniCalendar.tsx: onChange: (date) => date !== null && props.onDateChange?.(date), | date !== null => true
+packages/dates/src/Month.tsx: !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)"; | !props.size || isNamedSize(props.size) => !props.size && isNamedSize(props.size)
+packages/dates/src/Month.tsx: !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)"; | !props.size || isNamedSize(props.size) => false
+packages/dates/src/Month.tsx: "data-week-cell": "", | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: "data-week-hovered": look.isHovered ? "" : undefined, | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: callHandler(days().get(date())?.onClick, event); | days().get(date())?.onClick => days().get(date()).onClick
+packages/dates/src/Month.tsx: callHandler(days().get(date())?.onKeyDown, event); | days().get(date())?.onKeyDown => days().get(date()).onKeyDown
+packages/dates/src/Month.tsx: callHandler(days().get(date())?.onMouseEnter, event); | days().get(date())?.onMouseEnter => days().get(date()).onMouseEnter
+packages/dates/src/Month.tsx: const today = createToday(() => props.month); | () => props.month => () => undefined
+packages/dates/src/Month.tsx: data-in-week={picker?.weeks ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: data-joins-next={weekRow(row)?.joinsNext ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: data-joins-previous={weekRow(row)?.joinsPrevious ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: data-with-spacing={props.withCellSpacing ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/Month.tsx: if (!days().get(date())?.disabled) picker?.hover(date()); | !days().get(date())?.disabled => true
+packages/dates/src/Month.tsx: if (!days().get(date())?.disabled) picker?.hover(date()); | days().get(date())?.disabled => days().get(date()).disabled
+packages/dates/src/Month.tsx: if (look === undefined || (date && days().get(date)?.hidden)) return {}; | date && days().get(date)?.hidden => false
+packages/dates/src/Month.tsx: if (look === undefined || (date && days().get(date)?.hidden)) return {}; | days().get(date)?.hidden => days().get(date).hidden
+packages/dates/src/Month.tsx: keep: ["month", "size", "fullWidth", "children", ...monthSettings], | "children" => ""
+packages/dates/src/Month.tsx: keep: ["month", "size", "fullWidth", "children", ...monthSettings], | "fullWidth" => ""
+packages/dates/src/Month.tsx: keep: ["month", "size", "fullWidth", "children", ...monthSettings], | "month" => ""
+packages/dates/src/Month.tsx: keep: ["month", "size", "fullWidth", "children", ...monthSettings], | "size" => ""
+packages/dates/src/Month.tsx: keep: ["month", "size", "fullWidth", "children", ...monthSettings], | ["month", "size", "fullWidth", "children", ...monthSettings] => []
+packages/dates/src/Month.tsx: onKeyDown={(event) => focus?.press(event, line().start, "weeks")} | focus?.press => focus.press
+packages/dates/src/Month.tsx: onPick={() => picker?.weeks?.pick(line().start)} | picker?.weeks => picker.weeks
+packages/dates/src/Month.tsx: onPick={() => picker?.weeks?.pick(line().start)} | picker?.weeks?.pick => picker?.weeks.pick
+packages/dates/src/Month.tsx: onPoint={() => picker?.weeks?.hover(line().start)} | picker?.weeks => picker.weeks
+packages/dates/src/Month.tsx: onPoint={() => picker?.weeks?.hover(line().start)} | picker?.weeks?.hover => picker?.weeks.hover
+packages/dates/src/Month.tsx: tabindex={weekRows?.tabStop() === line().start ? 0 : -1} | -1 => +1
+packages/dates/src/Month.tsx: tabindex={weekRows?.tabStop() === line().start ? 0 : -1} | weekRows?.tabStop => weekRows.tabStop
+packages/dates/src/PickerControl.tsx: "children", | "children" => ""
+packages/dates/src/PickerControl.tsx: "disabled", | "disabled" => ""
+packages/dates/src/PickerControl.tsx: "firstInRange", | "firstInRange" => ""
+packages/dates/src/PickerControl.tsx: "fullWidth", | "fullWidth" => ""
+packages/dates/src/PickerControl.tsx: "inRange", | "inRange" => ""
+packages/dates/src/PickerControl.tsx: "lastInRange", | "lastInRange" => ""
+packages/dates/src/PickerControl.tsx: "selected", | "selected" => ""
+packages/dates/src/PickerControl.tsx: "size", | "size" => ""
+packages/dates/src/PickerControl.tsx: keep: [ | [ … => []
+packages/dates/src/TimeGrid.tsx: "allowDeselect", | "allowDeselect" => ""
+packages/dates/src/TimeGrid.tsx: "amPmLabels", | "amPmLabels" => ""
+packages/dates/src/TimeGrid.tsx: "children", | "children" => ""
+packages/dates/src/TimeGrid.tsx: "data", | "data" => ""
+packages/dates/src/TimeGrid.tsx: "defaultValue", | "defaultValue" => ""
+packages/dates/src/TimeGrid.tsx: "disableTime", | "disableTime" => ""
+packages/dates/src/TimeGrid.tsx: "disabled", | "disabled" => ""
+packages/dates/src/TimeGrid.tsx: "format", | "format" => ""
+packages/dates/src/TimeGrid.tsx: "getControlProps", | "getControlProps" => ""
+packages/dates/src/TimeGrid.tsx: "maxTime", | "maxTime" => ""
+packages/dates/src/TimeGrid.tsx: "minTime", | "minTime" => ""
+packages/dates/src/TimeGrid.tsx: "onChange", | "onChange" => ""
+packages/dates/src/TimeGrid.tsx: "simpleGridProps", | "simpleGridProps" => ""
+packages/dates/src/TimeGrid.tsx: "size", | "size" => ""
+packages/dates/src/TimeGrid.tsx: "value", | "value" => ""
+packages/dates/src/TimeGrid.tsx: "withSeconds", | "withSeconds" => ""
+packages/dates/src/TimeGrid.tsx: const isChosen = (time: string) => isSameTime(time, value() ?? "", withSeconds()); | "" => "Stryker was here!"
+packages/dates/src/TimeGrid.tsx: const next = props.allowDeselect && chosen !== null && isChosen(time) ? null : time; | chosen !== null => true
+packages/dates/src/TimeGrid.tsx: data-active={isChosen(time) ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/TimeGrid.tsx: data-disabled={isDisabled(time) ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/TimeGrid.tsx: drawnByComponents: ["simpleGrid"], | "simpleGrid" => ""
+packages/dates/src/TimeGrid.tsx: drawnByComponents: ["simpleGrid"], | ["simpleGrid"] => []
+packages/dates/src/TimeGrid.tsx: finalValue: () => null, | () => null => () => undefined
+packages/dates/src/TimeGrid.tsx: if (next !== chosen) setValue(next); | next !== chosen => true
+packages/dates/src/TimeGrid.tsx: keep: [ | [ … => []
+packages/dates/src/TimeInput.tsx: data-empty={startsEmpty ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("change", { bubbles: true })); | true => false
+packages/dates/src/TimeInput.tsx: input.dispatchEvent(new Event("change", { bubbles: true })); | { bubbles: true } => {}
+packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "maxTime" => ""
+packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "minTime" => ""
+packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "type" => ""
+packages/dates/src/TimeInput.tsx: keep: ["withSeconds", "minTime", "maxTime", "type", "children"], | "withSeconds" => ""
+packages/dates/src/TimePicker.tsx: "amPmInputLabel", | "amPmInputLabel" => ""
+packages/dates/src/TimePicker.tsx: "amPmLabels", | "amPmLabels" => ""
+packages/dates/src/TimePicker.tsx: "amPmRef", | "amPmRef" => ""
+packages/dates/src/TimePicker.tsx: "amPmSelectProps", | "amPmSelectProps" => ""
+packages/dates/src/TimePicker.tsx: "children", | "children" => ""
+packages/dates/src/TimePicker.tsx: "clearButtonProps", | "clearButtonProps" => ""
+packages/dates/src/TimePicker.tsx: "clearSectionMode", | "clearSectionMode" => ""
+packages/dates/src/TimePicker.tsx: "clearable", | "clearable" => ""
+packages/dates/src/TimePicker.tsx: "closeDropdownOnPresetSelect", | "closeDropdownOnPresetSelect" => ""
+packages/dates/src/TimePicker.tsx: "controller", | "controller" => ""
+packages/dates/src/TimePicker.tsx: "defaultValue", | "defaultValue" => ""
+packages/dates/src/TimePicker.tsx: "form", | "form" => ""
+packages/dates/src/TimePicker.tsx: "format", | "format" => ""
+packages/dates/src/TimePicker.tsx: "hiddenInputProps", | "hiddenInputProps" => ""
+packages/dates/src/TimePicker.tsx: "hoursInputLabel", | "hoursInputLabel" => ""
+packages/dates/src/TimePicker.tsx: "hoursInputProps", | "hoursInputProps" => ""
+packages/dates/src/TimePicker.tsx: "hoursPlaceholder", | "hoursPlaceholder" => ""
+packages/dates/src/TimePicker.tsx: "hoursRef", | "hoursRef" => ""
+packages/dates/src/TimePicker.tsx: "hoursStep", | "hoursStep" => ""
+packages/dates/src/TimePicker.tsx: "max", | "max" => ""
+packages/dates/src/TimePicker.tsx: "maxDropdownContentHeight", | "maxDropdownContentHeight" => ""
+packages/dates/src/TimePicker.tsx: "min", | "min" => ""
+packages/dates/src/TimePicker.tsx: "minHoursDigits", | "minHoursDigits" => ""
+packages/dates/src/TimePicker.tsx: "minutesInputLabel", | "minutesInputLabel" => ""
+packages/dates/src/TimePicker.tsx: "minutesInputProps", | "minutesInputProps" => ""
+packages/dates/src/TimePicker.tsx: "minutesPlaceholder", | "minutesPlaceholder" => ""
+packages/dates/src/TimePicker.tsx: "minutesRef", | "minutesRef" => ""
+packages/dates/src/TimePicker.tsx: "minutesStep", | "minutesStep" => ""
+packages/dates/src/TimePicker.tsx: "name", | "name" => ""
+packages/dates/src/TimePicker.tsx: "onBlur", | "onBlur" => ""
+packages/dates/src/TimePicker.tsx: "onChange", | "onChange" => ""
+packages/dates/src/TimePicker.tsx: "onFocus", | "onFocus" => ""
+packages/dates/src/TimePicker.tsx: "pasteSplit", | "pasteSplit" => ""
+packages/dates/src/TimePicker.tsx: "popoverProps", | "popoverProps" => ""
+packages/dates/src/TimePicker.tsx: "presets", | "presets" => ""
+packages/dates/src/TimePicker.tsx: "readOnly", | "readOnly" => ""
+packages/dates/src/TimePicker.tsx: "reverseTimeControlsList", | "reverseTimeControlsList" => ""
+packages/dates/src/TimePicker.tsx: "scrollAreaProps", | "scrollAreaProps" => ""
+packages/dates/src/TimePicker.tsx: "secondsInputLabel", | "secondsInputLabel" => ""
+packages/dates/src/TimePicker.tsx: "secondsInputProps", | "secondsInputProps" => ""
+packages/dates/src/TimePicker.tsx: "secondsPlaceholder", | "secondsPlaceholder" => ""
+packages/dates/src/TimePicker.tsx: "secondsRef", | "secondsRef" => ""
+packages/dates/src/TimePicker.tsx: "type", | "type" => ""
+packages/dates/src/TimePicker.tsx: "value", | "value" => ""
+packages/dates/src/TimePicker.tsx: "withDropdown", | "withDropdown" => ""
+packages/dates/src/TimePicker.tsx: "withSeconds", | "withSeconds" => ""
+packages/dates/src/TimePicker.tsx: callHandler(props.clearButtonProps?.onClick, event); | props.clearButtonProps?.onClick => props.clearButtonProps.onClick
+packages/dates/src/TimePicker.tsx: callHandler(props.clearButtonProps?.onMouseDown, event); | props.clearButtonProps?.onMouseDown => props.clearButtonProps.onMouseDown
+packages/dates/src/TimePicker.tsx: callHandler(props.onClick, event); | callHandler(props.onClick, event); => ;
+packages/dates/src/TimePicker.tsx: callHandler(props.onFocusIn, event); | callHandler(props.onFocusIn, event); => ;
+packages/dates/src/TimePicker.tsx: callHandler(props.onFocusOut, event); | callHandler(props.onFocusOut, event); => ;
+packages/dates/src/TimePicker.tsx: callHandler(props.onKeyDown, event); | callHandler(props.onKeyDown, event); => ;
+packages/dates/src/TimePicker.tsx: callHandler(props.onMouseDown, event); | callHandler(props.onMouseDown, event); => ;
+packages/dates/src/TimePicker.tsx: change((shown) => shown.setValue("")); | "" => "Stryker was here!"
+packages/dates/src/TimePicker.tsx: const closes = event.key === "Escape" && props.popoverProps?.closeOnEscape !== false; | props.popoverProps?.closeOnEscape => props.popoverProps.closeOnEscape
+packages/dates/src/TimePicker.tsx: const hoursId = () => props.hoursInputProps?.id || `${id()}-hours`; | props.hoursInputProps?.id || `${id()}-hours` => true
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | "aria-label" => ""
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | false => true
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props.withAria === false => false
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props.withAria === false => props.withAria !== false
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props["aria-label"] !== undefined => false
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props["aria-label"] !== undefined => props["aria-label"] === undefined
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props["aria-label"] !== undefined || props.withAria === false => false
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props["aria-label"] !== undefined || props.withAria === false => props["aria-label"] !== undefined && props.withAria === false
+packages/dates/src/TimePicker.tsx: const isNamed = props["aria-label"] !== undefined || props.withAria === false; | props["aria-label"] !== undefined || props.withAria === false => true
+packages/dates/src/TimePicker.tsx: const namedBy = () => { | { … => {}
+packages/dates/src/TimePicker.tsx: const showsLabel = props.inputWrapperOrder?.includes("label") ?? true; | "label" => ""
+packages/dates/src/TimePicker.tsx: const showsLabel = props.inputWrapperOrder?.includes("label") ?? true; | props.inputWrapperOrder?.includes("label") ?? true => props.inputWrapperOrder?.includes("label") && true
+packages/dates/src/TimePicker.tsx: const showsLabel = props.inputWrapperOrder?.includes("label") ?? true; | true => false
+packages/dates/src/TimePicker.tsx: event.preventDefault(); | event.preventDefault(); => ; (1 of 2)
+packages/dates/src/TimePicker.tsx: event.preventDefault(); | event.preventDefault(); => ; (2 of 2)
+packages/dates/src/TimePicker.tsx: fallback: { role: () => "group" as const, "aria-labelledby": () => namedBy() }, | () => namedBy() => () => undefined
+packages/dates/src/TimePicker.tsx: focus("hours"); | "hours" => "" (2 of 2)
+packages/dates/src/TimePicker.tsx: focus(field); | focus(field); => ;
+packages/dates/src/TimePicker.tsx: get unstyled() { | { … => {}
+packages/dates/src/TimePicker.tsx: if (!isInside(event)) callHandler(props.onFocus, event); | !isInside(event) => isInside(event)
+packages/dates/src/TimePicker.tsx: if (!isInside(event)) setIsOpen(false); | !isInside(event) => true
+packages/dates/src/TimePicker.tsx: if (!props.disabled) setIsOpen(true); | !props.disabled => false
+packages/dates/src/TimePicker.tsx: if (!props.disabled) setIsOpen(true); | !props.disabled => props.disabled
+packages/dates/src/TimePicker.tsx: if (!props.disabled) setIsOpen(true); | !props.disabled => true
+packages/dates/src/TimePicker.tsx: if (!props.disabled) setIsOpen(true); | true => false
+packages/dates/src/TimePicker.tsx: if (field === "seconds") shown.setSeconds(value); | "seconds" => ""
+packages/dates/src/TimePicker.tsx: if (field === "seconds") shown.setSeconds(value); | field === "seconds" => false
+packages/dates/src/TimePicker.tsx: if (field === "seconds") shown.setSeconds(value); | field === "seconds" => field !== "seconds"
+packages/dates/src/TimePicker.tsx: if (field === "seconds") shown.setSeconds(value); | field === "seconds" => true
+packages/dates/src/TimePicker.tsx: if (field === "seconds") shown.setSeconds(value); | shown.setSeconds(value) => shown.setMilliseconds(value)
+packages/dates/src/TimePicker.tsx: if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false; | asked === null => false
+packages/dates/src/TimePicker.tsx: if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false; | elements.hours?.matches => elements.hours.matches
+packages/dates/src/TimePicker.tsx: if (isFixed() || elements.hours?.matches(":disabled") || asked === null) return false; | false => true
+packages/dates/src/TimePicker.tsx: if (isNamed || !showsLabel || !rendersSomething(label())) return undefined; | isNamed || !showsLabel || !rendersSomething(label()) => true
+packages/dates/src/TimePicker.tsx: if (props.controller === undefined) props.onChange?.(value); | props.controller === undefined => true
+packages/dates/src/TimePicker.tsx: isDuration() && props.hoursPlaceholder === "--" | isDuration() && props.hoursPlaceholder === "--" => isDuration() || props.hoursPlaceholder === "--"
+packages/dates/src/TimePicker.tsx: isDuration() && props.hoursPlaceholder === "--" | props.hoursPlaceholder === "--" => true
+packages/dates/src/TimePicker.tsx: keep: [ | [ … => []
+packages/dates/src/TimePicker.tsx: onClick={(event) => { | { … => {}
+packages/dates/src/TimePicker.tsx: onLeft={() => time().leaveTheHours()} | () => time().leaveTheHours() => () => undefined
+packages/dates/src/TimePicker.tsx: onMouseDown: (event: MouseEvent) => event.preventDefault(), | (event: MouseEvent) => event.preventDefault() => () => undefined
+packages/dates/src/TimePicker.tsx: onMouseDown={(event) => { | { … => {}
+packages/dates/src/TimePicker.tsx: onMouseDown={(event: MouseEvent) => { | { … => {}
+packages/dates/src/TimePicker.tsx: onNext={() => focus("amPm")} | "amPm" => ""
+packages/dates/src/TimePicker.tsx: onNext={() => focus("amPm")} | () => focus("amPm") => () => undefined
+packages/dates/src/TimePicker.tsx: onNext={() => focus(settings().withSeconds ? "seconds" : "amPm")} | "seconds" => ""
+packages/dates/src/TimePicker.tsx: onPrevious={() => focus(settings().withSeconds ? "seconds" : "minutes")} | "seconds" => ""
+packages/dates/src/TimePicker.tsx: props.popoverProps?.onChange?.(false); | false => true
+packages/dates/src/TimePicker.tsx: props.popoverProps?.onChange?.(false); | props.popoverProps?.onChange => props.popoverProps.onChange
+packages/dates/src/TimePicker.tsx: ref={[adopt("seconds"), props.secondsRef]} | "seconds" => ""
+packages/dates/src/TimePicker.tsx: return event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget); | event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget) => event.relatedTarget instanceof Node || event.currentTarget.contains(event.relatedTarget)
+packages/dates/src/TimePicker.tsx: return time().getValue() === asked; | time().getValue() === asked => true
+packages/dates/src/TimePicker.tsx: tabindex={-1} | -1 => +1 (2 of 2)
+packages/dates/src/TimePicker.tsx: transitionProps={{ duration: 0 }} | { duration: 0 } => {}
+packages/dates/src/TimePicker.tsx: variables: { "control-font-size": "size" }, | "size" => ""
+packages/dates/src/TimePicker.tsx: variables: { "control-font-size": "size" }, | { "control-font-size": "size" } => {}
+packages/dates/src/WeekdaysRow.tsx: "cellComponent", | "cellComponent" => ""
+packages/dates/src/WeekdaysRow.tsx: "children", | "children" => ""
+packages/dates/src/WeekdaysRow.tsx: "firstDayOfWeek", | "firstDayOfWeek" => ""
+packages/dates/src/WeekdaysRow.tsx: "locale", | "locale" => ""
+packages/dates/src/WeekdaysRow.tsx: "size", | "size" => ""
+packages/dates/src/WeekdaysRow.tsx: "weekdayFormat", | "weekdayFormat" => ""
+packages/dates/src/WeekdaysRow.tsx: "withWeekNumbers", | "withWeekNumbers" => ""
+packages/dates/src/WeekdaysRow.tsx: keep: [ | [ … => []
 packages/dates/src/clamp-date.ts: if (maxDate && compareDates(date, maxDate) > 0) return toDateTimeString(maxDate); | compareDates(date, maxDate) > 0 => compareDates(date, maxDate) >= 0
 packages/dates/src/clamp-date.ts: if (minDate && compareDates(date, minDate) < 0) return toDateTimeString(minDate); | compareDates(date, minDate) < 0 => compareDates(date, minDate) <= 0
+packages/dates/src/create-calendar.ts: const [calendars, setCalendars] = createSignal<readonly RegisteredCalendar[]>([]); | [] => ["Stryker was here"]
+packages/dates/src/create-calendar.ts: onChange: (next) => next !== null && options.onDateChange?.(next), | next !== null => true
+packages/dates/src/create-time-picker.ts: const focus: FocusField = (field) => [...pickers].at(-1)?.(field); | [...pickers].at(-1)?.(field) => [...pickers].at(-1)(field)
+packages/dates/src/create-time-picker.ts: const text = given || (before === undefined && untrack(() => options.defaultValue)) || ""; | "" => "Stryker was here!"
+packages/dates/src/create-time-picker.ts: const text = given || (before === undefined && untrack(() => options.defaultValue)) || ""; | before === undefined => true
+packages/dates/src/create-time-picker.ts: const text = writeTimeFields(turned(format), { format, withSeconds }); | { format, withSeconds } => {}
+packages/dates/src/create-time-picker.ts: given === undefined || given === held.given || (given === held.told && given === textOf(held)); | given === held.given => false
+packages/dates/src/create-time-picker.ts: given === undefined || given === held.given || (given === held.told && given === textOf(held)); | given === held.told => true
+packages/dates/src/create-time-picker.ts: given === undefined || given === held.given || (given === held.told && given === textOf(held)); | given === undefined => false
+packages/dates/src/create-time-picker.ts: given === undefined || given === held.given || (given === held.told && given === textOf(held)); | given === undefined || given === held.given => given === undefined && given === held.given
+packages/dates/src/create-time-picker.ts: if (before === undefined) return; | before === undefined => false
+packages/dates/src/create-time-picker.ts: if (text !== wasText) options.onChange?.(text); | options.onChange?.(text) => options.onChange(text)
+packages/dates/src/create-time-picker.ts: leaveTheHours: () => take((before) => hoursLeftStep(before, settings)), | () => take((before) => hoursLeftStep(before, settings)) => () => undefined
+packages/dates/src/create-time-picker.ts: leaveTheHours: () => take((before) => hoursLeftStep(before, settings)), | (before) => hoursLeftStep(before, settings) => () => undefined
+packages/dates/src/create-time-picker.ts: pickers.delete(focusField); | pickers.delete(focusField); => ;
+packages/dates/src/create-time-picker.ts: return () => { | { … => {}
+packages/dates/src/create-time-picker.ts: return this.type === "duration" ? "24h" : (options.format?.() ?? "24h"); | "24h" => "" (2 of 2)
+packages/dates/src/create-time-picker.ts: told: step.tells ?? told, | step.tells ?? told => step.tells && told
+packages/dates/src/dates-provider.tsx: get labelSeparator() { | { … => {}
+packages/dates/src/dates-provider.tsx: getLabelSeparator: (given) => given ?? context.labelSeparator, | (given) => given ?? context.labelSeparator => () => undefined
+packages/dates/src/dates-provider.tsx: getLabelSeparator: (given) => given ?? context.labelSeparator, | given ?? context.labelSeparator => given && context.labelSeparator
+packages/dates/src/dates-provider.tsx: labelSeparator: createMemo(() => props.settings.labelSeparator), | () => props.settings.labelSeparator => () => undefined
+packages/dates/src/dates-provider.tsx: return given.labelSeparator?.() ?? defaults.labelSeparator; | given.labelSeparator?.() => given.labelSeparator()
+packages/dates/src/dates-provider.tsx: return given.labelSeparator?.() ?? defaults.labelSeparator; | given.labelSeparator?.() ?? defaults.labelSeparator => given.labelSeparator?.() && defaults.labelSeparator
+packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | "" => "Stryker was here!"
+packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}` => ``
+packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd() => `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimStart()
+packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | selected.value[1] ?? "" => selected.value[1] && ""
+packages/dates/src/hidden-dates-input.tsx: ? "" | "" => "Stryker was here!"
+packages/dates/src/hidden-dates-input.tsx: case "default": | "default" => ""
+packages/dates/src/hidden-dates-input.tsx: case "default": | case "default": … => case "default":
+packages/dates/src/hidden-dates-input.tsx: case "multiple": | "multiple" => ""
+packages/dates/src/hidden-dates-input.tsx: case "multiple": | case "multiple": … => case "multiple":
+packages/dates/src/hidden-dates-input.tsx: case "range": | "range" => ""
+packages/dates/src/hidden-dates-input.tsx: case "range": | case "range": … => case "range":
+packages/dates/src/hidden-dates-input.tsx: export function HiddenDatesInput(props: HiddenDatesInputProps): JSX.Element { | { … => {}
+packages/dates/src/hidden-dates-input.tsx: function sentText(props: HiddenDatesInputProps): string { | { … => {}
+packages/dates/src/hidden-dates-input.tsx: return selected.value ?? ""; | "" => "Stryker was here!"
+packages/dates/src/hidden-dates-input.tsx: return selected.value ?? ""; | selected.value ?? "" => selected.value && ""
+packages/dates/src/hidden-dates-input.tsx: return selected.value.join(", "); | ", " => ""
+packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => false
+packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => selected.value[0] !== null
+packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => true
 packages/dates/src/internal-arrows.ts: default: | default: … => default:
+packages/dates/src/internal-arrows.ts: target !== undefined && "isContentEditable" in target; | target !== undefined && "isContentEditable" in target => target !== undefined || "isContentEditable" in target
+packages/dates/src/internal-arrows.ts: target !== undefined && "isContentEditable" in target; | target !== undefined && "isContentEditable" in target => true
+packages/dates/src/internal-arrows.ts: target !== undefined && "isContentEditable" in target; | target !== undefined => true
+packages/dates/src/internal-calendar-focus.ts: ...(calendar?.querySelectorAll<HTMLElement>("button[data-level-control]") ?? []), | [] => ["Stryker was here"]
+packages/dates/src/internal-calendar-focus.ts: ...(calendar?.querySelectorAll<HTMLElement>("button[data-level-control]") ?? []), | calendar?.querySelectorAll => calendar.querySelectorAll
+packages/dates/src/internal-calendar-focus.ts: calendar?.querySelector<HTMLElement>("button[data-direction]:not(:disabled)") ?? | calendar?.querySelector => calendar.querySelector
+packages/dates/src/internal-calendar-focus.ts: calendar?.querySelector<HTMLElement>('table [tabindex="0"]:not(:disabled)') ?? | calendar?.querySelector => calendar.querySelector
+packages/dates/src/internal-calendar-focus.ts: const control = calendar?.querySelector<HTMLElement>(":focus"); | calendar?.querySelector => calendar.querySelector
+packages/dates/src/internal-calendar-focus.ts: const isLost = !control.isConnected || control.matches(":disabled, [data-hidden]"); | !control.isConnected || control.matches(":disabled, [data-hidden]") => true
+packages/dates/src/internal-calendar-focus.ts: const isTurned = !isSameLevel || !isSamePeriod(shown.date, before.date, shown.level); | !isSameLevel => isSameLevel
+packages/dates/src/internal-calendar-focus.ts: const isTurned = !isSameLevel || !isSamePeriod(shown.date, before.date, shown.level); | !isSameLevel || !isSamePeriod(shown.date, before.date, shown.level) => true
+packages/dates/src/internal-calendar-focus.ts: else labels()[target.column].focus({ preventScroll: true }); | true => false
+packages/dates/src/internal-calendar-focus.ts: else labels()[target.column].focus({ preventScroll: true }); | { preventScroll: true } => {}
+packages/dates/src/internal-calendar-focus.ts: if (before === undefined || calendar === undefined) return; | calendar === undefined => false
+packages/dates/src/internal-calendar-focus.ts: if (held === left && left?.control.isConnected && !left.control.matches(":focus")) { | left?.control => left.control
+packages/dates/src/internal-calendar-focus.ts: if (isTurned) awaited = undefined; | isTurned => true
+packages/dates/src/internal-calendar-focus.ts: onSettled(enter); | onSettled(enter); => ;
+packages/dates/src/internal-calendar-focus.ts: stop?.focus({ preventScroll: true }); | stop?.focus => stop.focus
+packages/dates/src/internal-calendar-focus.ts: stop?.focus({ preventScroll: true }); | true => false
+packages/dates/src/internal-calendar-focus.ts: stop?.focus({ preventScroll: true }); | { preventScroll: true } => {}
+packages/dates/src/internal-calendar-levels.ts: : { on: "label", column: Math.min(column, labels - 1) }; | "label" => ""
+packages/dates/src/internal-calendar-levels.ts: : { on: "label", column: Math.min(column, labels - 1) }; | labels - 1 => labels + 1
+packages/dates/src/internal-calendar-levels.ts: level: CalendarLevel = "month", | "month" => ""
+packages/dates/src/internal-calendar-levels.ts: minLevel: CalendarLevel = "month", | "month" => ""
+packages/dates/src/internal-calendar-pages.tsx: <Match when={props.level !== "month" && props.level}> | "month" => ""
+packages/dates/src/internal-calendar-pages.tsx: <Match when={props.level !== "month" && props.level}> | props.level !== "month" => true
+packages/dates/src/internal-calendar-pages.tsx: [`${nameOfLevel()}Level`]: true, | `${nameOfLevel()}Level` => ``
+packages/dates/src/internal-calendar-pages.tsx: [`${nameOfLevel()}Level`]: true, | true => false
+packages/dates/src/internal-calendar-pages.tsx: awaitFocus: (awaited) => calendar?.awaitFocus(awaited), | calendar?.awaitFocus => calendar.awaitFocus
+packages/dates/src/internal-calendar-pages.tsx: calendar?.show({ | calendar?.show => calendar.show
+packages/dates/src/internal-calendar-pages.tsx: columnsToScroll: calendar?.columnsToScroll(), | calendar?.columnsToScroll => calendar.columnsToScroll
+packages/dates/src/internal-calendar-pages.tsx: const nameOfLevel = () => | () => … => () => undefined
+packages/dates/src/internal-calendar-pages.tsx: if (jump !== undefined) return calendar?.hasYearKeys() ? jump : undefined; | calendar?.hasYearKeys => calendar.hasYearKeys
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | "weeks" => ""
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" && weekControls => false
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" && weekControls => on === "weeks" || weekControls
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" => on !== "weeks"
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" => true
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | { … => {}
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks") return weekCommandOf(event.key); | "weeks" => ""
+packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks") return weekCommandOf(event.key); | on === "weeks" => false
+packages/dates/src/internal-calendar-pages.tsx: isShift: event.shiftKey && calendar?.hasYearKeys() === true, | calendar?.hasYearKeys => calendar.hasYearKeys
+packages/dates/src/internal-calendar-pages.tsx: locale: () => props.settings.locale, | () => props.settings.locale => () => undefined
+packages/dates/src/internal-calendar-pages.tsx: nextDisabled={isTurnOff("next")} | "next" => ""
+packages/dates/src/internal-calendar-pages.tsx: period: keys("days").turnedPeriod?.(command) ?? props.level, | "days" => ""
+packages/dates/src/internal-calendar-pages.tsx: pick: (date) => calendar?.pick(date), | calendar?.pick => calendar.pick
+packages/dates/src/internal-calendar-pages.tsx: point: (event, date) => calendar?.point(event, date), | calendar?.point => calendar.point
+packages/dates/src/internal-calendar-pages.tsx: props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level; | "year" => ""
+packages/dates/src/internal-calendar-pages.tsx: props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level; | props.level === "year" => false
+packages/dates/src/internal-calendar-pages.tsx: props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level; | props.level === "year" => props.level !== "year"
+packages/dates/src/internal-calendar-pages.tsx: props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level; | props.level === "year" => true
+packages/dates/src/internal-calendar-pages.tsx: return typeof written === "string" ? written : undefined; | "string" => ""
+packages/dates/src/internal-calendar-pages.tsx: { | { … => {}
+packages/dates/src/internal-calendar-pages.tsx: {...modAttributes([ | [ … => []
+packages/dates/src/internal-date-list.tsx: <tbody ref={(body) => focus?.draw({ body, rows })}> | focus?.draw => focus.draw
+packages/dates/src/internal-date-list.tsx: callHandler(controls().get(date())?.onClick, event); | controls().get(date())?.onClick => controls().get(date()).onClick
+packages/dates/src/internal-date-list.tsx: callHandler(controls().get(date())?.onKeyDown, event); | controls().get(date())?.onKeyDown => controls().get(date()).onKeyDown
+packages/dates/src/internal-date-list.tsx: callHandler(controls().get(date())?.onMouseEnter, event); | controls().get(date())?.onMouseEnter => controls().get(date()).onMouseEnter
+packages/dates/src/internal-date-list.tsx: data-with-spacing={props.settings.withCellSpacing ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-date-list.tsx: focus?.press(event, date()); | focus?.press => focus.press
+packages/dates/src/internal-date-list.tsx: if (!controls().get(date())?.disabled) props.list.point(event, date()); | !controls().get(date())?.disabled => true
+packages/dates/src/internal-date-list.tsx: if (!controls().get(date())?.disabled) props.list.point(event, date()); | controls().get(date())?.disabled => controls().get(date()).disabled
+packages/dates/src/internal-date-list.tsx: tabindex={isInTabOrder(date()) ? 0 : -1} | -1 => +1
+packages/dates/src/internal-date-list.tsx: today: createToday(() => props.page), | () => props.page => () => undefined
+packages/dates/src/internal-date-list.tsx: {controls().get(date())?.children ?? label(date())} | controls().get(date())?.children => controls().get(date()).children
+packages/dates/src/internal-day-focus.ts: const showing = columnAt(paged) === nowhere ? date : paged; | columnAt(paged) === nowhere => false
 packages/dates/src/internal-day-focus.ts: const to = command.days < 0 ? "previous" : "next"; | command.days < 0 => command.days <= 0
 packages/dates/src/internal-day-focus.ts: const week = Array.from({ length: 7 }, (_, day) => addPeriods(first, day * days, "day")); | day * days => day / days
 packages/dates/src/internal-day-focus.ts: default: | default: … => default:
 packages/dates/src/internal-day-focus.ts: if (comparePeriods(date, view.date, "month") * onward < 0) { | comparePeriods(date, view.date, "month") * onward < 0 => comparePeriods(date, view.date, "month") * onward <= 0
 packages/dates/src/internal-day-focus.ts: if (comparePeriods(date, view.date, "month") * onward < 0) { | comparePeriods(date, view.date, "month") * onward => comparePeriods(date, view.date, "month") / onward
 packages/dates/src/internal-day-focus.ts: return { kind: "week-edge", edge: "end" }; | "end" => ""
-packages/dates/src/internal-format.ts: Z: () => "", | () => "" => () => undefined
-packages/dates/src/internal-format.ts: ZZ: () => "", | () => "" => () => undefined
+packages/dates/src/internal-day-focus.ts: view.controls === "days" || startOfWeek(date, view.firstDayOfWeek) === date; | startOfWeek(date, view.firstDayOfWeek) === date => false
+packages/dates/src/internal-day-focus.ts: view.controls === "days" || startOfWeek(date, view.firstDayOfWeek) === date; | startOfWeek(date, view.firstDayOfWeek) === date => startOfWeek(date, view.firstDayOfWeek) !== date
+packages/dates/src/internal-day-focus.ts: view.controls === "days" || startOfWeek(date, view.firstDayOfWeek) === date; | view.controls === "days" || startOfWeek(date, view.firstDayOfWeek) === date => true
+packages/dates/src/internal-day-period-input.tsx: "data-am-pm": "", | "" => "Stryker was here!"
+packages/dates/src/internal-day-period-input.tsx: const label = () => (props.value === null ? "" : props.labels[props.value]); | props.value === null => false
+packages/dates/src/internal-day-period-input.tsx: const takeText = (input: HTMLInputElement, isErasing = false) => { | false => true
+packages/dates/src/internal-day-period-input.tsx: event.preventDefault(); | event.preventDefault(); => ; (1 of 2)
+packages/dates/src/internal-day-period-input.tsx: event.preventDefault(); | event.preventDefault(); => ; (2 of 2)
+packages/dates/src/internal-day-period-input.tsx: hear("onBlur", event); | "onBlur" => ""
+packages/dates/src/internal-day-period-input.tsx: if (!hear("onPaste", event)) return; | !hear("onPaste", event) => false
+packages/dates/src/internal-day-period-input.tsx: if (!hear("onPaste", event)) return; | !hear("onPaste", event) => hear("onPaste", event)
+packages/dates/src/internal-day-period-input.tsx: if (!hear("onPaste", event)) return; | !hear("onPaste", event) => true
+packages/dates/src/internal-day-period-input.tsx: if (!hear("onPaste", event)) return; | "onPaste" => ""
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | !props.readOnly && input.value !== shown() && !(isErasing && input.value !== "") => !props.readOnly && input.value !== shown() || !(isErasing && input.value !== "")
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | !props.readOnly && input.value !== shown() && !(isErasing && input.value !== "") => true
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | !props.readOnly && input.value !== shown() => !props.readOnly || input.value !== shown()
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | !props.readOnly && input.value !== shown() => true
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | "" => "Stryker was here!"
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | input.value !== "" => input.value === ""
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | input.value !== "" => true
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | input.value !== shown() => true
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly && input.value !== shown() && !(isErasing && input.value !== "")) { | isErasing && input.value !== "" => false
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | !props.readOnly => false
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | !props.readOnly => props.readOnly
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | !props.readOnly => true
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | "" => "Stryker was here!"
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | "text" => ""
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | event.clipboardData?.getData => event.clipboardData.getData
+packages/dates/src/internal-day-period-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | event.clipboardData?.getData("text") ?? "" => event.clipboardData?.getData("text") && ""
+packages/dates/src/internal-day-period-input.tsx: if (event.isComposing) return; | event.isComposing => false
+packages/dates/src/internal-day-period-input.tsx: if (hear("onChange", event) && !props.readOnly) { | "onChange" => ""
+packages/dates/src/internal-day-period-input.tsx: if (hear("onChange", event) && !props.readOnly) { | hear("onChange", event) && !props.readOnly => hear("onChange", event) || !props.readOnly
+packages/dates/src/internal-day-period-input.tsx: if (hear("onChange", event) && !props.readOnly) { | hear("onChange", event) && !props.readOnly => true
+packages/dates/src/internal-day-period-input.tsx: if (hear("onClick", event)) event.stopPropagation(); | "onClick" => ""
+packages/dates/src/internal-day-period-input.tsx: if (hear("onClick", event)) event.stopPropagation(); | event.stopPropagation(); => ;
+packages/dates/src/internal-day-period-input.tsx: if (hear("onClick", event)) event.stopPropagation(); | hear("onClick", event) => false
+packages/dates/src/internal-day-period-input.tsx: if (hear("onClick", event)) event.stopPropagation(); | hear("onClick", event) => true
+packages/dates/src/internal-day-period-input.tsx: if (hear("onMouseDown", event)) event.stopPropagation(); | "onMouseDown" => ""
+packages/dates/src/internal-day-period-input.tsx: if (hear("onMouseDown", event)) event.stopPropagation(); | event.stopPropagation(); => ;
+packages/dates/src/internal-day-period-input.tsx: if (hear("onMouseDown", event)) event.stopPropagation(); | hear("onMouseDown", event) => false
+packages/dates/src/internal-day-period-input.tsx: if (hear("onMouseDown", event)) event.stopPropagation(); | hear("onMouseDown", event) => true
+packages/dates/src/internal-day-period-input.tsx: if (step.value !== undefined) props.onValue(step.value); | step.value !== undefined => true
+packages/dates/src/internal-day-period-input.tsx: onBlur: (event: FocusEvent) => { | { … => {}
+packages/dates/src/internal-day-period-input.tsx: onClick: (event: MouseEvent) => { | { … => {}
+packages/dates/src/internal-day-period-input.tsx: onCompositionEnd={(event) => takeText(event.currentTarget)} | (event) => takeText(event.currentTarget) => () => undefined
+packages/dates/src/internal-day-period-input.tsx: onFocus: (event: FocusEvent) => void hear("onFocus", event), | "onFocus" => ""
+packages/dates/src/internal-day-period-input.tsx: onFocus: (event: FocusEvent) => void hear("onFocus", event), | (event: FocusEvent) => void hear("onFocus", event) => () => undefined
+packages/dates/src/internal-day-period-input.tsx: onMouseDown: (event: MouseEvent) => { | { … => {}
+packages/dates/src/internal-day-period-input.tsx: onPaste: (event: ClipboardEvent) => { | { … => {}
+packages/dates/src/internal-day-period-input.tsx: return props.label ?? props.given?.["aria-label"]; | "aria-label" => ""
+packages/dates/src/internal-day-period-input.tsx: setTyped(""); | "" => "Stryker was here!"
+packages/dates/src/internal-day-period-input.tsx: size={shown().length + 1} | shown().length + 1 => shown().length - 1
+packages/dates/src/internal-day-period-input.tsx: takeText(event.currentTarget, event.inputType.startsWith("delete")); | event.inputType.startsWith("delete") => event.inputType.endsWith("delete")
+packages/dates/src/internal-day-period.ts: const last = Array.from(text).at(-1) ?? ""; | "" => "Stryker was here!"
+packages/dates/src/internal-day-period.ts: if (matches.length > 1) return { typed: start }; | matches.length > 1 => matches.length >= 1
+packages/dates/src/internal-empty-mark.ts: if (target === input.form) markOnceApplied(); | target === input.form => true
+packages/dates/src/internal-empty-mark.ts: if (watched === undefined) return; | watched === undefined => false
+packages/dates/src/internal-empty-mark.ts: input.addEventListener("change", markOnceApplied, { signal }); | "change" => ""
+packages/dates/src/internal-empty-mark.ts: input.addEventListener("change", markOnceApplied, { signal }); | { signal } => {}
+packages/dates/src/internal-empty-mark.ts: input.addEventListener("input", markOnceApplied, { signal }); | { signal } => {}
+packages/dates/src/internal-empty-mark.ts: return () => listening.abort(); | () => listening.abort() => () => undefined
+packages/dates/src/internal-empty-mark.ts: return { startsEmpty: untrack(() => !(props.value ?? props.defaultValue)), watch }; | !(props.value ?? props.defaultValue) => props.value ?? props.defaultValue
+packages/dates/src/internal-empty-mark.ts: return { startsEmpty: untrack(() => !(props.value ?? props.defaultValue)), watch }; | () => !(props.value ?? props.defaultValue) => () => undefined
+packages/dates/src/internal-empty-mark.ts: return { startsEmpty: untrack(() => !(props.value ?? props.defaultValue)), watch }; | props.value ?? props.defaultValue => props.value && props.defaultValue
+packages/dates/src/internal-empty-mark.ts: watched?.toggleAttribute("data-empty", !watched.value); | watched?.toggleAttribute => watched.toggleAttribute
 packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day < 14 => day <= 14
 packages/dates/src/internal-format.ts: const isATeen = day > 10 && day < 14; | day > 10 => day >= 10
-packages/dates/src/internal-format.ts: z: () => "", | () => "" => () => undefined
-packages/dates/src/internal-format.ts: zzz: () => "", | () => "" => () => undefined
+packages/dates/src/internal-level-focus.tsx: const cells = table?.body.rows.item(row)?.cells; | table?.body => table.body
+packages/dates/src/internal-level-focus.tsx: const rows = table?.rows() ?? []; | [] => ["Stryker was here"]
+packages/dates/src/internal-level-focus.tsx: const rows = table?.rows() ?? []; | table?.rows => table.rows
+packages/dates/src/internal-level-focus.tsx: controlIn(tables.get(move.column), move.date, on)?.focus(); | controlIn(tables.get(move.column), move.date, on)?.focus => controlIn(tables.get(move.column), move.date, on).focus
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ control }) => control); | ({ control }) => control => () => undefined
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ isOfPage, control }) => isOfPage && control) ?? | ({ isOfPage, control }) => isOfPage && control => () => undefined
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ isOfPage, control }) => isOfPage && control) ?? | drawn.find(({ isOfPage, control }) => isOfPage && control) ?? … => drawn.find(({ …
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ isOfPage, control }) => isOfPage && control) ?? | isOfPage && control => false
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ isOfPage, control }) => isOfPage && control) ?? | isOfPage && control => isOfPage || control
+packages/dates/src/internal-level-focus.tsx: drawn.find(({ isOfPage, control }) => isOfPage && control) ?? | isOfPage && control => true
+packages/dates/src/internal-level-focus.tsx: on === "weeks" ? dates[0] === date : dates.includes(date), | "weeks" => ""
+packages/dates/src/internal-level-focus.tsx: on === "weeks" ? dates[0] === date : dates.includes(date), | on === "weeks" => false
+packages/dates/src/internal-level-focus.tsx: return cell?.querySelector("button") ?? undefined; | cell?.querySelector => cell.querySelector
+packages/dates/src/internal-level-select.ts: const chosen = shown()?.with(field === "month" ? { month: value + 1 } : { year: value }); | shown()?.with => shown().with
+packages/dates/src/internal-level-select.ts: const range = calendar.selects()?.yearsSelectRange; | calendar.selects()?.yearsSelectRange => calendar.selects().yearsSelectRange
+packages/dates/src/internal-level-select.ts: date ? readDateTime(date)?.year : undefined; | readDateTime(date)?.year => readDateTime(date).year
+packages/dates/src/internal-level-select.ts: field === "month" ? (shown()?.month ?? 1) - 1 : (shown()?.year ?? years()[0].value); | shown()?.month => shown().month
+packages/dates/src/internal-level-select.ts: field === "month" ? (shown()?.month ?? 1) - 1 : (shown()?.year ?? years()[0].value); | shown()?.year => shown().year
+packages/dates/src/internal-level-select.ts: flush(); | flush(); => ;
+packages/dates/src/internal-level-select.ts: if (calendar === undefined || page === null) return undefined; | calendar === undefined => false
+packages/dates/src/internal-level-select.ts: if (calendar === undefined || page === null) return undefined; | calendar === undefined || page === null => calendar === undefined && page === null
+packages/dates/src/internal-level-select.ts: if (calendar === undefined || page === null) return undefined; | page === null => false
+packages/dates/src/internal-level-select.ts: if (chosen === undefined) return; | chosen === undefined => false
+packages/dates/src/internal-level-select.ts: label: dateLabel(`2023-${String(month + 1).padStart(2, "0")}-01`, { format: "MMMM", locale }), | "0" => ""
+packages/dates/src/internal-level-select.ts: return selects?.isDisabled === true || date === null; | date === null => false
+packages/dates/src/internal-level-select.ts: return selects?.isDisabled === true || date === null; | selects?.isDisabled => selects.isDisabled
+packages/dates/src/internal-level-select.ts: shown()?.year ?? current, | shown()?.year => shown().year
 packages/dates/src/internal-list-focus.ts: comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] > 0 && isEnabled(placed), | comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] => comparePeriods(placed.date, from, view.period) / pagesPerTurn[turn]
 packages/dates/src/internal-names.ts: if (known !== undefined) return known; | known !== undefined => false
 packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameLists.clear(); | nameLists.clear(); => ;
@@ -23,11 +503,50 @@ packages/dates/src/internal-names.ts: if (nameLists.size >= mostNameLists) nameL
 packages/dates/src/internal-names.ts: nameLists.set(key, made); | nameLists.set(key, made); => ;
 packages/dates/src/internal-names.ts: return parts.find(({ type }) => type === name)?.value ?? ""; | "" => "Stryker was here!"
 packages/dates/src/internal-names.ts: return parts.find(({ type }) => type === name)?.value ?? ""; | parts.find(({ type }) => type === name)?.value => parts.find(({ …
-packages/dates/src/internal-pages.ts: level: CalendarLevel = "month", | "month" => ""
-packages/dates/src/internal-pages.ts: minLevel: CalendarLevel = "month", | "month" => ""
+packages/dates/src/internal-pages.ts: return comparePeriods(landed, pages.date, "month") * pagesPerTurn[jump.to] > 0 | comparePeriods(landed, pages.date, "month") * pagesPerTurn[jump.to] => comparePeriods(landed, pages.date, "month") / pagesPerTurn[jump.to]
 packages/dates/src/internal-parse.ts: read: () => ({}), | () => ({}) => () => undefined
 packages/dates/src/internal-parse.ts: read: (index: number) => Fields = () => ({}), | () => ({}) => () => undefined
+packages/dates/src/internal-periods.ts: const { year, month } = readDateTime(date) ?? { year: 0, month: 0 }; | { year: 0, month: 0 } => {}
+packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => false
+packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => selected && undefined
+packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => true
+packages/dates/src/internal-picked-weeks.ts: pick: (date) => weeks.pick(weekStart(date)), | (date) => weeks.pick(weekStart(date)) => () => undefined
+packages/dates/src/internal-picker-presets.tsx: <div {...props.part("presetsList")}> | "presetsList" => ""
+packages/dates/src/internal-picker-presets.tsx: const buttons: HTMLButtonElement[] = []; | [] => ["Stryker was here"]
+packages/dates/src/internal-picker-presets.tsx: const stop = () => Math.min(reached(), props.presets.length - 1); | props.presets.length - 1 => props.presets.length + 1
+packages/dates/src/internal-picker-presets.tsx: event.preventDefault(); | event.preventDefault(); => ;
+packages/dates/src/internal-picker-presets.tsx: if (to >= 0 && to < props.presets.length) buttons[to].focus(); | to >= 0 => to > 0
+packages/dates/src/internal-picker-selection.ts: before ?? { selected: selected(), hovered: null }, | { selected: selected(), hovered: null } => {}
+packages/dates/src/internal-picker-selection.ts: if (before === undefined) return undefined; | before === undefined => false
+packages/dates/src/internal-picker-selection.ts: if (dates.type === "multiple" && firstDate === null) return; | firstDate === null => true
+packages/dates/src/internal-picker-selection.ts: if (isCurrent) askInTheNewShape(); | isCurrent => true
+packages/dates/src/internal-picker-selection.ts: isCurrent = false; | false => true
+packages/dates/src/internal-picker-selection.ts: return () => { | { … => {}
+packages/dates/src/internal-picker-selection.ts: return before?.selected === after.selected && before.hovered === after.hovered; | before?.selected => before.selected
+packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => autofocus && undefined
+packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => false
+packages/dates/src/internal-picker-selection.ts: return { ...marks, "data-autofocus": autofocus || undefined }; | autofocus || undefined => true
+packages/dates/src/internal-picker-selection.ts: { period }, | { period } => {}
+packages/dates/src/internal-picker.tsx: (props.settings.numberOfColumns !== undefined && props.settings.numberOfColumns !== 1) | props.settings.numberOfColumns !== 1 => true
+packages/dates/src/internal-picker.tsx: <DayPickerContext value={weeks?.picker ?? (period === "day" ? selection : null)}> | period === "day" => true
+packages/dates/src/internal-picker.tsx: <div {...omit(props.root, "onMouseLeave")}> | "onMouseLeave" => ""
+packages/dates/src/internal-picker.tsx: >[] { | { … => {}
+packages/dates/src/internal-picker.tsx: callHandler(props.root.onMouseLeave, event); | callHandler(props.root.onMouseLeave, event); => ;
+packages/dates/src/internal-picker.tsx: if (period === "month") selection.hover(date); | period === "month" => true
+packages/dates/src/internal-picker.tsx: if (period === "month") selection.pick(date); | period === "month" => true
+packages/dates/src/internal-picker.tsx: if (period === "year") selection.hover(date); | period === "year" => true
+packages/dates/src/internal-picker.tsx: withWeekNumbers={weeks !== undefined || props.settings.withWeekNumbers} | weeks !== undefined || props.settings.withWeekNumbers => true
+packages/dates/src/internal-picker.tsx: }) => (props.presets && !isNamedSize(props.size) ? props.size : undefined); | props.presets && !isNamedSize(props.size) => props.presets || !isNamedSize(props.size)
+packages/dates/src/internal-picker.tsx: }) => (props.presets && !isNamedSize(props.size) ? props.size : undefined); | props.presets && !isNamedSize(props.size) => true
+packages/dates/src/internal-redraw.ts: const serverDrewOtherDates = marked?.dataset["drawnDates"] !== dates(); | marked?.dataset => marked.dataset
+packages/dates/src/internal-redraw.ts: const serverDrewOtherDates = marked?.dataset["drawnDates"] !== dates(); | marked?.dataset["drawnDates"] !== dates() => false
+packages/dates/src/internal-redraw.ts: if (serverDrewOtherDates) setDrawing({}); | serverDrewOtherDates => false
+packages/dates/src/internal-redraw.ts: if (serverDrewOtherDates) setDrawing({}); | setDrawing({}); => ;
+packages/dates/src/internal-redraw.ts: onSettled(() => { | { … => {}
+packages/dates/src/internal-selected-dates.ts: case "multiple": | case "multiple": … => case "multiple": (2 of 2)
+packages/dates/src/internal-selected-dates.ts: return selectedDates({ type, value: isSeveral(value) ? value : [] }, write); | [] => ["Stryker was here"]
 packages/dates/src/internal-selected-dates.ts: value: (given.value ?? []).flatMap((date) => writtenDate(date, write) ?? []), | [] => ["Stryker was here"] (1 of 2)
+packages/dates/src/internal-selected-dates.ts: { type, value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null] }, | [null, null] => []
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null => false
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => false
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => one === null && other === null
@@ -37,24 +556,181 @@ packages/dates/src/internal-selection-marks.ts: start !== null && selection.hove
 packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null && selection.hovered !== null => start !== null || selection.hovered !== null
 packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null && selection.hovered !== null => true
 packages/dates/src/internal-selection-marks.ts: start !== null && selection.hovered !== null && selection.hovered < start; | start !== null => true
+packages/dates/src/internal-selection.ts: ? { selection } | { selection } => {}
 packages/dates/src/internal-selection.ts: return date < start ? [date, start] : [start, date]; | date < start => date <= start
+packages/dates/src/internal-spin-input.tsx: "onMouseDown", | "onMouseDown" => ""
+packages/dates/src/internal-spin-input.tsx: (event: MouseEvent & { currentTarget: HTMLInputElement }) => { | { … => {}
+packages/dates/src/internal-spin-input.tsx: aria-label={props.label ?? props.given?.["aria-label"]} | "aria-label" => ""
+packages/dates/src/internal-spin-input.tsx: aria-valuetext={text() || undefined} | text() || undefined => false
+packages/dates/src/internal-spin-input.tsx: aria-valuetext={text() || undefined} | text() || undefined => text() && undefined
+packages/dates/src/internal-spin-input.tsx: aria-valuetext={text() || undefined} | text() || undefined => true
+packages/dates/src/internal-spin-input.tsx: const isGivenByTheApp = value !== previous && value !== told; | value !== previous => true
+packages/dates/src/internal-spin-input.tsx: event.currentTarget.focus(); | event.currentTarget.focus(); => ;
+packages/dates/src/internal-spin-input.tsx: event.currentTarget.select(); | event.currentTarget.select(); => ; (1 of 2)
+packages/dates/src/internal-spin-input.tsx: event.currentTarget.select(); | event.currentTarget.select(); => ; (2 of 2)
+packages/dates/src/internal-spin-input.tsx: event.preventDefault(); | event.preventDefault(); => ; (2 of 3)
+packages/dates/src/internal-spin-input.tsx: event.preventDefault(); | event.preventDefault(); => ; (3 of 3)
+packages/dates/src/internal-spin-input.tsx: event.stopPropagation(); | event.stopPropagation(); => ; (1 of 2)
+packages/dates/src/internal-spin-input.tsx: event.stopPropagation(); | event.stopPropagation(); => ; (2 of 2)
+packages/dates/src/internal-spin-input.tsx: function isAllSelected(input: HTMLInputElement): boolean { | { … => {}
+packages/dates/src/internal-spin-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | "" => "Stryker was here!"
+packages/dates/src/internal-spin-input.tsx: if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? ""); | event.clipboardData?.getData => event.clipboardData.getData
+packages/dates/src/internal-spin-input.tsx: if (event.button !== 0) return; | event.button !== 0 => event.button === 0
+packages/dates/src/internal-spin-input.tsx: if (event.button !== 0) return; | event.button !== 0 => false
+packages/dates/src/internal-spin-input.tsx: if (event.button !== 0) return; | event.button !== 0 => true
+packages/dates/src/internal-spin-input.tsx: if (isGivenByTheApp && input === document.activeElement) input?.select(); | input?.select => input.select
+packages/dates/src/internal-spin-input.tsx: if (step.moves === "previous") props.onPrevious?.(); | props.onPrevious?.() => props.onPrevious()
+packages/dates/src/internal-spin-input.tsx: if (typed !== null) take({ value: typed.value }); | typed !== null => true
+packages/dates/src/internal-spin-input.tsx: if (typed?.isComplete) props.onNext(); | typed?.isComplete => typed.isComplete
+packages/dates/src/internal-spin-input.tsx: onBlur={after("onBlur", () => props.onLeft?.())} | "onBlur" => ""
+packages/dates/src/internal-spin-input.tsx: onBlur={after("onBlur", () => props.onLeft?.())} | () => props.onLeft?.() => () => undefined
+packages/dates/src/internal-spin-input.tsx: onClick={after("onClick", (event: MouseEvent & { currentTarget: HTMLInputElement }) => { | "onClick" => ""
+packages/dates/src/internal-spin-input.tsx: onClick={after("onClick", (event: MouseEvent & { currentTarget: HTMLInputElement }) => { | { … => {}
+packages/dates/src/internal-spin-input.tsx: onFocus={after("onFocus", (event: FocusEvent & { currentTarget: HTMLInputElement }) => { | "onFocus" => ""
+packages/dates/src/internal-spin-input.tsx: onFocus={after("onFocus", (event: FocusEvent & { currentTarget: HTMLInputElement }) => { | { … => {}
+packages/dates/src/internal-spin-input.tsx: onInput={after("onInput", (event: InputEvent & { currentTarget: HTMLInputElement }) => { | "onInput" => ""
+packages/dates/src/internal-spin-input.tsx: onPaste={after("onPaste", (event: ClipboardEvent & { currentTarget: HTMLInputElement }) => { | "onPaste" => ""
+packages/dates/src/internal-spin-input.tsx: props.width === undefined | props.width === undefined => false
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | input.selectionEnd === length => input.selectionEnd !== length
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | input.selectionEnd === length => true
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | input.selectionStart === 0 => input.selectionStart !== 0
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | input.selectionStart === 0 => true
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 && input.selectionStart === 0 && input.selectionEnd === length => false
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 && input.selectionStart === 0 && input.selectionEnd === length => length > 0 && input.selectionStart === 0 || input.selectionEnd === length
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 && input.selectionStart === 0 && input.selectionEnd === length => true
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 && input.selectionStart === 0 => length > 0 || input.selectionStart === 0
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 && input.selectionStart === 0 => true
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 => length <= 0
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 => length >= 0
+packages/dates/src/internal-spin-input.tsx: return length > 0 && input.selectionStart === 0 && input.selectionEnd === length; | length > 0 => true
+packages/dates/src/internal-spin-input.tsx: { defer: true }, | true => false
+packages/dates/src/internal-spin-input.tsx: { defer: true }, | { defer: true } => {}
+packages/dates/src/internal-spin-value.ts: if (key.key === "0" && field.value === 0 && isPastTheField) return { moves: "next" }; | key.key === "0" => true
 packages/dates/src/internal-temporal.ts: const cycles = cyclesFromTheEnd((whole / millisecondsOfACycle) * yearsOfACycle); | (whole / millisecondsOfACycle) * yearsOfACycle => whole / millisecondsOfACycle / yearsOfACycle
 packages/dates/src/internal-temporal.ts: return Math.abs(year) > farYear ? Math.sign(year) : 0; | Math.abs(year) > farYear => Math.abs(year) >= farYear
-packages/dates/src/internal-time-fields.ts: min: options.min || "00:00:00", | "00:00:00" => ""
+packages/dates/src/internal-time-fields.ts: const [whole, ...parts] = writtenTime.exec((named?.before ?? text).trim()) ?? []; | [] => ["Stryker was here"]
+packages/dates/src/internal-time-fields.ts: const hour = hourIn(fields.hours, written.format === "24h" ? null : fields.amPm); | "24h" => ""
+packages/dates/src/internal-time-fields.ts: const hour = hourIn(fields.hours, written.format === "24h" ? null : fields.amPm); | written.format === "24h" => false
+packages/dates/src/internal-time-fields.ts: const isOnTheClock = hours >= 1 && hours <= 12; | hours >= 1 => hours > 1
+packages/dates/src/internal-time-fields.ts: const isOnTheClock = hours >= 1 && hours <= 12; | hours >= 1 => true
+packages/dates/src/internal-time-fields.ts: const named = dayPeriodAtTheEnd(text.trim(), labels); | text.trim() => text
+packages/dates/src/internal-time-fields.ts: if (fields.hours === null) return changedFields(fields, { amPm: null }); | fields.hours === null => false
+packages/dates/src/internal-time-fields.ts: if (fields.hours === null) return changedFields(fields, { amPm: null }); | { amPm: null } => {}
+packages/dates/src/internal-time-fields.ts: if (whole === undefined) return null; | whole === undefined => false
+packages/dates/src/internal-time-fields.ts: isPart(hours, Infinity) && isPart(minutes, 59) && (seconds === null || isPart(seconds, 59)); | seconds === null || isPart(seconds, 59) => true
+packages/dates/src/internal-time-fields.ts: max: settings.max || (settings.type === "duration" ? undefined : "23:59:59"), | "23:59:59" => ""
+packages/dates/src/internal-time-fields.ts: max: settings.max || (settings.type === "duration" ? undefined : "23:59:59"), | settings.type === "duration" => true
+packages/dates/src/internal-time-fields.ts: min: settings.min || "00:00:00", | "00:00:00" => ""
 packages/dates/src/internal-time-fields.ts: return dateTime === null ? "" : clockText([dateTime.hour, dateTime.minute, dateTime.second]); | "" => "Stryker was here!"
-packages/dates/src/internal-today.ts: const nextDay = now.add({ days: 1 }).startOfDay(); | { days: 1 } => {}
-packages/dates/src/internal-today.ts: const read = () => { | { … => {}
-packages/dates/src/internal-today.ts: createEffect(date, () => { | createEffect(date, () => { … => ;
-packages/dates/src/internal-today.ts: createEffect(date, () => { | { … => {}
-packages/dates/src/internal-today.ts: export function createToday(date: Accessor<string>): Accessor<string | undefined> { | { … => {}
-packages/dates/src/internal-today.ts: function readClock() { | { … => {}
-packages/dates/src/internal-today.ts: read(); | read(); => ;
-packages/dates/src/internal-today.ts: return () => clearTimeout(timer); | () => clearTimeout(timer) => () => undefined
-packages/dates/src/internal-today.ts: return { | { … => {}
-packages/dates/src/internal-today.ts: setToday(clock.today); | setToday(clock.today); => ;
-packages/dates/src/internal-today.ts: untilNextDay: nextDay.epochMilliseconds - now.epochMilliseconds, | nextDay.epochMilliseconds - now.epochMilliseconds => nextDay.epochMilliseconds + now.epochMilliseconds
+packages/dates/src/internal-time-fields.ts: return inFormat({ ...time, amPm: null }, "24h", settings.format); | "24h" => ""
+packages/dates/src/internal-time-fields.ts: return value !== null && Number.isSafeInteger(value) && value >= 0 && value <= last; | value !== null => true
+packages/dates/src/internal-time-fields.ts: return value !== null && Number.isSafeInteger(value) && value >= 0 && value <= last; | value >= 0 => true
+packages/dates/src/internal-time-limits.ts: const isTooEarly = Boolean(limits.min) && seconds < secondsOfTime(limits.min ?? ""); | "" => "Stryker was here!"
+packages/dates/src/internal-time-limits.ts: return isTooEarly || (Boolean(limits.max) && seconds > secondsOfTime(limits.max ?? "")); | "" => "Stryker was here!"
+packages/dates/src/internal-time-limits.ts: return limits.withSeconds && hasSeconds(limit) ? limit : minuteWritten(limit) + lastSecond; | limits.withSeconds && hasSeconds(limit) => false
+packages/dates/src/internal-time-limits.ts: return time.split(":").slice(0, 2).join(":"); | time.split(":").slice(0, 2) => time.split(":")
+packages/dates/src/internal-time-picker-dropdown.tsx: () => props.value, | () => props.value => () => undefined
+packages/dates/src/internal-time-picker-dropdown.tsx: (value) => { | { … => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: aria-pressed={isChosen() ? "true" : "false"} | "false" => ""
+packages/dates/src/internal-time-picker-dropdown.tsx: aria-pressed={props.isChosen ? "true" : "false"} | "false" => ""
+packages/dates/src/internal-time-picker-dropdown.tsx: chosen.scrollIntoView({ block: "nearest" }); | "nearest" => ""
+packages/dates/src/internal-time-picker-dropdown.tsx: chosen.scrollIntoView({ block: "nearest" }); | { block: "nearest" } => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: const chosen = viewport?.querySelector(`[data-value="${value}"]`); | `[data-value="${value}"]` => ``
+packages/dates/src/internal-time-picker-dropdown.tsx: const chosen = viewport?.querySelector(`[data-value="${value}"]`); | viewport?.querySelector => viewport.querySelector
+packages/dates/src/internal-time-picker-dropdown.tsx: const frame = requestAnimationFrame(() => { | { … => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: const periods = amPm === null ? dayPeriods : [amPm]; | amPm === null => true
+packages/dates/src/internal-time-picker-dropdown.tsx: const times = () => (isGrouped(props.presets) ? [] : props.presets); | [] => ["Stryker was here"]
+packages/dates/src/internal-time-picker-dropdown.tsx: data-active={isChosen() ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-time-picker-dropdown.tsx: data-active={props.isChosen ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-time-picker-dropdown.tsx: data-disabled={isOutside() ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-time-picker-dropdown.tsx: data-disabled={props.isOutside ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-time-picker-dropdown.tsx: function isWithin(element: Element, frame: Element): boolean { | { … => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: if (field === "minutes") return areOutside(hours, value); | field === "minutes" => true
+packages/dates/src/internal-time-picker-dropdown.tsx: if (props.settings.format === "24h") return [hours]; | "24h" => ""
+packages/dates/src/internal-time-picker-dropdown.tsx: if (props.settings.format === "24h") return [hours]; | [hours] => []
+packages/dates/src/internal-time-picker-dropdown.tsx: if (props.settings.format === "24h") return [hours]; | props.settings.format === "24h" => false
+packages/dates/src/internal-time-picker-dropdown.tsx: if (value === null) return; | value === null => false
+packages/dates/src/internal-time-picker-dropdown.tsx: if (value === null) return; | value === null => true
+packages/dates/src/internal-time-picker-dropdown.tsx: if (value === null) return; | value === null => value !== null
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | !isWithin(chosen, viewport) => isWithin(chosen, viewport)
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | viewport && chosen && !isWithin(chosen, viewport) => false
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | viewport && chosen && !isWithin(chosen, viewport) => true
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | viewport && chosen && !isWithin(chosen, viewport) => viewport && chosen || !isWithin(chosen, viewport)
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | viewport && chosen => true
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | viewport && chosen => viewport || chosen
+packages/dates/src/internal-time-picker-dropdown.tsx: if (viewport && chosen && !isWithin(chosen, viewport)) { | { … => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: return () => cancelAnimationFrame(frame); | () => cancelAnimationFrame(frame) => () => undefined
+packages/dates/src/internal-time-picker-dropdown.tsx: return fields.minutes !== null && areOutside(hours, fields.minutes, value); | fields.minutes !== null && areOutside(hours, fields.minutes, value) => false
+packages/dates/src/internal-time-picker-dropdown.tsx: return fields.minutes !== null && areOutside(hours, fields.minutes, value); | fields.minutes !== null && areOutside(hours, fields.minutes, value) => fields.minutes !== null || areOutside(hours, fields.minutes, value)
+packages/dates/src/internal-time-picker-dropdown.tsx: return fields.minutes !== null && areOutside(hours, fields.minutes, value); | fields.minutes !== null && areOutside(hours, fields.minutes, value) => true
+packages/dates/src/internal-time-picker-dropdown.tsx: return fields.minutes !== null && areOutside(hours, fields.minutes, value); | fields.minutes !== null => fields.minutes === null
+packages/dates/src/internal-time-picker-dropdown.tsx: return fields.minutes !== null && areOutside(hours, fields.minutes, value); | fields.minutes !== null => true
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.bottom <= outer.bottom => inner.bottom < outer.bottom
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.bottom <= outer.bottom => inner.bottom > outer.bottom
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.bottom <= outer.bottom => true
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top && inner.bottom <= outer.bottom => false
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top && inner.bottom <= outer.bottom => inner.top >= outer.top || inner.bottom <= outer.bottom
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top && inner.bottom <= outer.bottom => true
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top => inner.top < outer.top
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top => inner.top > outer.top
+packages/dates/src/internal-time-picker-dropdown.tsx: return inner.top >= outer.top && inner.bottom <= outer.bottom; | inner.top >= outer.top => true
+packages/dates/src/internal-time-picker-dropdown.tsx: tabindex={-1} | -1 => +1 (1 of 2)
+packages/dates/src/internal-time-picker-dropdown.tsx: viewportProps={{ tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps }} | -1 => +1 (1 of 2)
+packages/dates/src/internal-time-picker-dropdown.tsx: viewportProps={{ tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps }} | -1 => +1 (2 of 2)
+packages/dates/src/internal-time-picker-dropdown.tsx: viewportProps={{ tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps }} | { tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps } => {} (1 of 2)
+packages/dates/src/internal-time-picker-dropdown.tsx: viewportProps={{ tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps }} | { tabindex: -1, ...props.shared.scrollAreaProps?.viewportProps } => {} (2 of 2)
+packages/dates/src/internal-time-picker-dropdown.tsx: viewportRef={(element) => { | { … => {}
+packages/dates/src/internal-time-picker-dropdown.tsx: {typeof props.value === "number" ? clockText([props.value]) : props.value} | typeof props.value === "number" => true
+packages/dates/src/internal-time-picker.ts: const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12; | hours !== null => true
+packages/dates/src/internal-time-picker.ts: const isPastTheClock = settings.format === "12h" && hours !== null && hours > 12; | hours > 12 => hours >= 12
+packages/dates/src/internal-time-picker.ts: const isPastTheDay = settings.type === "time" && Number.parseInt(text, 10) > 23; | "time" => ""
+packages/dates/src/internal-time-picker.ts: const isPastTheDay = settings.type === "time" && Number.parseInt(text, 10) > 23; | Number.parseInt(text, 10) > 23 => Number.parseInt(text, 10) >= 23
+packages/dates/src/internal-time-picker.ts: const isPastTheDay = settings.type === "time" && Number.parseInt(text, 10) > 23; | settings.type === "time" && Number.parseInt(text, 10) > 23 => false
+packages/dates/src/internal-time-picker.ts: if (text === "" || (!settings.min && !settings.max)) return undefined; | !settings.min && !settings.max => false
+packages/dates/src/internal-time-picker.ts: return isPastTheDay || time === "" || isPresetOutside(time, settings) ? null : time; | "" => "Stryker was here!"
+packages/dates/src/internal-time-picker.ts: return isPastTheDay || time === "" || isPresetOutside(time, settings) ? null : time; | isPastTheDay || time === "" => false
+packages/dates/src/internal-time-picker.ts: return isPastTheDay || time === "" || isPresetOutside(time, settings) ? null : time; | isPastTheDay || time === "" => isPastTheDay && time === ""
+packages/dates/src/internal-time-picker.ts: return isPastTheDay || time === "" || isPresetOutside(time, settings) ? null : time; | time === "" => false
+packages/dates/src/internal-today.ts: .querySelector(`[data-first-today^="${CSS.escape(prefix)}"]`) | `[data-first-today^="${CSS.escape(prefix)}"]` => ``
+packages/dates/src/internal-today.ts: ?.getAttribute("data-first-today") | "data-first-today" => ""
+packages/dates/src/internal-today.ts: const [mark, setMark] = createSignal<string | undefined>(`${prefix}${first}`); | `${prefix}${first}` => ``
+packages/dates/src/internal-today.ts: const prefix = `${createUniqueId()} `; | `${createUniqueId()} ` => ``
+packages/dates/src/internal-today.ts: document | document … => document.querySelector(`[data-first-today^="${CSS.escape(prefix)}"]`).getAttribute
+packages/dates/src/internal-today.ts: document | document … => document.querySelector(`[data-first-today^="${CSS.escape(prefix)}"]`)?.getAttribute("data-first-today")
+packages/dates/src/internal-today.ts: document | document … => document.querySelector(`[data-first-today^="${CSS.escape(prefix)}"]`)?.getAttribute("data-first-today").slice
+packages/dates/src/internal-today.ts: setToday(readToday()); | setToday(readToday()); => ;
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (1 of 3)
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2 of 3)
 packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3 of 3)
 packages/dates/src/internal-values.ts: const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle); | Number(year) - 2000 => Number(year) + 2000
 packages/dates/src/internal-values.ts: year.length === lengthOfANearYear | year.length === lengthOfANearYear => false
+packages/dates/src/internal-week-control.tsx: aria-pressed={selected() ? "true" : "false"} | "false" => ""
+packages/dates/src/internal-week-control.tsx: aria-pressed={selected() ? "true" : "false"} | "true" => ""
+packages/dates/src/internal-week-control.tsx: const attributes = () => omit(props.given, "selected"); | "selected" => ""
+packages/dates/src/internal-week-control.tsx: data-disabled={props.given.disabled ? "" : undefined} | "" => "Stryker was here!"
+packages/dates/src/internal-week-control.tsx: if (!props.given.disabled) props.onPoint(); | !props.given.disabled => true
+packages/dates/src/internal-week-rows.ts: const isSelected = control.selected || isMarked(month.weeks()[row], "selected"); | "selected" => ""
+packages/dates/src/internal-week-rows.ts: const isSelected = control.selected || isMarked(month.weeks()[row], "selected"); | control.selected || isMarked(month.weeks()[row], "selected") => control.selected && isMarked(month.weeks()[row], "selected")
+packages/dates/src/internal-week-rows.ts: isHovered: controls.hovered() === start, | controls.hovered() === start => controls.hovered() !== start
+packages/dates/src/internal-week-rows.ts: isHovered: controls.hovered() === start, | controls.hovered() === start => false
+packages/dates/src/internal-week-rows.ts: isHovered: controls.hovered() === start, | controls.hovered() === start => true
+packages/dates/src/internal-week-rows.ts: joinsNext: inRange[row] && Boolean(inRange[row + 1]), | inRange[row] && Boolean(inRange[row + 1]) => false
+packages/dates/src/internal-week-rows.ts: joinsNext: inRange[row] && Boolean(inRange[row + 1]), | inRange[row] && Boolean(inRange[row + 1]) => inRange[row] || Boolean(inRange[row + 1])
+packages/dates/src/internal-week-rows.ts: joinsNext: inRange[row] && Boolean(inRange[row + 1]), | inRange[row] && Boolean(inRange[row + 1]) => true
+packages/dates/src/internal-week-rows.ts: joinsNext: inRange[row] && Boolean(inRange[row + 1]), | row + 1 => row - 1
+packages/dates/src/internal-week-rows.ts: joinsPrevious: inRange[row] && Boolean(inRange[row - 1]), | inRange[row] && Boolean(inRange[row - 1]) => false
+packages/dates/src/internal-week-rows.ts: joinsPrevious: inRange[row] && Boolean(inRange[row - 1]), | inRange[row] && Boolean(inRange[row - 1]) => inRange[row] || Boolean(inRange[row - 1])
+packages/dates/src/internal-week-rows.ts: joinsPrevious: inRange[row] && Boolean(inRange[row - 1]), | inRange[row] && Boolean(inRange[row - 1]) => true
+packages/dates/src/internal-week-rows.ts: joinsPrevious: inRange[row] && Boolean(inRange[row - 1]), | row - 1 => row + 1
+packages/dates/src/internal-week-rows.ts: period: () => "day", | "day" => ""
+packages/dates/src/internal-week-rows.ts: period: () => "day", | () => "day" => () => undefined
+packages/dates/src/internal-week-rows.ts: return Boolean(day?.[mark]) && !day?.disabled; | day?.[mark] => day[mark]
+packages/dates/src/internal-week-rows.ts: return Boolean(day?.[mark]) && !day?.disabled; | day?.disabled => day.disabled
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0] => () => undefined
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | (date) => date === month.today() => () => undefined
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | (week) => week.some((date) => date === month.today()) => () => undefined
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | date === month.today() => date !== month.today()
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | date === month.today() => false
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | date === month.today() => true
+packages/dates/src/internal-week-rows.ts: today: () => month.weeks().find((week) => week.some((date) => date === month.today()))?.[0], | week.some((date) => date === month.today()) => week.every(date => date === month.today())
+packages/dates/src/internal-week-rows.ts: week.some((date) => { | week.some((date) => { … => week.every(date => { …

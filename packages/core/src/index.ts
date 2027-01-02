@@ -58,6 +58,7 @@ export { DataList, type DataListProps } from "#/src/DataList.tsx";
 export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
 export { DataListItemLabel, type DataListItemLabelProps } from "#/src/DataListItemLabel.tsx";
 export { DataListItemValue, type DataListItemValueProps } from "#/src/DataListItemValue.tsx";
+export { Dialog, type DialogProps } from "#/src/Dialog.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Drawer, type DrawerProps } from "#/src/Drawer.tsx";
 export { DrawerBody, type DrawerBodyProps } from "#/src/DrawerBody.tsx";

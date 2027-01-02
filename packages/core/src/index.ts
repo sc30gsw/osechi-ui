@@ -234,6 +234,7 @@ export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx"
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
+export { TagsInput, type TagsInputProps } from "#/src/TagsInput.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
@@ -410,6 +411,11 @@ export {
   type StepperController,
   type StepperControllerOptions,
 } from "#/src/create-stepper.ts";
+export {
+  createTagsInput,
+  type TagsInputStore,
+  type TagsInputStoreOptions,
+} from "#/src/create-tags-input.ts";
 export {
   createTheme,
   type OsechiTheme,

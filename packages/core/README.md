@@ -117,6 +117,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`
 - `TableOfContents`, with `TableOfContentsProps`
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
+- `TagsInput`, with `TagsInputProps`
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`

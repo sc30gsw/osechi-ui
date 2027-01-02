@@ -22,10 +22,10 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const inAnOffFieldset =
   ":is(fieldset:disabled > :not(legend:first-of-type), fieldset:disabled > :not(legend:first-of-type) *)";
 const inside = "calc(100% - var(--cw-thickness))";
-const hole = `radial-gradient(circle farthest-side, transparent calc(${inside} - 0.5px), #000 calc(${inside} + 0.5px))`;
+const hole = `radial-gradient(circle farthest-side, transparent calc(${inside} - 0.03125rem), #000 calc(${inside} + 0.03125rem))`;
 const outerLine =
-  "radial-gradient(circle farthest-side, transparent calc(100% - 1.5px), rgba(0, 0, 0, 0.1) calc(100% - 0.5px))";
-const innerLine = `radial-gradient(circle farthest-side, rgba(0, 0, 0, 0.1) calc(${inside} + 0.5px), transparent calc(${inside} + 1.5px))`;
+  "radial-gradient(circle farthest-side, transparent calc(100% - 0.09375rem), rgba(0, 0, 0, 0.1) calc(100% - 0.03125rem))";
+const innerLine = `radial-gradient(circle farthest-side, rgba(0, 0, 0, 0.1) calc(${inside} + 0.03125rem), transparent calc(${inside} + 0.09375rem))`;
 
 const styles = stylex.create({
   root: {

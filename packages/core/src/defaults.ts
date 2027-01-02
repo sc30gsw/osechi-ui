@@ -47,6 +47,7 @@ export type ElementKey =
   | "lastIcon"
   | "nextIcon"
   | "previousIcon"
+  | "hideLabel"
   | "icon"
   | "label"
   | "leftSection"
@@ -57,11 +58,14 @@ export type ElementKey =
   | "offLabel"
   | "onLabel"
   | "opposite"
+  | "prefix"
   | "quaternaryText"
   | "rightSection"
   | "secondaryText"
   | "separator"
+  | "showLabel"
   | "success"
+  | "suffix"
   | "tertiaryText"
   | "thumbChildren"
   | "thumbIcon"
@@ -86,6 +90,7 @@ const unfilled = {
   lastIcon: true,
   nextIcon: true,
   previousIcon: true,
+  hideLabel: "text",
   icon: true,
   label: true,
   leftSection: true,
@@ -96,12 +101,15 @@ const unfilled = {
   offLabel: true,
   onLabel: true,
   opposite: true,
+  prefix: "text",
   quaternaryText: true,
   rightSection: true,
   secondaryText: true,
   chevron: true,
   separator: "text",
+  showLabel: "text",
   success: true,
+  suffix: "text",
   tertiaryText: true,
   thumbChildren: true,
   thumbIcon: true,
@@ -286,7 +294,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
-/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `title` or a `validationError` only as text or `false`. */
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. It fixes a `cite`, a `placeholder`, a `prefix`, a `suffix`, a `title`, a `validationError`, a `showLabel` or a `hideLabel` only as text or `false`. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

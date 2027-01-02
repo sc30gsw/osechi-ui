@@ -10,6 +10,7 @@ export const buttonFixtures = {
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { children: "Label", leftSection: "L", rightSection: "R", loading: true },
     drawings: [{ loading: true }],
+    paintsAColor: true,
   },
   ButtonGroup: {
     tag: "div",

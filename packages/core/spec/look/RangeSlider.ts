@@ -26,7 +26,37 @@ export const rangeSliderLook: LookSpec = [
   looks(range({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, {
     at: { part: "trackContainer" },
   }),
+  looks(range({ look: "thin" }), "border-top-width", "4px", undefined, pill),
+  looks(range({ look: "thin", marks }), "width", "4px", undefined, { at: { part: "mark" } }),
+  looks(range({ look: "thin", size: "xs", marks }), "width", "3px", undefined, {
+    at: { part: "mark" },
+  }),
   ...schemes.flatMap((scheme) => [
+    looks(range({ look: "thin" }), "border-top-color", visualReference[scheme].accent, undefined, {
+      ...pill,
+      scheme,
+    }),
+    looks(
+      range({ look: "thin" }),
+      "background-color",
+      visualReference[scheme].accentForeground,
+      undefined,
+      { ...pill, scheme },
+    ),
+    looks(
+      range({ look: "thin", marks: [{ value: 90 }] }),
+      "background-color",
+      visualReference[scheme].muted,
+      undefined,
+      { at: { part: "mark" }, scheme },
+    ),
+    looks(
+      range({ look: "thin", marks }),
+      "background-color",
+      visualReference[scheme].accentForeground,
+      undefined,
+      { at: { part: "mark" }, scheme },
+    ),
     looks(range(), "background-color", visualReference[scheme].neutral, undefined, {
       ...track,
       scheme,

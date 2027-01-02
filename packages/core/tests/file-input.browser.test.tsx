@@ -1,6 +1,6 @@
 import { type JSX, render } from "@solidjs/web";
 import { createMemo, createSignal, flush, Loading } from "solid-js";
-import { afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
@@ -27,10 +27,12 @@ function mounted(view: () => JSX.Element) {
     host.remove();
   });
   flush();
-  const one = <Found extends Element>(selector: string) => host.querySelector(selector) as Found;
+  const one = <Found extends Element | null>(selector: string) =>
+    host.querySelector(selector) as Found;
   const form = () => one<HTMLFormElement>("form");
   return {
     form,
+    clip: () => one<SVGElement | null>("[data-file-input-icon]"),
     section: () => one<HTMLElement>('[data-position="right"]').getBoundingClientRect().width,
     shown: () => one(".osechi-FileInput-input")?.textContent,
     pick: (files: File | File[]) => userEvent.upload(one('input[type="file"]'), files),
@@ -176,13 +178,28 @@ test("unstyled takes the library's look from the clear button too", () => {
   expect(looks.filter((name) => !/^(osechi|sx)-/.test(name))).toEqual([]);
 });
 
-test("a loader at the right takes the room of one section", () => {
-  const widthOf = (loading: boolean) => {
-    const { section } = mounted(() => (
-      <FileInput label="Photo" clearable defaultValue={tea} rightSection="R" loading={loading} />
-    ));
-    return section();
-  };
-  const alone = widthOf(true);
-  expect(widthOf(false)).toBe(alone * 2);
+test("a loader at the right takes the room of one section, and room for the clear button too while it is shown", () => {
+  const widthOf = (props: Library.FileInputProps<false>) =>
+    mounted(() => <FileInput label="Photo" clearable rightSection="R" {...props} />).section();
+  const alone = widthOf({ loading: true });
+  expect(widthOf({ loading: true, defaultValue: tea })).toBeGreaterThan(alone);
+  expect(widthOf({ defaultValue: tea })).toBe(alone * 2);
+});
+
+test("the clip stands at the end, a loader at the right takes its place, disabled fades it, and unstyled drops its look", () => {
+  const clipWith = (props: Library.FileInputProps<false>) =>
+    mounted(() => <FileInput label="Photo" {...props} />).clip();
+  expect(clipWith({})?.getAttribute("class")).toBeTruthy();
+  const opacityOf = (clip: SVGElement | null) => clip && getComputedStyle(clip).opacity;
+  expect(opacityOf(clipWith({}))).toBe("1");
+  expect(opacityOf(clipWith({ disabled: true }))).toBe("0.5");
+  expect(clipWith({ loading: true, loadingPosition: "right" })).toBeNull();
+  expect(clipWith({ unstyled: true })?.getAttribute("class")).toBeNull();
+});
+
+test("a rightSection that clearSectionMode leaves out is never drawn", () => {
+  const drawn = vi.fn(() => "R");
+  const Section = () => <>{drawn()}</>;
+  mounted(() => <FileInput label="Photo" clearSectionMode="clear" rightSection={<Section />} />);
+  expect(drawn).not.toHaveBeenCalled();
 });

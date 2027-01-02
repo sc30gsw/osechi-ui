@@ -160,8 +160,13 @@ Transition.extend = extend<TransitionProps>;
 Transition.withProps = withProps(Transition);
 
 export function TransitionSpan(props: {
+  class: JSX.ClassValue | undefined;
   transitionStyle: JSX.CSSProperties | undefined;
   children: JSX.Element;
 }): JSX.Element {
-  return <span style={props.transitionStyle}>{props.children}</span>;
+  return (
+    <span class={props.class} style={props.transitionStyle}>
+      {props.children}
+    </span>
+  );
 }

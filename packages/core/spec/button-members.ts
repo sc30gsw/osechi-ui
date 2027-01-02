@@ -597,6 +597,11 @@ type Leaf<R extends Reference> = {
   readonly member: (props: Props) => Fixture;
 };
 
+function centreOf(element: Element): readonly [number, number] {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return [left + width / 2, top + height / 2];
+}
+
 export function leafEntriesOf<R extends Reference>({
   family,
   about,
@@ -929,6 +934,22 @@ export function leafEntriesOf<R extends Reference>({
       fixture: member({ loading: true }),
       assert: ({ at }) => {
         expect(at({ part: "loader" }).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
+      },
+      status: "holds",
+    },
+    {
+      id: `${family}.loading.centre`,
+      says: `the loader of a loading ${family} stands in its centre, for each named size`,
+      about: "part loader",
+      fixture: member({ loading: true }),
+      assert: ({ root, at, update }) => {
+        for (const size of Object.keys(namedLengths)) {
+          update({ size });
+          const [x, y] = centreOf(at({ of: "Loader", part: "root" }));
+          const [rootX, rootY] = centreOf(root);
+          expect(Math.abs(x - rootX), `${size}, across`).toBeLessThan(0.5);
+          expect(Math.abs(y - rootY), `${size}, down`).toBeLessThan(0.5);
+        }
       },
       status: "holds",
     },

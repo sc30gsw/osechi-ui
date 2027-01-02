@@ -228,6 +228,39 @@ const choices: readonly Entry[] = [
     },
   ),
   entry(
+    "prop data",
+    "typed-key-taken",
+    "a text that reads as the key of a number is an option of its own",
+    list({
+      data: [
+        { value: "2", label: "Two" },
+        { value: "number:2", label: "Text" },
+        { value: 2, label: "Number" },
+      ],
+    }),
+    async (found) => {
+      await press(found, "Text");
+      expect(chosenIn(found)).toEqual(["Text"]);
+      expect(heard).toEqual([["change", "number:2"]]);
+    },
+  ),
+  entry(
+    "prop data",
+    "empty-group",
+    "a group with no option is not shown, and one with an empty name has no heading",
+    list({
+      data: [
+        { group: "East", items: [] },
+        { group: "", items: ["Osaka"] },
+      ],
+    }),
+    (found) => {
+      const groups = [...found.root.querySelectorAll('[role="group"]')];
+      expect(groups.map((group) => group.hasAttribute("aria-labelledby"))).toEqual([false]);
+      expect(found.all({ part: "groupLabel" }).length).toBe(0);
+    },
+  ),
+  entry(
     "prop defaultValue",
     "own",
     "from defaultValue on, a press moves the choice and onChange hears its value",
@@ -495,6 +528,30 @@ const searches: readonly Entry[] = [
     },
   ),
   entry(
+    "prop filter",
+    "gives-a-new-option",
+    "an option that filter alone gives is chosen by a press, in place of the one before",
+    list({
+      searchable: true,
+      defaultValue: "Osaka",
+      filter: ({ search }: { search: string }) => [{ value: search, label: `Add ${search}` }],
+    }),
+    async (found) => {
+      await write(found, "Nara");
+      await press(found, "Add Nara");
+      expect(heard).toEqual([["change", "Nara"]]);
+    },
+  ),
+  entry(
+    "part search",
+    "unstyled",
+    "unstyled takes the look of the search field too",
+    list({ searchable: true, unstyled: true }),
+    (found) => {
+      expect(computed(searchIn(found), "box-shadow")).toBe("none");
+    },
+  ),
+  entry(
     "prop nothingFoundMessage",
     "empty",
     "the message shows beside the list while it has no option",
@@ -577,6 +634,24 @@ const looks: readonly Entry[] = [
         "Osaka true false",
         "Kyoto false false",
       ]);
+    },
+  ),
+  entry(
+    "prop renderOption",
+    "kept",
+    "a choice draws again only the options it changes",
+    list({
+      defaultValue: "Osaka",
+      renderOption: ({ option }: { option: { label: string } }) => {
+        const drawn = document.createElement("b");
+        drawn.textContent = option.label;
+        return drawn;
+      },
+    }),
+    async (found) => {
+      const drawn = optionIn(found, "Kyoto").firstElementChild;
+      await press(found, "Tokyo");
+      expect(optionIn(found, "Kyoto").firstElementChild).toBe(drawn);
     },
   ),
   entry(

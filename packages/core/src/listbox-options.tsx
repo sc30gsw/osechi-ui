@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { CheckIcon } from "#/src/check-icon.tsx";
 import {
   type ComboboxItem,
@@ -39,7 +39,8 @@ function ListboxOption<Value extends ComboboxOptionValue>(props: {
   readonly item: ComboboxItem<Value>;
   readonly of: ListboxOptionsProps<Value>;
 }): JSX.Element {
-  const isChosen = () => props.of.isChosen(props.item.value);
+  const isChosen = createMemo(() => props.of.isChosen(props.item.value));
+  const isDisabled = createMemo(() => props.of.isDisabled(props.item));
   const looksLike = (name: keyof typeof styles) =>
     props.of.unstyled ? undefined : compiledClass(styles[name]);
   const checkAt = (position: "left" | "right") => (
@@ -58,7 +59,7 @@ function ListboxOption<Value extends ComboboxOptionValue>(props: {
   );
   const content = () =>
     props.of.look.renderOption?.({
-      option: { ...props.item, disabled: props.of.isDisabled(props.item) },
+      option: { ...props.item, disabled: isDisabled() },
       checked: isChosen(),
     }) ?? (
       <>
@@ -79,7 +80,11 @@ function ListboxGroup<Value extends ComboboxOptionValue>(props: {
       {(item) => <ListboxOption item={item()} of={props.of} />}
     </For>
   );
-  return <>{props.of.group(() => props.entry.group, options)}</>;
+  return (
+    <Show when={props.entry.items.length > 0}>
+      {props.of.group(() => props.entry.group, options)}
+    </Show>
+  );
 }
 
 export function ListboxOptions<Value extends ComboboxOptionValue>(

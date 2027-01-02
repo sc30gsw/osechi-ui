@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createUniqueId, latest, Show, untrack } from "solid-js";
+import { children, createMemo, createUniqueId, latest, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { type ComboboxData, type ComboboxItem, parsedComboboxData } from "#/src/combobox-data.ts";
+import { agentField } from "#/src/agent-fields.ts";
 import { ComboboxHiddenInput } from "#/src/combobox-hidden-input.tsx";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import { comboboxLength, type ComboboxSize } from "#/src/combobox-sizes.ts";
@@ -166,7 +167,7 @@ export type ListboxProps<
     defaultValue?: ListboxValue<Value, Multiple>;
     /** Called with the value a press or a key asks for, and with `multiple` with all of them, the new ones at the end. */
     onChange?: (value: Multiple extends true ? Value[] : Value | null) => void;
-    /** With one option at most, a press on the chosen option leaves nothing chosen. Ignored with `multiple`. */
+    /** Without `multiple`, choosing the chosen option again leaves nothing chosen. */
     allowDeselect?: boolean;
     /** The most options to choose with `multiple`. The options that are left are then disabled. */
     maxValues?: number;
@@ -212,7 +213,7 @@ export type ListboxProps<
     wrapperProps?: InputDivProps;
     /** Names the element with role `listbox`. The ids of the label and the messages follow it, and the root has none. */
     id?: string;
-    /** Names the list when it has no `label`. */
+    /** Names the list, in place of its `label`. */
     "aria-label"?: string;
   },
   InputWrapperPart
@@ -289,7 +290,9 @@ export function Listbox<
       : data().options,
   );
   const shownItems = createMemo(() => itemsOf(latest(shown)));
-  const keys = createMemo(() => listboxKeys([...data().lookup.keys(), ...chosen()]));
+  const keys = createMemo(() =>
+    listboxKeys([...data().lookup.keys(), ...chosen(), ...shownItems().map(({ value }) => value)]),
+  );
   const most = () => (props.multiple ? (props.maxValues ?? Infinity) : Infinity);
   const isDisabled = ({ value, disabled }: ComboboxItem<Value>) =>
     disabled === true || isOverTheMost(chosen(), value, most());
@@ -325,13 +328,12 @@ export function Listbox<
           ...shared,
           multiple: true as const,
           value: chosenKeys,
-          onValueChange: (next: string[]) => untrack(() => choose(next)),
+          onValueChange: (next: string[]) => choose(next),
         }
       : {
           ...shared,
           value: chosenKeys[0] ?? null,
-          onValueChange: (next: string | null) =>
-            untrack(() => choose(next === null ? [] : [next])),
+          onValueChange: (next: string | null) => choose(next === null ? [] : [next]),
         };
   });
   const { root, part } = behaviour.bind(
@@ -387,6 +389,7 @@ export function Listbox<
     },
   );
   const look = joinedLook(root, () => props.wrapperProps, theme);
+  const message = children(() => props.nothingFoundMessage);
   const isEmpty = () => shownItems().at(0) === undefined;
 
   return (
@@ -409,22 +412,25 @@ export function Listbox<
       >
         <Show when={props.searchable}>
           <InputWrapperContext value={null}>
-            <Input
-              {...part("search")}
-              type="search"
-              autocomplete="off"
-              aria-label={props.searchPlaceholder}
-              placeholder={props.searchPlaceholder}
-              size={props.size}
-              disabled={props.disabled}
-              value={text.search()}
-              onInput={(event) => text.setSearch(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.isComposing || !["ArrowDown", "Enter"].includes(event.key)) return;
-                event.preventDefault();
-                controller.focus();
-              }}
-            />
+            <div {...part("search")}>
+              <Input
+                type="search"
+                renderRoot={(control) => agentField("input", <input {...control} />)}
+                autocomplete="off"
+                aria-label={props.searchPlaceholder}
+                placeholder={props.searchPlaceholder}
+                size={props.size}
+                disabled={props.disabled}
+                unstyled={props.unstyled}
+                value={text.search()}
+                onInput={(event) => text.setSearch(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.isComposing || !["ArrowDown", "Enter"].includes(event.key)) return;
+                  event.preventDefault();
+                  controller.focus();
+                }}
+              />
+            </div>
           </InputWrapperContext>
         </Show>
         <ListField id={textId(props.id)}>
@@ -448,11 +454,19 @@ export function Listbox<
                 )}
                 group={(name, options) => {
                   const nameId = createUniqueId();
+                  const shownName = children(name);
+                  const isNamed = () => rendersSomething(shownName());
                   return (
-                    <div {...part("group")} role="group" aria-labelledby={nameId}>
-                      <div {...part("groupLabel")} id={nameId}>
-                        {name()}
-                      </div>
+                    <div
+                      {...part("group")}
+                      role="group"
+                      aria-labelledby={isNamed() ? nameId : undefined}
+                    >
+                      <Show when={isNamed()}>
+                        <div {...part("groupLabel")} id={nameId}>
+                          {shownName()}
+                        </div>
+                      </Show>
                       {options()}
                     </div>
                   );
@@ -461,8 +475,8 @@ export function Listbox<
             </div>
           )}
         </ListField>
-        <Show when={isEmpty() && rendersSomething(props.nothingFoundMessage)}>
-          <div {...part("empty")}>{props.nothingFoundMessage}</div>
+        <Show when={isEmpty() && rendersSomething(message())}>
+          <div {...part("empty")}>{message()}</div>
         </Show>
       </InputWrapperContent>
       <ComboboxHiddenInput

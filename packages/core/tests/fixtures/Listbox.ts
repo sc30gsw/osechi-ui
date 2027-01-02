@@ -15,7 +15,9 @@ export const listboxFixtures = {
       success: "flag",
     },
     props: {
-      data: ["Tokyo", "Osaka"],
+      data: [{ group: "Japan", items: ["Tokyo", "Osaka"] }],
+      searchable: true,
+      nothingFoundMessage: "Nothing",
       label: "Label",
       withAsterisk: true,
       description: "Hint",
@@ -24,10 +26,10 @@ export const listboxFixtures = {
     },
     hiddenBy: { success: "error" },
     shownWith: { nothingFoundMessage: { data: [] } },
-    drawings: [
-      { data: [], nothingFoundMessage: "Nothing", searchable: true },
-      { data: [{ group: "Japan", items: ["Tokyo"] }] },
-    ],
+    drawings: [{ defaultValue: "Tokyo" }],
+    drawnWith: { empty: { data: [] } },
+    namesAPart: ["aria-label"],
+    partsMissingFromServerMarkup: ["empty"],
     keptOff: {
       allowDeselect: true,
       checkIconPosition: "left",

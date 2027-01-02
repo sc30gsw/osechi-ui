@@ -12,8 +12,8 @@ export function listboxKeys<Value extends ComboboxOptionValue>(
   const byValue = new Map<Value, string>();
   for (const value of values) {
     if (byValue.has(value)) continue;
-    const text = String(value);
-    const key = byKey.has(text) ? `${typeof value}:${text}` : text;
+    let key = String(value);
+    while (byKey.has(key)) key = `${typeof value}:${key}`;
     byKey.set(key, value);
     byValue.set(value, key);
   }

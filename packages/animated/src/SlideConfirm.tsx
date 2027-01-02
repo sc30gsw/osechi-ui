@@ -26,7 +26,6 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
-  latest,
   Match,
   onCleanup,
   onFlush,
@@ -419,7 +418,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     failedLabel: () => props.failedLabel,
   });
   const icon = children(() => props.icon);
-  const label = children(() => props.label);
+  const label = children(() => <span>{props.label}</span>);
   const isBesideTheCross = () => shown() === "failed" && !hasWords("failed");
   const keepsItsName = () => shown() !== "failed" && !hasWords(shown());
   const isNamed = (message: Message) => message === "label" && keepsItsName();
@@ -494,7 +493,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       >
         <span {...part("messages")}>
           {drawn("label", () => (
-            <Show when={!isBesideTheCross()}>{latest(label)}</Show>
+            <Show when={!isBesideTheCross()}>{label()}</Show>
           ))}
           {drawn("hint", () => props.hint)}
           {drawn("pending", given.pending)}
@@ -505,7 +504,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
                 <CrossIcon />
               </span>
               <Show when={isBesideTheCross()} fallback={given.failed()}>
-                {latest(label)}
+                {label()}
               </Show>
             </>
           ))}

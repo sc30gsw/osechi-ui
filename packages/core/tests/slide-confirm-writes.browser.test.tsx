@@ -232,3 +232,46 @@ test("a refused action fails at once while the text of its label still loads aga
   await pass(0);
   expect(now(), "once it has loaded").toEqual(["failed", "Slide to pay 6"]);
 });
+
+test("the label never shows a new amount while onConfirm still reads the old one", async () => {
+  const quotes = { 5: Promise.withResolvers<string>(), 6: Promise.withResolvers<string>() };
+  const [amount, setAmount] = createSignal<5 | 6>(5);
+  const paid = vi.fn<(amount: number) => void>();
+  const Quote = () => {
+    const quote = createMemo(() => quotes[amount()].promise);
+    return <output>{quote()}</output>;
+  };
+  using page = shown(() => (
+    <>
+      <SlideConfirm
+        data-testid="button"
+        label={`Pay ${amount()}`}
+        hint={hint}
+        onConfirm={() => paid(amount())}
+        resetAfter={0}
+      />
+      <Loading fallback="Loading">
+        <Quote />
+      </Loading>
+    </>
+  ));
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  quotes[5].resolve("a quote for 5");
+  await pass(0);
+  const button = page.get("button");
+  const payWhatItShows = async () => {
+    const words = button.querySelector("[data-shown]")?.textContent;
+    button.click();
+    await pass(600);
+    button.click();
+    await pass(1);
+    expect(words).toBe(`Pay ${paid.mock.lastCall?.[0]}`);
+  };
+  setAmount(6);
+  await pass(0);
+  await payWhatItShows();
+  quotes[6].resolve("a quote for 6");
+  await pass(0);
+  await payWhatItShows();
+  expect(paid).toHaveBeenLastCalledWith(6);
+});

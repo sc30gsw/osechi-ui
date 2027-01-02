@@ -20,6 +20,12 @@ import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
 import { DataGridClearSelection } from "#/src/DataGridClearSelection.tsx";
 import { DataGridGlobalFilter } from "#/src/DataGridGlobalFilter.tsx";
+import { DataGridClearFilters } from "#/src/DataGridClearFilters.tsx";
+import { DataGridFilterChip } from "#/src/DataGridFilterChip.tsx";
+import { DataGridNumberFilter } from "#/src/DataGridNumberFilter.tsx";
+import { DataGridSelectFilter } from "#/src/DataGridSelectFilter.tsx";
+import { DataGridTextFilter } from "#/src/DataGridTextFilter.tsx";
+import { DataGridToggleFilter } from "#/src/DataGridToggleFilter.tsx";
 import { DataGridFooter } from "#/src/DataGridFooter.tsx";
 import { DataGridRowCount } from "#/src/DataGridRowCount.tsx";
 import { DataGridSelectionBar } from "#/src/DataGridSelectionBar.tsx";
@@ -176,6 +182,12 @@ type FixedDataGrid = {
   <Data extends RowData>(props: DataGridProps<Data>): JSX.Element;
   extend: typeof extend<DataGridProps>;
   withProps: (fixed: FixedProps) => FixedDataGrid;
+  ClearFilters: typeof DataGridClearFilters;
+  FilterChip: typeof DataGridFilterChip;
+  NumberFilter: typeof DataGridNumberFilter;
+  SelectFilter: typeof DataGridSelectFilter;
+  TextFilter: typeof DataGridTextFilter;
+  ToggleFilter: typeof DataGridToggleFilter;
   Toolbar: typeof DataGridToolbar;
   GlobalFilter: typeof DataGridGlobalFilter;
   Footer: typeof DataGridFooter;
@@ -545,6 +557,12 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
 
 DataGrid.Toolbar = DataGridToolbar;
 DataGrid.GlobalFilter = DataGridGlobalFilter;
+DataGrid.ClearFilters = DataGridClearFilters;
+DataGrid.FilterChip = DataGridFilterChip;
+DataGrid.NumberFilter = DataGridNumberFilter;
+DataGrid.SelectFilter = DataGridSelectFilter;
+DataGrid.TextFilter = DataGridTextFilter;
+DataGrid.ToggleFilter = DataGridToggleFilter;
 DataGrid.Footer = DataGridFooter;
 DataGrid.RowCount = DataGridRowCount;
 DataGrid.SelectionBar = DataGridSelectionBar;
@@ -579,6 +597,14 @@ DataGrid.classes = {
   toolbar: stableClass("DataGrid", "toolbar"),
   globalFilter: stableClass("DataGrid", "globalFilter"),
   rowCount: stableClass("DataGrid", "rowCount"),
+  clearFilters: stableClass("DataGrid", "clearFilters"),
+  filterChip: stableClass("DataGrid", "filterChip"),
+  filterChipControl: stableClass("DataGrid", "filterChipControl"),
+  filterChipLabel: stableClass("DataGrid", "filterChipLabel"),
+  filterChipOperator: stableClass("DataGrid", "filterChipOperator"),
+  filterChipValue: stableClass("DataGrid", "filterChipValue"),
+  filterChipClear: stableClass("DataGrid", "filterChipClear"),
+  filterChipDropdown: stableClass("DataGrid", "filterChipDropdown"),
   footer: stableClass("DataGrid", "footer"),
   footerStatus: stableClass("DataGrid", "footerStatus"),
   footerPageSize: stableClass("DataGrid", "footerPageSize"),

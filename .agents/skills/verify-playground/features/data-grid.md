@@ -18,6 +18,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - `data-grid-pins` keeps the header, a column at each side and a row in view while the grid scrolls.
 - `data-grid-expansion` opens a row to show more about it, and shows the folders under a folder.
 - `data-grid-footer` goes to another page and chooses the page size, in a wide grid and in one as wide as a phone.
+- `data-grid-conditions` filters by a chip of texts, by one of options and by one that is on or off, and clears one chip and all of them.
 - `data-grid-row-keys` moves focus over the rows with the arrow keys, Home and End, presses one with Enter, and keeps one row the tab stop when the one with focus goes.
 
 ## How to get to it (user POV)
@@ -37,6 +38,7 @@ The `Data grid` section draws its own `<table>` from `createDataGrid` in `@osech
 - Under `Data grid pins`, choose `start` under `Side of the names`, `end` under `Side of the balances` and `top` under `Place of person 5`, then scroll the grid both ways.
 - Under `Data grid expansion`, press `Expand row` of the second person, tick `Tint the open rows`, then press `Expand row` of `src` in the folders and untick `Lines between the folders`.
 - Under `Data grid with a footer`, press `2`, choose `25 / page`, then choose `As wide as a phone` and press the arrow to the next page.
+- Under `Data grid with filter chips`, press `Name` and type, press `City` and choose two cities, press `Paid`, then press the cross of `City` and `Clear filters`.
 - Press Tab until a row has focus, press Down, End, Enter and Delete, then Escape.
 
 ## Driving it with the playground's tests
@@ -59,6 +61,7 @@ Preconditions:
 - **Pins.** `apps/playground/tests/data-grid-pins.e2e.ts` drives "a pinned column stays while the others scroll under it", "the header stays only while it is asked to" and "a pinned row stays over or under the others".
 - **Expansion.** `apps/playground/tests/data-grid-expansion.e2e.ts` drives "a button opens a row to show more about a person" and "a folder shows the folders under it, and lines join them".
 - **Footer.** `apps/playground/tests/data-grid-footer.e2e.ts` drives "a page number shows its rows, and another size shows more of them" and "a grid as wide as a phone names the page in place of the numbers".
+- **Filter chips.** `apps/playground/tests/data-grid-conditions.e2e.ts` drives "a chip of texts filters by what is typed and by the way to compare", "a chip of numbers compares with the number typed, and shows the range of its column", "a chip of options holds several cities, its search leaves fewer, and one press clears all" and "a chip of one option closes at a choice, and a chip alone forgets what it held".
 - **Row keys.** `apps/playground/tests/data-grid-component.e2e.ts` drives "the keys move over the rows, and one row stays the tab stop when the one with focus goes".
 
 ## Gotchas

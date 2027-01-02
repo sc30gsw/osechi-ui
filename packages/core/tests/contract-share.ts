@@ -18,7 +18,7 @@ let played: ContractFile = contractBody;
 function shareOf(component: string): number {
   return (
     Array.from(component, (letter) => letter.charCodeAt(0)).reduce(
-      (sum, code) => (sum * 37 + code) % 9973,
+      (sum, code) => (sum * 131 + code) % 9973,
       0,
     ) % contractFiles.length
   );

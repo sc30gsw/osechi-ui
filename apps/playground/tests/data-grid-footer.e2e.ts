@@ -20,6 +20,7 @@ function driving(browser: Browser) {
   return {
     arrows: served.getByRole("navigation"),
     servedStatus: served.getByRole("status"),
+    footer: all.locator(".osechi-DataGrid-footer"),
     grid: all.getByRole("table"),
     next: all.getByRole("button", { name: dataGridFooterNames.next, exact: true }),
     option: (name: string) =>
@@ -39,7 +40,7 @@ describe("The footer of DataGrid in a freshly hydrated page", () => {
     hydrated,
   }) => {
     await focusOn(browser, dataGridFooterId, component, portals);
-    const { arrows, grid, option, pageOf, pages, rows, servedStatus, size, status } =
+    const { arrows, footer, grid, option, pageOf, pages, rows, servedStatus, size, status } =
       driving(hydrated);
     const kinds = "footer-kinds";
     await caption(browser, component, "ふつうのフッター。", {
@@ -79,10 +80,11 @@ describe("The footer of DataGrid in a freshly hydrated page", () => {
     await option("50 / page").click();
     await expect.poll(() => status.textContent()).toBe("43 rows");
     await expect.poll(() => pages.count()).toBe(0);
+    await expect.poll(() => option("50 / page").isVisible()).toBe(false);
     await status.scrollIntoViewIfNeeded();
     await caption(browser, component, "50 を選んだ後：1 ページに収まり、番号が消える。", {
       image: onePage,
-      parts: [status],
+      parts: [status, footer],
     });
   });
 

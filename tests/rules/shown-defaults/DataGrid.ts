@@ -17,5 +17,12 @@ export const dataGridDefaults = {
     statusFormat: '"compact"',
     withPageSize: "true",
   },
+  DataGridSelectFilter: {
+    maxDisplayedValues: "2",
+    multiple: "true",
+    searchable: "false",
+    withCounts: "true",
+  },
+  DataGridToggleFilter: { value: "true" },
   DataGridSelectionBar: { floatingPosition: '"grid"', withCloseButton: "true" },
 } satisfies { readonly [Name in keyof LibraryExports]?: Readonly<Record<string, string>> };

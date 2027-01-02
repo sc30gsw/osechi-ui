@@ -22,6 +22,12 @@ const reads = {
   ],
   DataGridToolbar: [["root", theApps, byTestId("DataGrid.Toolbar")]],
   DataGridGlobalFilter: [["root", theApps, byTestId("DataGrid.GlobalFilter")]],
+  DataGridClearFilters: [["root", theApps, byTestId("DataGrid.ClearFilters")]],
+  DataGridFilterChip: [["root", theApps, byTestId("DataGrid.FilterChip")]],
+  DataGridNumberFilter: [["root", theApps, byTestId("DataGrid.NumberFilter")]],
+  DataGridSelectFilter: [["root", theApps, byTestId("DataGrid.SelectFilter")]],
+  DataGridTextFilter: [["root", theApps, byTestId("DataGrid.TextFilter")]],
+  DataGridToggleFilter: [["root", theApps, byTestId("DataGrid.ToggleFilter")]],
   DataGridFooter: [["root", theApps, byTestId("DataGrid.Footer")]],
   DataGridRowCount: [["root", theApps, byTestId("DataGrid.RowCount")]],
   DataGridSelectionBar: [["root", theApps, byTestId("DataGrid.SelectionBar")]],
@@ -37,6 +43,12 @@ export const dataGridFontFamily: FontFamilySection = {
       <DataGrid store={twoSelected()}>
         <DataGrid.Toolbar data-testid="DataGrid.Toolbar">
           <DataGrid.GlobalFilter data-testid="DataGrid.GlobalFilter" />
+          <DataGrid.ClearFilters data-testid="DataGrid.ClearFilters" />
+          <DataGrid.FilterChip label="Name" data-testid="DataGrid.FilterChip" />
+          <DataGrid.NumberFilter column="name" data-testid="DataGrid.NumberFilter" />
+          <DataGrid.SelectFilter column="name" data-testid="DataGrid.SelectFilter" />
+          <DataGrid.TextFilter column="name" data-testid="DataGrid.TextFilter" />
+          <DataGrid.ToggleFilter column="name" data-testid="DataGrid.ToggleFilter" />
           <DataGrid.RowCount data-testid="DataGrid.RowCount" />
           <DataGrid.ClearSelection data-testid="DataGrid.ClearSelection" />
         </DataGrid.Toolbar>

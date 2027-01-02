@@ -232,7 +232,11 @@ function drawerOf(name: string, part: string): Drawer | undefined {
 
 function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   if (part !== builtRootPart) {
-    return Object.entries(fixtureOf(name)?.keptPartStyles?.[part] ?? {});
+    const drawer = drawerOf(name, part);
+    return [
+      ...(drawer === undefined ? [] : keptStyleOf(drawer.component, drawer.part)),
+      ...Object.entries(fixtureOf(name)?.keptPartStyles?.[part] ?? {}),
+    ];
   }
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
@@ -240,12 +244,24 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
 function keptStylesOfTheComponentsOn(name: string, element: Element): [string, string][] {
   const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
   if (ofTheTag !== undefined) return Object.entries(ofTheTag);
+  return partsOfTheComponentsOn(element).flatMap(([each, part]) => keptStyleOf(each, part));
+}
+
+function partsOfTheComponentsOn(element: Element): [component: string, part: string][] {
   const classes = classesOf(element);
   return Object.entries(compiled).flatMap(([each, parts]) =>
     Object.keys(parts)
       .filter((part) => classes.includes(builtStableClass(each, part)))
-      .flatMap((part) => keptStyleOf(each, part)),
+      .map((part): [string, string] => [each, part]),
   );
+}
+
+function writtenByTheComponentsOn(element: Element): string[] {
+  return partsOfTheComponentsOn(element).flatMap(([each, part]) => {
+    const written: Readonly<Record<string, readonly string[]>> =
+      fixtureOf(each)?.behaviourWrites ?? {};
+    return written[part] ?? [];
+  });
 }
 
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
@@ -258,6 +274,7 @@ function behaviourWrites(name: string, element: Element, unstyled: boolean): rea
     (part) => drawerOf(name, part)?.component ?? [],
   );
   return [
+    ...(partsOn(name, element).length === 0 ? writtenByTheComponentsOn(element) : []),
     ...partsOn(name, element).flatMap((part) => [
       ...(written[part] ?? []),
       ...(alsoWritten[part] ?? []),
@@ -334,6 +351,7 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
       (drawer === undefined ||
         !(
           writesItsVariable(drawer.component, found) ||
+          writtenByItsCarrier(drawer.component, found) ||
           stylePropClasses.has(found) ||
           paintsItsColour(drawer.component, found)
         )) &&

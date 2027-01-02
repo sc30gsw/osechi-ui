@@ -307,6 +307,8 @@ const withoutAKeyboardPattern = {
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
   "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
+  "packages/data-grid/src/internal-filter-options.tsx":
+    "its options are Radios of one name, whose arrow keys the browser moves as the case of Radio.Group checks",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":

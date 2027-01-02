@@ -30,7 +30,7 @@ function isDate(value: unknown): value is Date {
   return Object.prototype.toString.call(value) === "[object Date]";
 }
 
-function isAlike(one: unknown, other: unknown): boolean {
+export function isAlike(one: unknown, other: unknown): boolean {
   if (Object.is(one, other)) return true;
   if (Array.isArray(one) && Array.isArray(other)) {
     return one.length === other.length && one.every((item, index) => isAlike(item, other[index]));
@@ -103,16 +103,27 @@ export function isFiltered<Data extends RowData>(table: DataGridTable<Data>): bo
   return Object.values(filtersThatAreOn(table)).some((filter) => filter !== undefined);
 }
 
+export function facetCountsOf<Data extends RowData>(
+  table: DataGridTable<Data>,
+  columnId: string,
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const [value, count] of table.getColumn(columnId)?.getFacetedUniqueValues() ?? []) {
+    for (const item of [value].flat().filter((each) => !isBlank(each))) {
+      const text = String(item);
+      counts.set(text, (counts.get(text) ?? 0) + count);
+    }
+  }
+  return counts;
+}
+
 export function facetedValuesOf<Data extends RowData>(
   table: DataGridTable<Data>,
   columnId: string,
 ): DataGridFacetedValue[] {
-  const values = table.getColumn(columnId)?.getFacetedUniqueValues().keys() ?? [];
-  const texts = [...values]
-    .flat()
-    .filter((value) => !isBlank(value))
-    .map(String);
-  return [...new Set(texts)].toSorted().map((value) => ({ value, label: value }));
+  return [...facetCountsOf(table, columnId).keys()]
+    .toSorted()
+    .map((value) => ({ value, label: value }));
 }
 
 export function filtersThatAreOn<Data extends RowData>(table: DataGridTable<Data>) {
@@ -124,4 +135,12 @@ export function filtersThatAreOn<Data extends RowData>(table: DataGridTable<Data
     globalFilter:
       table.options.enableGlobalFilter && !isBlank(globalFilter) ? globalFilter : undefined,
   };
+}
+
+export function itemsThatMatch<Item extends { readonly label: string }>(
+  items: readonly Item[],
+  search: string,
+): Item[] {
+  const sought = search.trim().toLowerCase();
+  return items.filter(({ label }) => label.toLowerCase().includes(sought));
 }

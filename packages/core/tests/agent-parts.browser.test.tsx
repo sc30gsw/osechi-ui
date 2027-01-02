@@ -7,18 +7,25 @@ import { atRest } from "#/tests/moments.ts";
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
 const {
+  AlphaSlider,
   Burger,
   Button,
+  HueSlider,
+  ImageCropper,
   Link,
   NavLink,
   Pagination,
+  RangeSlider,
   Rating,
+  Slider,
   Stepper,
   StepperStep,
   Timer,
   TimerControl,
   UnstyledButton,
 } = (await import("#/dist/index.js")) as typeof Library;
+
+const dot = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>';
 
 const open: (() => void)[] = [];
 
@@ -302,4 +309,141 @@ test("an agent clears a Rating that allows it, and is told what the app refuses"
     expect((await probe.act(name, "setValue", 1)).ok, name).toBe(false);
     expect(probe.seen(name)?.value, name).toBe(value);
   }
+});
+
+test("an agent moves a Slider as a key does, and is told the nearest value", async () => {
+  const heard: [name: string, value: number][] = [];
+  const probe = await mount(() => (
+    <Slider
+      aria-label="Volume"
+      min={10}
+      max={60}
+      step={5}
+      defaultValue={20}
+      onChange={(value) => heard.push(["change", value])}
+      onChangeEnd={(value) => heard.push(["end", value])}
+    />
+  ));
+  expect(probe.seen("Volume")).toMatchObject({
+    component: "slider",
+    value: "20",
+    min: 10,
+    max: 60,
+    actions: ["setValue"],
+  });
+  expect((await probe.act("Volume", "setValue", 45)).ok).toBe(true);
+  expect(heard).toEqual([
+    ["change", 45],
+    ["end", 45],
+  ]);
+  const off = await probe.act("Volume", "setValue", 42);
+  expect(off.ok).toBe(false);
+  expect(JSON.stringify(off)).toContain("The nearest value is 40.");
+  for (const refused of [5, 65, "", "loud"]) {
+    expect((await probe.act("Volume", "setValue", refused)).ok, String(refused)).toBe(false);
+  }
+  expect((await probe.act("Volume", "setValue", 45)).ok).toBe(true);
+  expect(heard, "nothing else was heard").toHaveLength(2);
+  expect(probe.host.querySelector('[role="slider"]')?.getAttribute("aria-valuenow")).toBe("45");
+});
+
+test("an agent moves each thumb of a RangeSlider, within what the other allows", async () => {
+  const heard: (readonly [number, number])[] = [];
+  const probe = await mount(() => (
+    <RangeSlider
+      thumbFromLabel="Lowest"
+      thumbToLabel="Highest"
+      defaultValue={[20, 60]}
+      minRange={10}
+      pushOnOverlap={false}
+      onChange={(pair) => heard.push(pair)}
+    />
+  ));
+  expect((await probe.act("Lowest", "setValue", 30)).ok).toBe(true);
+  expect((await probe.act("Highest", "setValue", 90)).ok).toBe(true);
+  expect(heard).toEqual([
+    [30, 60],
+    [30, 90],
+  ]);
+  const past = await probe.act("Lowest", "setValue", 85);
+  expect(past.ok).toBe(false);
+  expect(JSON.stringify(past)).toContain("The nearest value is 80.");
+  expect(probe.seen("Lowest")).toMatchObject({ value: "30" });
+  expect(probe.seen("Highest")).toMatchObject({ value: "90" });
+});
+
+test("an agent reaches an end of a Slider that its steps jump over, as the End key does", async () => {
+  const probe = await mount(() => <Slider aria-label="Thirds" step={30} defaultValue={30} />);
+  expect((await probe.act("Thirds", "setValue", 100)).ok).toBe(true);
+  expect(probe.seen("Thirds")).toMatchObject({ value: "100" });
+});
+
+test("an agent stops at the marks of a Slider that is held to them", async () => {
+  const probe = await mount(() => (
+    <>
+      <Slider aria-label="Marks" restrictToMarks marks={[{ value: 10 }, { value: 70 }]} />
+      <Slider aria-label="Nowhere to stop" restrictToMarks />
+    </>
+  ));
+  expect((await probe.act("Marks", "setValue", 70)).ok).toBe(true);
+  expect(probe.seen("Marks")).toMatchObject({ value: "70" });
+  expect((await probe.act("Marks", "setValue", 30)).ok).toBe(false);
+  expect((await probe.act("Nowhere to stop", "setValue", 30)).ok).toBe(false);
+});
+
+test("an agent moves the colour sliders in the steps that they have", async () => {
+  const heard: number[] = [];
+  const [hue, setHue] = createSignal(0);
+  const [alpha, setAlpha] = createSignal(1);
+  const probe = await mount(() => (
+    <>
+      <HueSlider
+        aria-label="Hue"
+        value={hue()}
+        onChange={(to) => setHue(to)}
+        onChangeEnd={(to) => heard.push(to)}
+      />
+      <AlphaSlider
+        aria-label="Alpha"
+        color="red"
+        value={alpha()}
+        onChange={(to) => setAlpha(to)}
+        onChangeEnd={(to) => heard.push(to)}
+      />
+    </>
+  ));
+  expect((await probe.act("Hue", "setValue", 217)).ok).toBe(true);
+  expect((await probe.act("Alpha", "setValue", 0.29)).ok).toBe(true);
+  expect(heard).toEqual([217, 0.29]);
+  expect((await probe.act("Hue", "setValue", 21.5)).ok).toBe(false);
+  expect((await probe.act("Alpha", "setValue", 0.295)).ok).toBe(false);
+  expect(probe.seen("Hue")).toMatchObject({ value: "217", max: 360 });
+  expect(probe.seen("Alpha")).toMatchObject({ value: "0.29", max: 1 });
+});
+
+test("an agent is told of a slider that stays where it is", async () => {
+  const probe = await mount(() => (
+    <>
+      <Slider aria-label="Kept" value={20} />
+      <Slider aria-label="Off" defaultValue={20} disabled />
+      <HueSlider aria-label="Kept hue" value={20} />
+      <fieldset disabled>
+        <Slider aria-label="In a fieldset" defaultValue={20} />
+      </fieldset>
+    </>
+  ));
+  for (const name of ["Kept", "Off", "Kept hue", "In a fieldset"]) {
+    expect((await probe.act(name, "setValue", 50)).ok, name).toBe(false);
+    expect(probe.seen(name)?.value, name).toBe("20");
+  }
+});
+
+test("an agent zooms an ImageCropper with its slider", async () => {
+  const heard: number[] = [];
+  const probe = await mount(() => (
+    <ImageCropper src={dot} withControls onZoomChange={(zoom) => heard.push(zoom)} />
+  ));
+  await expect.poll(() => probe.act("Zoom", "setValue", 2).then(({ ok }) => ok)).toBe(true);
+  expect(heard).toEqual([2]);
+  expect(probe.seen("Zoom")).toMatchObject({ component: "slider", value: "2" });
 });

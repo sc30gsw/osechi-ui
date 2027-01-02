@@ -4,6 +4,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import type { GivenToPart } from "#/src/parts.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { flag, type SliderControl } from "#/src/slider-control.ts";
 import type { SliderRootProps } from "#/src/slider-props.ts";
 import { percentOf } from "#/src/slider-values.ts";
@@ -22,6 +23,8 @@ export type SliderLabelTransition = Partial<Omit<TransitionProps, "children" | "
 type ThumbProps = {
   readonly slider: SliderRootProps;
   readonly control: SliderControl;
+  readonly nearestTo: (asked: number) => number | undefined;
+  readonly onAsked: (to: number) => void;
   readonly field: SliderField;
   readonly value: number;
   readonly id: SliderThumbProps["id"];
@@ -55,6 +58,13 @@ export function createSliderField(given: () => SliderThumbProps | undefined): Sl
 
 export function SliderThumb(props: ThumbProps): JSX.Element {
   const [focused, setFocused] = createSignal(false);
+  const tellAgent = sliderForAgent({
+    value: () => props.value,
+    reached: () => props.control.ruler().reached,
+    isOff: () => props.control.isOff(),
+    nearestTo: (asked) => props.nearestTo(asked),
+    move: (to) => props.onAsked(to),
+  });
   const scale = (value: number) => props.slider.scale?.(value) ?? value;
   const scaled = () => scale(props.value);
   const names = (): ComponentProps<"div"> => {
@@ -106,7 +116,7 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
       aria-valuetext={valueText() ?? props.given?.["aria-valuetext"]}
       data-dragging={flag(props.control.active())}
       role="slider"
-      ref={props.onElement}
+      ref={[props.onElement, tellAgent ?? []]}
       onFocus={(event) => {
         setFocused(true);
         callHandler(props.given?.onFocus, event);

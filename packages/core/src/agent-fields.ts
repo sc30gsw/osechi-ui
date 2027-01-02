@@ -8,7 +8,7 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
-export type EntryComponent = "pagination" | "pin-input" | "rating" | "time-picker";
+export type EntryComponent = "pagination" | "pin-input" | "rating" | "slider" | "time-picker";
 
 export type EntryFieldHooks = {
   readonly component: EntryComponent;

@@ -48,7 +48,6 @@ type OutOfAnAgentsReach =
   | "a list that opens"
   | "a date"
   | "a text that turns into a field"
-  | "a slider"
   | "a choice"
   | "a file"
   | "a button of the data grid";

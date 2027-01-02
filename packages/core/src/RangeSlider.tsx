@@ -30,7 +30,7 @@ import {
 } from "#/src/slider-props.ts";
 import { createSliderField, SliderThumb, type SliderThumbProps } from "#/src/slider-thumb.tsx";
 import { SliderTrack } from "#/src/slider-track.tsx";
-import { pairWithin } from "#/src/slider-values.ts";
+import { pairWithin, valueNearest } from "#/src/slider-values.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
 const own = stylex.create({
@@ -151,6 +151,12 @@ export function RangeSlider(rawProps: RangeSliderProps) {
     },
     onChangeEnd: ([from, to]) => props.onChangeEnd?.([from, to]),
   });
+  const pairWith = (end: SliderEnd, at: number) =>
+    pairAfter(pair(), end, at, control.ruler(), limits());
+  const nearestOf = (end: SliderEnd, asked: number) => {
+    const at = valueNearest(asked, control.ruler());
+    return at === undefined ? undefined : pairWith(end, at)[end];
+  };
   const givenTo = [
     createMemo(() => props.thumbProps?.(0)),
     createMemo(() => props.thumbProps?.(1)),
@@ -180,6 +186,8 @@ export function RangeSlider(rawProps: RangeSliderProps) {
           name={props.thumbFromLabel ?? props.thumbLabel}
           given={givenTo[0]()}
           part={part}
+          nearestTo={(asked) => nearestOf(0, asked)}
+          onAsked={(to) => control.moveTo(pairWith(0, to))}
           onElement={(element) => {
             thumbs[0] = element;
           }}
@@ -195,6 +203,8 @@ export function RangeSlider(rawProps: RangeSliderProps) {
           name={props.thumbToLabel ?? props.thumbLabel}
           given={givenTo[1]()}
           part={part}
+          nearestTo={(asked) => nearestOf(1, asked)}
+          onAsked={(to) => control.moveTo(pairWith(1, to))}
           onElement={(element) => {
             thumbs[1] = element;
           }}

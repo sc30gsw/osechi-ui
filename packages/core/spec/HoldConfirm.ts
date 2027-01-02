@@ -605,6 +605,52 @@ const statusEntries: HoldConfirmEntry[] = [
     status: "holds",
   },
   {
+    id: "HoldConfirm.leftSection.names-the-button",
+    says: "an icon that alone names the button still names it in each status, though it is not seen",
+    about: "prop leftSection",
+    fixture: fixture("HoldConfirm", {
+      hint,
+      onConfirm: () => undefined,
+      leftSection: inTheBrowser(() =>
+        Object.assign(document.createElement("span"), { role: "img", ariaLabel: "Delete" }),
+      ),
+    }),
+    assert: async ({ root, update }) => {
+      const icon = root.querySelector('[role="img"]');
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        await atRest();
+        expect(icon?.checkVisibility({ visibilityProperty: true }), status).toBe(true);
+        expect(icon?.checkVisibility({ opacityProperty: true }), status).toBe(false);
+      }
+      update({ doneLabel: "Deleted", status: "done" });
+      await atRest();
+      expect(icon?.checkVisibility({ visibilityProperty: true }), "with words").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.hint.icon-in-the-middle",
+    says: "an icon that is the whole of a message stands in the middle of its height",
+    about: "prop hint",
+    fixture: button({
+      hint: inTheBrowser(() => {
+        const icon = document.createElement("span");
+        icon.style.cssText = "display: inline-block; width: 16px; height: 16px";
+        return icon;
+      }),
+    }),
+    assert: ({ root }) => {
+      const message = root.querySelector('[data-message="hint"]');
+      const middle = (element: Element | null | undefined) => {
+        const { top, bottom } = element?.getBoundingClientRect() ?? new DOMRect();
+        return (top + bottom) / 2;
+      };
+      expect(middle(message?.querySelector("[style]"))).toBeCloseTo(middle(message), 0);
+    },
+    status: "holds",
+  },
+  {
     id: "HoldConfirm.doneLabel.spaces",
     says: "words with an element inside keep the spaces around it",
     about: "prop doneLabel",
@@ -641,12 +687,12 @@ const statusEntries: HoldConfirmEntry[] = [
           )
           .map(({ textContent }) => textContent);
       const sections = [
-        { leftSection: "$", rightSection: undefined },
-        { leftSection: undefined, rightSection: "%" },
-        { leftSection: "$", rightSection: "%" },
-        { leftSection: undefined, rightSection: undefined },
+        { leftSection: "$", rightSection: undefined, place: '[data-position="left"]' },
+        { leftSection: undefined, rightSection: "%", place: '[data-position="right"]' },
+        { leftSection: "$", rightSection: "%", place: '[data-position="left"]' },
+        { leftSection: undefined, rightSection: undefined, place: "[data-shown]" },
       ];
-      for (const given of sections) {
+      for (const { place, ...given } of sections) {
         const icons = Object.values(given).filter((icon) => icon !== undefined);
         update({ ...given, status: "idle" });
         await atRest();
@@ -657,6 +703,9 @@ const statusEntries: HoldConfirmEntry[] = [
           await atRest();
           expect(seen(), `${icons.join()} ${status}`).toEqual([""]);
           expect(root.offsetWidth, `${icons.join()} ${status}`).toBe(width);
+          const marks = all({ part: "icon" }).filter((icon) => icon.querySelector("svg") !== null);
+          if (status !== "pending")
+            expect(marks.some((mark) => isSeen(mark) && mark.closest(place) !== null)).toBe(true);
         }
       }
     },
@@ -943,16 +992,19 @@ const fillEntries: HoldConfirmEntry[] = [
     id: "HoldConfirm.root.fill-reduced-motion",
     says: "under reduced motion the fill still shows how long is left, and nothing else moves",
     about: "part root",
-    fixture: button(),
+    fixture: button({ leftSection: "$" }),
     media: { reducedMotion: true },
-    assert: ({ root, all }) => {
+    assert: ({ root, all, update }) => {
       expect(fillOf(root).transitionProperty, "at rest").toBe("none");
       root.toggleAttribute("data-holding", true);
       expect(fillOf(root).transitionProperty, "held").toBe("clip-path");
       root.toggleAttribute("data-holding", false);
-      expect(
-        new Set(all({ part: "message" }).map((each) => getComputedStyle(each).transitionProperty)),
-      ).toEqual(new Set(["none"]));
+      update({ status: "done" });
+      const moving = [...all({ part: "message" }), ...all({ part: "icon" })].map((each) => {
+        const { animationName, transitionProperty } = getComputedStyle(each);
+        return `${transitionProperty} ${animationName}`;
+      });
+      expect(new Set(moving)).toEqual(new Set(["none none"]));
     },
     status: "holds",
   },

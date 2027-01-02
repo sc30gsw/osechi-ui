@@ -40,8 +40,9 @@ const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const isFilled = '[data-variant="filled"]';
 const isGradient = '[data-variant="gradient"]';
+const isReplaced = "[data-replaced]";
 const isInPlaceOfAnother = "[data-in-place]";
-const isReplaced = ":not(:only-child)";
+const isBesideItsMark = ":not(:only-child)";
 const isOnlyRead = '[data-message="pending"]';
 const isFull = ':is([data-holding], [data-status="pending"], [data-status="done"])';
 
@@ -63,11 +64,7 @@ const styles = stylex.create({
     "--button-color": { default: null, [isTintedAndFull]: tokens["--osechi-color-text"] },
     "--button-hover-color": { default: null, [isTintedAndFull]: tokens["--osechi-color-text"] },
     isolation: "isolate",
-    pointerEvents: {
-      default: null,
-      '[data-status="pending"]': "none",
-      '[data-status="done"]': "none",
-    },
+    pointerEvents: { default: null, '[data-status="done"]': "none" },
     transform: { default: null, "[data-holding]": shrinks.to97 },
     "::before": {
       backgroundColor: {
@@ -135,7 +132,6 @@ const styles = stylex.create({
     width: { default: null, [isOnlyRead]: 1 },
     height: { default: null, [isOnlyRead]: 1 },
     overflow: { default: null, [isOnlyRead]: "hidden" },
-    whiteSpace: { default: null, [isOnlyRead]: "nowrap" },
   },
   icons: {
     display: "inline-flex",
@@ -152,16 +148,16 @@ const styles = stylex.create({
     flexShrink: 0,
     inset: { default: null, [isInPlaceOfAnother]: "0 -1em" },
     justifyContent: "center",
-    opacity: { default: 0, "[data-current]": 1 },
+    opacity: { default: null, [isReplaced]: 0 },
     position: { default: null, [isInPlaceOfAnother]: "absolute" },
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "opacity, visibility",
-      [isReplaced]: "none",
+      [isBesideItsMark]: "none",
       [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
-    visibility: { default: "hidden", "[data-current]": "visible" },
+    visibility: { default: null, [isReplaced]: { default: "hidden", "[data-named]": "visible" } },
   },
 });
 
@@ -196,11 +192,11 @@ export type HoldConfirmProps = ElementProps<
     fullWidth?: ButtonProps["fullWidth"];
     gradient?: ButtonProps["gradient"];
     justify?: ButtonProps["justify"];
-    /** Stands before the label. The tick or the cross takes its place. */
+    /** The tick or the cross takes its place. */
     leftSection?: ButtonProps["leftSection"];
     loaderProps?: ButtonProps["loaderProps"];
     radius?: ButtonProps["radius"];
-    /** Stands after the label. Without a `leftSection` the tick or the cross takes its place. */
+    /** Hidden while the tick or the cross shows, which takes its place without a `leftSection`. */
     rightSection?: ButtonProps["rightSection"];
     size?: ButtonProps["size"];
     variant?: ButtonProps["variant"];
@@ -308,6 +304,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
   );
 
   const given = {
+    label: children(() => props.children),
     hint: children(() => props.hint),
     pending: children(() => props.pendingLabel),
     done: children(() => props.doneLabel),
@@ -340,7 +337,7 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     [props["aria-describedby"], isDescribing() ? hintId : undefined].filter(Boolean).join(" ") ||
     undefined;
 
-  const drawn = (message: Message, words: () => JSX.Element, mark?: () => JSX.Element) => (
+  const drawn = (message: Message, mark?: () => JSX.Element) => (
     <span
       {...part("message")}
       ref={(element) => {
@@ -353,8 +350,8 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
     >
       {mark?.()}
-      <Show when={hasWords(message)}>
-        <span>{words()}</span>
+      <Show when={given[message].toArray().length > 1} fallback={given[message]()}>
+        <span>{given[message]()}</span>
       </Show>
     </span>
   );
@@ -364,37 +361,36 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
     if (rendersSomething(left())) return "left";
     return rendersSomething(right()) ? "right" : "message";
   };
-  const markOf = (outcome: Outcome, isInPlace: boolean) => (
-    <span
-      {...part("icon")}
-      aria-hidden="true"
-      data-current=""
-      data-in-place={isInPlace ? "" : undefined}
-    >
-      <OutcomeMark outcome={outcome} />
+  const markOf = (reached: () => Outcome, isInPlace: boolean) => (
+    <span {...part("icon")} aria-hidden="true" data-in-place={isInPlace ? "" : undefined}>
+      <OutcomeMark outcome={reached()} />
     </span>
   );
-  const isAtRest = () => shown() === "label" || shown() === "hint";
+  const showsIconsOfTheApp = () => shown() === "label" || shown() === "hint";
+  const shownOutcome = (): Outcome | undefined => {
+    const message = shown();
+    return message === "done" || message === "failed" ? message : undefined;
+  };
   const section = (place: "left" | "right", iconOfTheApp: () => JSX.Element) => (
     <Show when={rendersSomething(iconOfTheApp())}>
       <span {...part("icons")}>
         <span
           {...part("icon")}
-          data-current={isAtRest() ? "" : undefined}
-          hidden={props.unstyled === true && !isAtRest()}
+          data-replaced={showsIconsOfTheApp() ? undefined : ""}
+          data-named={hasWords(shown()) ? undefined : ""}
+          hidden={props.unstyled === true && !showsIconsOfTheApp() && hasWords(shown())}
         >
           {iconOfTheApp()}
         </span>
         <Show when={placeOfTheMark() === place}>
-          <Show when={shown() === "done"}>{markOf("done", true)}</Show>
-          <Show when={shown() === "failed"}>{markOf("failed", true)}</Show>
+          <Show when={shownOutcome()}>{(reached) => markOf(reached, true)}</Show>
         </Show>
       </span>
     </Show>
   );
   const outcome = (reached: Outcome) =>
-    drawn(reached, given[reached], () => (
-      <Show when={placeOfTheMark() === "message"}>{markOf(reached, false)}</Show>
+    drawn(reached, () => (
+      <Show when={placeOfTheMark() === "message"}>{markOf(() => reached, false)}</Show>
     ));
 
   return (
@@ -419,9 +415,9 @@ export function HoldConfirm(rawProps: HoldConfirmProps): JSX.Element {
       onClick={pressShortly}
     >
       <span {...part("messages")}>
-        {drawn("label", () => props.children)}
-        {drawn("hint", given.hint)}
-        {drawn("pending", given.pending)}
+        {drawn("label")}
+        {drawn("hint")}
+        {drawn("pending")}
         {outcome("done")}
         {outcome("failed")}
       </span>

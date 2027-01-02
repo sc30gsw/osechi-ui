@@ -19,6 +19,7 @@ export const expandingStatusFixtures = {
     props: { children: "Content" },
     carrier: "ExpandingStatus",
     ringDrawnBy: "ExpandingStatus",
+    wraps: "UnstyledButton",
   },
   ExpandingStatusDetails: {
     tag: "div",

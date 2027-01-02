@@ -2,6 +2,7 @@ import type { RowData, Table } from "#/src/internal-table-core.ts";
 import { createEffect, createMemo, merge, untrack } from "solid-js";
 import { createFilteringOptions, facetedValuesOf, withFilter } from "#/src/internal-filtering.ts";
 import { createColumnSizing } from "#/src/internal-column-sizing.ts";
+import { createExpansion } from "#/src/internal-expansion.ts";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createPinning, followRowsAsShown } from "#/src/internal-pinning.ts";
 import { createPages, followPages, rowCountsOf } from "#/src/internal-pagination.ts";
@@ -59,16 +60,27 @@ export function createDataGrid<Data extends RowData>(
       options.withRowSelection ??
       (options.rowSelection !== undefined || options.onRowSelectionChange !== undefined),
   );
+  const getSubRows = createMemo(
+    () =>
+      (options.getSubRows ?? options.tableOptions?.getSubRows) as
+        | ((record: Data, index: number) => Data[] | undefined)
+        | undefined,
+  );
+  const isTree = () => typeof getSubRows() === "function";
+  const pages = createPages(options);
+  const expansion = createExpansion(options, {
+    subRows: isTree,
+    pages: () => pages.isPaged() && !options.manualPagination,
+  });
   const withRowNumbers = createMemo(() => options.withRowNumbers ?? false);
   const withRowReorder = createMemo(
-    () =>
-      options.tableOptions?.getSubRows === undefined &&
-      (options.withRowReorder ?? options.onRowOrderChange !== undefined),
+    () => !isTree() && (options.withRowReorder ?? options.onRowOrderChange !== undefined),
   );
   const utilities = createMemo(() =>
     utilityColumns<Data>({
       reorder: withRowReorder(),
       select: withRowSelection(),
+      expand: expansion.expandsRows() && !expansion.isTree(),
       rowNumber: withRowNumbers(),
     }),
   );
@@ -79,7 +91,6 @@ export function createDataGrid<Data extends RowData>(
   const columnSizing = createColumnSizing(options);
   const sorting = createSortingOptions(options, withRowReorder);
   const filtering = createFilteringOptions(options, written);
-  const pages = createPages(options);
   const pinning = createPinning(options, {
     utilities: () => utilities().flatMap(({ id }) => id ?? []),
     columnPinning: () => table.baseAtoms.columnPinning.get(),
@@ -93,11 +104,11 @@ export function createDataGrid<Data extends RowData>(
       filtering.state,
       pages.options.state,
       rowSelection(),
+      expansion.options.state,
       pinning.options.state,
     ),
   );
   const getRowId = createMemo(() => options.getRowId);
-  const getSubRows = createMemo(() => options.tableOptions?.getSubRows);
   const given = {
     get data() {
       return data();
@@ -116,7 +127,15 @@ export function createDataGrid<Data extends RowData>(
     },
   };
   const table: Table<DataGridFeatures, Data> = createLiveTable<Data>(
-    merge(columnSizing.options, sorting, filtering, pages.options, pinning.options, given),
+    merge(
+      columnSizing.options,
+      sorting,
+      filtering,
+      pages.options,
+      pinning.options,
+      expansion.options,
+      given,
+    ),
     options,
     () => options.tableOptions,
     pages.initial,
@@ -201,6 +220,15 @@ export function createDataGrid<Data extends RowData>(
     },
     get rowPinning() {
       return table.atoms.rowPinning.get();
+    },
+    get withRowExpansion() {
+      return expansion.expandsRows();
+    },
+    get withTreeData() {
+      return expansion.isTree();
+    },
+    get expanded() {
+      return table.atoms.expanded.get();
     },
     get withPagination() {
       return pages.isPaged();

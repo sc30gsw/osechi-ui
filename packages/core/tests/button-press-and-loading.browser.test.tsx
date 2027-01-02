@@ -381,7 +381,7 @@ const loadingButtons: readonly (readonly [
   content: string,
   view: (loading: () => boolean) => JSX.Element,
 ])[] = [
-  ["Button", "label", (loading) => <Button loading={loading()}>Save</Button>],
+  ["Button", "inner", (loading) => <Button loading={loading()}>Save</Button>],
   [
     "IconButton",
     "icon",

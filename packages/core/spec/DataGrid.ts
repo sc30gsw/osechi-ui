@@ -1,4 +1,5 @@
 import { expect } from "vite-plus/test";
+import { expansionEntries } from "#/spec/data-grid-expansion.ts";
 import { dataGridMembers, twoRowsSelected } from "#/spec/data-grid-members.ts";
 import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
@@ -28,6 +29,7 @@ const reference = {
     "columns",
     "data",
     "emptyState",
+    "expandOnRowClick",
     "getRowProps",
     "height",
     "highlightOnHover",
@@ -38,6 +40,7 @@ const reference = {
     "onRowClick",
     "onRowDoubleClick",
     "radius",
+    "renderExpandedRow",
     "scrollAreaProps",
     "selectOnRowClick",
     "selectionHitArea",
@@ -59,6 +62,8 @@ const reference = {
     "withRowBorders",
     "withScrollArea",
     "withTableBorder",
+    "withTintedExpandedRows",
+    "withTreeLines",
   ],
   parts: [
     "root",
@@ -80,6 +85,12 @@ const reference = {
     "selectionControl",
     "dragHandle",
     "rowNumber",
+    "expandIcon",
+    "expandedRow",
+    "treeIndent",
+    "treeGuide",
+    "treeToggle",
+    "treeLabel",
     "emptyState",
     "toolbar",
     "globalFilter",
@@ -1122,6 +1133,12 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
         "resizeHandle",
         "resizeGuide",
         "dragHandle",
+        "expandIcon",
+        "expandedRow",
+        "treeIndent",
+        "treeGuide",
+        "treeToggle",
+        "treeLabel",
         "toolbar",
         "globalFilter",
         "rowCount",
@@ -1148,6 +1165,7 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...layoutEntries,
     ...stickyEntries,
     ...resizeEntries,
+    ...expansionEntries,
     ...rowOrderEntries,
     ...barEntries,
     ...dataGridMembers,

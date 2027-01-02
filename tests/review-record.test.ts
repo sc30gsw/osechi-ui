@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { git as gitIn } from "#/scripts/git.ts";
 import { composeBody } from "#/scripts/pull-request-body.ts";
-import { recordedReviewLines } from "#/scripts/review-record.ts";
+import { keepRulesPassed, recordedReviewLines } from "#/scripts/review-record.ts";
 import { title } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -57,6 +57,7 @@ test("the body names the commit that the review's checkout held, also after late
     const later = commit("later");
     expect(await verification()).toBe("Ran.\n");
 
+    keepRulesPassed(checkout);
     expect(record(checkout, "comment-sicko").status).toBe(0);
     expect(record(checkout, "Thermos", ...counts).status).toBe(0);
     expect(await verification()).toBe(
@@ -64,6 +65,7 @@ test("the body names the commit that the review's checkout held, also after late
     );
 
     gitIn(["checkout", "-q", "--detach", later], { cwd: checkout });
+    keepRulesPassed(checkout);
     record(checkout, "comment-sicko");
     expect(await verification()).toContain(`comment-sicko: clean at ${later.slice(0, 9)}\n`);
     expect(await verification()).toContain(`Medium or higher at ${reviewed} `);
@@ -86,11 +88,27 @@ test("a review is recorded only in a checkout that holds one commit and nothing 
       status: 2,
       stderr: expect.stringContaining("--dismissed <n>"),
     });
+    keepRulesPassed(checkout);
     writeFileSync(join(checkout, "a.ts"), "edited");
     expect(record(checkout, "comment-sicko")).toMatchObject({
       status: 1,
       stderr: expect.stringContaining("changes that are in no commit"),
     });
     expect(await verification()).toBe("Ran.\n");
+  });
+});
+
+test("a review is recorded only on a commit that the rules tests passed on", async () => {
+  await inReviewedRepository(async ({ checkout, commit }) => {
+    const refused = {
+      status: 1,
+      stderr: expect.stringContaining("The rules tests have not passed on this commit"),
+    };
+    expect(record(checkout, "comment-sicko")).toMatchObject(refused);
+    keepRulesPassed(checkout);
+    expect(record(checkout, "comment-sicko").status).toBe(0);
+
+    gitIn(["checkout", "-q", "--detach", commit("later")], { cwd: checkout });
+    expect(record(checkout, "comment-sicko")).toMatchObject(refused);
   });
 });

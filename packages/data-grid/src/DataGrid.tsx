@@ -36,6 +36,8 @@ import type { SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
 import { isFiltered } from "#/src/internal-filtering.ts";
+import { treeColumnOf } from "#/src/internal-expansion.ts";
+import { lastIdsOf } from "#/src/internal-tree-cell.tsx";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { createRowOrder } from "#/src/internal-row-order.ts";
 import {
@@ -53,6 +55,7 @@ import { widthOfAll } from "#/src/internal-utility-columns.ts";
 import type {
   DataGridColumnDef,
   DataGridEmptyStatePayload,
+  DataGridExpandedRowPayload,
   DataGridHeader,
   DataGridLabels,
   DataGridSize,
@@ -79,6 +82,12 @@ const styles = {
   selectionControl: gridLook.selectionControl,
   dragHandle: gridLook.dragHandle,
   rowNumber: gridLook.rowNumber,
+  expandIcon: gridLook.expandIcon,
+  expandedRow: gridLook.expandedRow,
+  treeIndent: gridLook.treeIndent,
+  treeGuide: gridLook.treeGuide,
+  treeToggle: gridLook.treeToggle,
+  treeLabel: gridLook.treeLabel,
   emptyState: gridLook.emptyState,
 };
 
@@ -142,6 +151,12 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     selectionHitArea?: VariableProp<typeof dataGridVariables, "data-grid-selection-hit-area">;
     /** The names of the boxes and the header of the row numbers, for another language. */
     labels?: Partial<DataGridLabels>;
+    /** What an open row shows under itself, over all columns. Called with the row, in a grid whose rows can open and are no tree. Read `payload.row` where you show it, instead of taking it apart, so that a change of the record keeps what is open. */
+    renderExpandedRow?: (payload: DataGridExpandedRowPayload<Data>) => JSX.Element;
+    /** Draws lines from a row of a tree to the rows under it, on unless `false`. */
+    withTreeLines?: boolean;
+    /** Fills an open row and what it shows with the colour of `striped`, with no line between them. */
+    withTintedExpandedRows?: boolean;
     /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
@@ -177,6 +192,7 @@ const defaults = defaultsOf<DataGridProps>(dataGridVariables)({
   sortIndicator: "hover",
   sortIndicatorPosition: "trailing",
   withScrollArea: true,
+  withTreeLines: true,
 });
 
 function rowBordersOf(borders: DataGridProps["withRowBorders"]): string | undefined {
@@ -216,6 +232,12 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   );
   const resizesLast = () =>
     isFixed() ? withLastColumnResizeBuffer() : Boolean(props.withLastColumnResizing);
+  const tree = createMemo(() => {
+    const columnId = treeColumnOf(store(), leaves());
+    return columnId === undefined
+      ? undefined
+      : { columnId, lastIds: props.withTreeLines === false ? undefined : lastIdsOf(table()) };
+  });
   const pins = createMemo(() => columnPinsOf(store()));
   const headerRows = createMemo(() => headerRowsOf(table(), pins().size > 0));
   let scroller: HTMLDivElement | undefined;
@@ -254,7 +276,12 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       columnIds: resizableLeaves(header).map((column) => column.id),
     });
   };
-  const attributes = createGridAttributes<Data>({ props: own, order, rows });
+  const attributes = createGridAttributes<Data>({
+    expandsRows: () => store().withRowExpansion,
+    order,
+    props: own,
+    rows,
+  });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -273,6 +300,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "children",
       "columns",
       "data",
+      "expandOnRowClick",
       "emptyState",
       "getRowProps",
       "height",
@@ -284,6 +312,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "onRowClick",
       "onRowDoubleClick",
       "radius",
+      "renderExpandedRow",
       "scrollAreaProps",
       "selectOnRowClick",
       "selectionHitArea",
@@ -305,6 +334,8 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       "withRowBorders",
       "withScrollArea",
       "withTableBorder",
+      "withTintedExpandedRows",
+      "withTreeLines",
     ],
     variables: {
       "data-grid-border-color": "borderColor",
@@ -329,6 +360,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
         tabularNums: props.tabularNums,
         textOverflow: props.textOverflow,
         withColumnBorders: props.withColumnBorders,
+        tintedExpandedRows: props.withTintedExpandedRows,
         withTableBorder: props.withTableBorder,
       },
     ],
@@ -351,12 +383,18 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     look: utilityLook,
     numberOf: () => undefined,
     order,
+    get panel() {
+      return store().withRowExpansion && !store().withTreeData ? own.renderExpandedRow : undefined;
+    },
     part,
     get pins() {
       return pins();
     },
     get pinsHoldWidths() {
       return !isFixed();
+    },
+    get tree() {
+      return tree();
     },
     get withBuffer() {
       return withLastColumnResizeBuffer();
@@ -531,6 +569,12 @@ DataGrid.classes = {
   selectionControl: stableClass("DataGrid", "selectionControl"),
   dragHandle: stableClass("DataGrid", "dragHandle"),
   rowNumber: stableClass("DataGrid", "rowNumber"),
+  expandIcon: stableClass("DataGrid", "expandIcon"),
+  expandedRow: stableClass("DataGrid", "expandedRow"),
+  treeIndent: stableClass("DataGrid", "treeIndent"),
+  treeGuide: stableClass("DataGrid", "treeGuide"),
+  treeToggle: stableClass("DataGrid", "treeToggle"),
+  treeLabel: stableClass("DataGrid", "treeLabel"),
   emptyState: stableClass("DataGrid", "emptyState"),
   toolbar: stableClass("DataGrid", "toolbar"),
   globalFilter: stableClass("DataGrid", "globalFilter"),

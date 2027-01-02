@@ -8,8 +8,10 @@ const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   AlphaSlider,
+  AngleSlider,
   Burger,
   Button,
+  CompareSlider,
   HueSlider,
   ImageCropper,
   Link,
@@ -477,4 +479,67 @@ test("an agent moves a Slider again once its fieldset is turned on", async () =>
   setOff(false);
   await atRest();
   expect((await probe.act("In turn", "setValue", 30)).ok).toBe(true);
+});
+
+test("an agent turns an AngleSlider in its steps, or to its marks", async () => {
+  const heard: number[] = [];
+  const probe = await mount(() => (
+    <>
+      <AngleSlider
+        aria-label="Sail"
+        step={5}
+        defaultValue={90}
+        onChangeEnd={(to) => heard.push(to)}
+      />
+      <AngleSlider
+        aria-label="Wind"
+        restrictToMarks
+        marks={[{ value: 0 }, { value: 45 }, { value: 315 }]}
+      />
+    </>
+  ));
+  expect(probe.seen("Sail")).toMatchObject({ value: "90", min: 0, max: 355 });
+  expect((await probe.act("Sail", "setValue", 135)).ok).toBe(true);
+  expect(heard).toEqual([135]);
+  expect((await probe.act("Sail", "setValue", 137)).ok).toBe(false);
+  expect(probe.seen("Sail")?.value).toBe("135");
+  expect((await probe.act("Wind", "setValue", 315)).ok).toBe(true);
+  expect((await probe.act("Wind", "setValue", 300)).ok).toBe(false);
+  expect(probe.seen("Wind")?.value).toBe("315");
+});
+
+test("an agent moves the divider of a CompareSlider to any place between its ends", async () => {
+  const heard: number[] = [];
+  const probe = await mount(() => (
+    <CompareSlider
+      aria-label="Before and after"
+      before="Before"
+      after="After"
+      onPositionChange={(to) => heard.push(to)}
+    />
+  ));
+  expect(probe.seen("Before and after")).toMatchObject({ value: "50", min: 0, max: 100 });
+  expect((await probe.act("Before and after", "setValue", 12.5)).ok).toBe(true);
+  expect((await probe.act("Before and after", "setValue", 101)).ok).toBe(false);
+  expect((await probe.act("Before and after", "setValue", "left")).ok).toBe(false);
+  expect(heard).toEqual([12.5]);
+});
+
+test("an agent cannot move an AngleSlider or a CompareSlider that a person cannot", async () => {
+  const probe = await mount(() => (
+    <>
+      <AngleSlider aria-label="Off" defaultValue={20} disabled />
+      <AngleSlider aria-label="Read-only" defaultValue={20} readOnly />
+      <fieldset disabled>
+        <AngleSlider aria-label="In a fieldset" defaultValue={20} />
+      </fieldset>
+      <AngleSlider aria-label="Kept" value={20} />
+      <CompareSlider aria-label="Divider off" defaultPosition={20} disabled before="B" after="A" />
+      <CompareSlider aria-label="Divider kept" position={20} before="B" after="A" />
+    </>
+  ));
+  for (const name of ["Off", "Read-only", "In a fieldset", "Kept", "Divider off", "Divider kept"]) {
+    expect((await probe.act(name, "setValue", 50)).ok, name).toBe(false);
+    expect(probe.seen(name)?.value, name).toBe("20");
+  }
 });

@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
+import { angleSliderNames, angleSliderSectionId } from "#/src/sections/angle-slider-setups.ts";
 import { colorSliderNames, colorSlidersSectionId } from "#/src/sections/color-sliders-setups.ts";
 import { rangeSliderNames, rangeSliderSectionId } from "#/src/sections/range-slider-setups.ts";
 import { sliderNames, sliderSectionId } from "#/src/sections/slider-setups.ts";
@@ -15,7 +16,9 @@ import { showsOnly } from "#/tests/support/shows-only.ts";
 const base = playgroundTest.extend<{}, {}, typeof config>({});
 const test = base.extend(
   showsOnly(
+    "../../src/sections/AngleSliderSection.tsx",
     "../../src/sections/ColorSlidersSection.tsx",
+    "../../src/sections/CompareSliderSection.tsx",
     "../../src/sections/RangeSliderSection.tsx",
     "../../src/sections/SliderSection.tsx",
   ),
@@ -73,5 +76,36 @@ describe("an agent on the development playground", () => {
     expect(await asks(page, colorSliderNames.opacity, 0.9)).toEqual({ ok: true, value: "0.9" });
     await settled(page);
     await caption(browser, component, "330 度と 0.9 を頼んだ後：濃いピンクになった。", moved);
+  });
+
+  test("turns an AngleSlider", async ({ browser, hydrated }) => {
+    const component = "AngleSlider";
+    await focusOn(browser, angleSliderSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, angleSliderSectionId);
+    const wind = section.getByRole("slider", { name: angleSliderNames.wind, exact: true });
+    const told = section.getByRole("status", { name: angleSliderNames.told, exact: true });
+    const turned = { image: "agent-turns-angle", parts: [wind, told] };
+    await caption(browser, component, "エージェントに頼む前：北東の 45 度。", turned);
+    expect(await asks(page, angleSliderNames.wind, 180)).toEqual({ ok: true, value: "180" });
+    expect(await told.textContent()).toBe("180°");
+    await settled(page);
+    await caption(browser, component, "180 度を頼んだ後：南を向き、アプリに届いた。", turned);
+  });
+
+  test("moves the divider of a CompareSlider", async ({ browser, hydrated }) => {
+    const component = "CompareSlider";
+    const name = "Compare spring and autumn";
+    await focusOn(browser, "compare-slider", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "compare-slider");
+    const divider = section.getByRole("slider", { name, exact: true });
+    const told = section.getByText("Spring:");
+    const moved = { image: "agent-moves-divider", parts: [divider, told] };
+    await caption(browser, component, "エージェントに頼む前：春と秋が半分ずつ。", moved);
+    expect(await asks(page, name, 80)).toEqual({ ok: true, value: "80" });
+    await expect.poll(() => told.textContent()).toBe("Spring: 80%");
+    await settled(page);
+    await caption(browser, component, "80 を頼んだ後：境目が動き、春が 80% になった。", moved);
   });
 });

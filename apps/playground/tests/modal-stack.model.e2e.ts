@@ -170,7 +170,7 @@ const replay: GraphReplay<Seen> = {
   },
   alsoFrom: () => [],
   shown: (_label, to) => to,
-  reset: (page, url) => opened(page, url, "hydrated"),
+  reset: (page, url, timeout) => opened(page, url, "hydrated", { timeout }),
   read: async (page) => ({ stack: await orderOn(page) }),
   agrees,
   count: () => Promise.resolve(0),

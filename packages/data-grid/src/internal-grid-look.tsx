@@ -13,7 +13,8 @@ const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const touch = "@media (pointer: coarse)";
 const striped = "[data-striped]:not([data-selected], [data-moving])";
 const hovered = "[data-hover]:not([data-selected], [data-moving]):hover";
-const pressed = ":is([data-hover], [data-takes-press]):not([data-selected], [data-moving]):active";
+const pressed =
+  ":is([data-hover], [data-takes-press], [data-expands-on-press]):not([data-selected], [data-moving]):active";
 const pinnedCell = ":is([data-pinned], [data-pinned] > *)";
 const bodyRadius = "max(0px, var(--data-grid-radius) - 0.25rem)";
 const ringRadius = tokens["--osechi-radius-lg"];
@@ -51,8 +52,8 @@ const rowFill = `linear-gradient(${rowColor}, ${rowColor})`;
 
 const utilityWidth = {
   default: null,
-  '[data-utility="select"]': "var(--data-grid-select-width)",
-  '[data-utility="reorder"]': "var(--data-grid-select-width)",
+  ':is([data-utility="select"], [data-utility="reorder"], [data-utility="expand"])':
+    "var(--data-grid-select-width)",
   [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
 } as const;
 
@@ -80,7 +81,11 @@ const cellLook = {
   },
   insetInlineStart: { default: null, '[data-pinned="start"]': "var(--data-grid-pinned-offset)" },
   minWidth: utilityWidth,
-  overflow: { default: "clip", '[data-utility="select"]': "visible" },
+  overflow: {
+    default: "clip",
+    "[data-tree-cell]": "clip visible",
+    '[data-utility="select"]': "visible",
+  },
   paddingInlineEnd: {
     default: "var(--data-grid-cell-padding-x)",
     [utilityCell.any]: 0,
@@ -98,6 +103,37 @@ const cellLook = {
   textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
   width: utilityWidth,
   zIndex: { default: null, "[data-pinned]": 2 },
+} as const;
+
+const toggleLook = {
+  "--data-grid-chevron-motion": {
+    default: `rotate ${tokens["--osechi-duration-fast"]} ${tokens["--osechi-ease-out"]}`,
+    [reducedMotion]: "none",
+  },
+  "--data-grid-chevron-turn": {
+    default: "calc(-90deg * var(--data-grid-towards-end))",
+    '[aria-expanded="true"]': "0deg",
+  },
+  WebkitTapHighlightColor: "transparent",
+  alignItems: "center",
+  appearance: "none",
+  backgroundColor: "transparent",
+  borderRadius: tokens["--osechi-radius-lg"],
+  borderWidth: 0,
+  color: {
+    default: tokens["--osechi-color-muted"],
+    ":active": tokens["--osechi-color-text"],
+    ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+  },
+  cursor: { default: tokens["--osechi-cursor-type"], "[data-leaf]": null },
+  display: "flex",
+  justifyContent: "center",
+  outlineColor: focusRing.color,
+  outlineOffset: focusRing.inside,
+  outlineStyle: { default: "none", ":focus-visible": "solid" },
+  outlineWidth: focusRing.width,
+  padding: 0,
+  touchAction: "manipulation",
 } as const;
 
 const selectionBox = {
@@ -143,6 +179,14 @@ const styles = stylex.create({
     "--data-grid-end-shade": {
       default: "transparent",
       "[data-overflow-end]": edgeShade,
+    },
+    "--data-grid-expanded-color": {
+      default: "transparent",
+      "[data-tinted-expanded-rows]": "var(--data-grid-striped-color)",
+    },
+    "--data-grid-expanded-line-width": {
+      default: "var(--data-grid-row-border-width)",
+      "[data-tinted-expanded-rows]": "0px",
     },
     "--data-grid-frame-display": { default: "contents", [floatingBar]: "block" },
     "--data-grid-height": "auto",
@@ -206,6 +250,13 @@ const styles = stylex.create({
       [touch]: "calc(2 * var(--data-grid-cell-padding-x))",
     },
     "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": "0px" },
+    "--data-grid-tree-indent": {
+      default: "1.25rem",
+      '[data-size="xs"]': "1.125rem",
+      '[data-size="md"]': "1.375rem",
+      '[data-size="lg"]': "1.5rem",
+      '[data-size="xl"]': "1.75rem",
+    },
     "--data-grid-towards-end": { default: 1, [onRightToLeft]: -1 },
     "--data-grid-utility-border-width": {
       default: "var(--data-grid-column-border-width)",
@@ -319,6 +370,7 @@ const styles = stylex.create({
     "--data-grid-line-width": {
       default: "var(--data-grid-row-border-width)",
       ':is([data-pinned="top"], :first-child:not([data-pinned]))': "0px",
+      '[data-expanded-row]:not([data-pinned="top"])': "var(--data-grid-expanded-line-width)",
     },
     translate: {
       default: null,
@@ -330,6 +382,7 @@ const styles = stylex.create({
     "--data-grid-lower-line-width": {
       default: "0px",
       '[data-pinned="top"]': "var(--data-grid-row-border-width)",
+      '[data-pinned="top"][data-expanded]': "var(--data-grid-expanded-line-width)",
     },
     "--data-grid-lower-radius": {
       default: "0px",
@@ -337,6 +390,7 @@ const styles = stylex.create({
     },
     "--data-grid-row-color": {
       default: "transparent",
+      ":is([data-expanded], [data-expanded-row])": "var(--data-grid-expanded-color)",
       [striped]: "var(--data-grid-striped-color)",
       [hovered]: {
         default: null,
@@ -571,8 +625,8 @@ const styles = stylex.create({
     paddingBlock: "var(--data-grid-cell-padding-y)",
     position: {
       default: null,
-      '[data-utility="select"]': "relative",
-      '[data-utility="reorder"]': "relative",
+      ':is([data-utility="select"], [data-utility="reorder"], [data-utility="expand"], [data-tree-cell])':
+        "relative",
       "[data-pinned]": "sticky",
     },
     scrollMarginBottom: "var(--data-grid-row-inset-bottom)",
@@ -622,6 +676,70 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
     textAlign: "end",
     whiteSpace: "nowrap",
+  },
+  expandIcon: { ...toggleLook, inset: 0, position: "absolute", width: "100%" },
+  expandedRow: { paddingBlock: "0.375rem", whiteSpace: "normal" },
+  treeIndent: {
+    alignItems: "center",
+    display: "flex",
+    minWidth: 0,
+    paddingInlineStart: "calc(var(--data-grid-depth) * var(--data-grid-tree-indent))",
+  },
+  treeGuide: {
+    bottom: 0,
+    insetInlineStart:
+      "calc(var(--data-grid-cell-padding-x) + var(--data-grid-level) * var(--data-grid-tree-indent))",
+    pointerEvents: "none",
+    position: "absolute",
+    top: "calc(-1 * var(--data-grid-line-width))",
+    width: "var(--data-grid-tree-indent)",
+    "::after": {
+      backgroundColor: "var(--data-grid-border-color)",
+      content: { default: '""', ':is([data-line="through"], [data-line="none"])': null },
+      height: "0.0625rem",
+      insetInlineEnd: 0,
+      insetInlineStart: "50%",
+      position: "absolute",
+      top: "50%",
+    },
+    "::before": {
+      backgroundColor: "var(--data-grid-border-color)",
+      bottom: { default: 0, '[data-line="end"]': "50%" },
+      content: { default: '""', '[data-line="none"]': null },
+      insetInlineStart: "50%",
+      position: "absolute",
+      top: 0,
+      width: "0.0625rem",
+    },
+  },
+  treeToggle: {
+    ...toggleLook,
+    alignSelf: "stretch",
+    flexShrink: 0,
+    minHeight: "1.25rem",
+    position: "relative",
+    width: "var(--data-grid-tree-indent)",
+    "::before": {
+      backgroundColor: { default: null, "[data-joined]": "var(--data-grid-border-color)" },
+      content: '""',
+      height: { default: null, "[data-leaf]": "0.0625rem" },
+      insetBlock: {
+        default: "calc(-1 * var(--data-grid-cell-padding-y))",
+        "[data-leaf]": "auto",
+      },
+      insetInline: { default: "-0.25rem", "[data-leaf]": 0 },
+      position: "absolute",
+    },
+  },
+  treeLabel: {
+    flexBasis: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    marginInlineStart: "0.25rem",
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "var(--data-grid-text-overflow)",
+    whiteSpace: "var(--data-grid-white-space)",
   },
   emptyState: {
     backgroundColor: tokens["--osechi-color-surface"],

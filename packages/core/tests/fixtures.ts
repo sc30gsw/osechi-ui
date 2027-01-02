@@ -38,6 +38,12 @@ type ElementValued<Props> = {
       : never;
 }[keyof Props];
 
+type HandlersTypedNever<Props> = {
+  [Key in keyof Props & `on${string}`]-?: [Exclude<Props[Key], undefined>] extends [never]
+    ? Key
+    : never;
+}[keyof Props & `on${string}`];
+
 type OtherPartOf<Props> = Props extends { classes?: infer Classes }
   ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
   : never;
@@ -91,6 +97,7 @@ type Fixture<Component> = {
   wraps?: string;
   paintsAColor?: true;
   handlersHeardOffItsRef?: readonly (`on${string}` & keyof PropsOf<Component>)[];
+  handlersNotTaken?: readonly HandlersTypedNever<PropsOf<Component>>[];
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];

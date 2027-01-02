@@ -1,12 +1,7 @@
 import { expect, type Screen } from "e2e";
 import type { Browser } from "@e2e-dev/web";
 import type config from "../../../../e2e.dev.config.ts";
-import {
-  consoleProblems,
-  openHydrated,
-  servedInDevelopment,
-  test,
-} from "#/tests/support/e2e-playground.ts";
+import { consoleProblems, openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import {
   account,
@@ -18,7 +13,7 @@ import {
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-const base = test.extend<{}, {}, typeof config>({}).extend(servedInDevelopment);
+const base = test.extend<{}, {}, typeof config>({});
 const configuredTest = base.extend(showsOnly("../../src/sections/TabsSection.tsx"));
 const { overview, members } = tabNames.account;
 const { drafts } = tabNames.controlled;

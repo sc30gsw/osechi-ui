@@ -7,6 +7,7 @@ A `Button` inside a form submits it only with `type="submit"`, also when `render
 - `button-returned-in-a-form`: a button that `renderRoot` returns leaves the form unsubmitted.
 - `button-compact-group-section`: a compact `Button.GroupSection` has the height of the compact buttons beside it.
 - `button-group-section-border`: `--section-bd` gives a `Button.GroupSection` its whole border, and the group keeps the width of the borders it shares.
+- `button-loading-sections`: a loading `Button` hides its sections and its label behind one loader.
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,8 @@ Preconditions:
 - **Compact group.** Read the heights of the two buttons and the section of `Compact counter`. Each is 40px. `apps/playground/tests/button-form-and-group.e2e.ts` drives "a compact Button.GroupSection is as high as the compact Buttons beside it".
 
 - **Border of a section.** Read the border of the `42` in `Dashed counter`, whose `--section-bd` is `4px dashed red`. Its top border is 4px, dashed and red, and its left one 1px wide. `apps/playground/tests/button-form-and-group.e2e.ts` drives "--section-bd gives a Button.GroupSection its whole border, and the group keeps the seams".
+
+- **Loading with sections.** Click `Toggle loading` and read the opacity of what `Stateful action` holds. It goes from 1 to 0 while one loader shows, and a second click brings it back. `apps/playground/tests/button-loading.e2e.ts` drives "loading hides the sections and the label behind one loader, and its end brings them back".
 
 ## Gotchas
 

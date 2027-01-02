@@ -541,7 +541,7 @@ export const breadcrumbsSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root }) => {
         await expect.poll(() => openerIn(root)?.ariaLabel).toBe("Show collapsed breadcrumbs");
         expect(openerIn(root)?.querySelectorAll("circle"), "dots").toHaveLength(3);
-        openerIn(root)?.scrollIntoView({ block: "center" });
+        root.style.marginBlock = "2rem";
         const { x, y, width, height } = openerIn(root)?.getBoundingClientRect() ?? new DOMRect();
         const reached = [-11.5, 0, 11.5].map((offset) =>
           openerIn(root)?.contains(

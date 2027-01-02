@@ -75,7 +75,10 @@ describe("a page with a menu before its orders", () => {
   test("the link goes where its target says now", async ({ browser, hydrated }) => {
     await focusOn(browser, "skip-link", component, [], "bottom");
     const section = inSection(playwrightPage(hydrated), "skip-link");
-    const send = section.getByRole("button", { name: "Send the link to the help", exact: true });
+    const send = section.getByRole("button", {
+      name: "Make the link skip to the help",
+      exact: true,
+    });
     const help = section.getByRole("region", { name: "Help", exact: true });
     const link = section.locator('[class*="SkipLink-root"]');
 
@@ -108,7 +111,12 @@ describe("a page with a menu before its orders", () => {
       .poll(() => link.evaluate((root) => Math.round(root.getBoundingClientRect().top)))
       .toBe(16);
     await caption(browser, component, "押す前：Tab で出したリンクを、マウスで押す。", press);
-    await link.click();
+    const width = () => link.evaluate((root) => root.getBoundingClientRect().width);
+    const before = await width();
+    await link.hover();
+    await hydrated.mouse.down();
+    await expect.poll(async () => (await width()) < before).toBe(true);
+    await hydrated.mouse.up();
     expect(await orders.evaluate((element) => element === document.activeElement)).toBe(true);
     await caption(browser, component, "押した後：キーボードと同じく、注文の先頭へ移った。", press);
   });

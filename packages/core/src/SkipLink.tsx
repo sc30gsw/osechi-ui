@@ -19,13 +19,17 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const unused = ":not(:focus, :active)";
 const gap = tokens["--osechi-spacing-md"];
+const fromTheSide = `(${gap} + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)))`;
 
 const styles = stylex.create({
   root: {
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
     backgroundColor: tokens["--osechi-color-overlay"],
+    borderColor: "transparent",
     borderRadius: `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
+    borderStyle: "solid",
+    borderWidth: "0.0625rem",
     boxShadow: tokens["--osechi-shadow-md"],
     boxSizing: "border-box",
     clipPath: { default: null, [unused]: "inset(50%)" },
@@ -34,9 +38,9 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
     fontWeight: 500,
-    insetInlineStart: gap,
+    insetInlineStart: `calc${fromTheSide}`,
     lineHeight: tokens["--osechi-line-height-sm"],
-    maxWidth: `calc(100% - 2 * ${gap})`,
+    maxWidth: `calc(100% - 2 * ${fromTheSide})`,
     minHeight: targetSize.finger,
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
@@ -69,7 +73,7 @@ export type SkipLinkProps = ElementProps<
   "a",
   typeof styles,
   {
-    /** The `id` of the element that the link goes to, such as the page's `<main>`. An element that cannot take the focus gets a `tabindex` of -1 until the focus leaves it. The address of the page stays as it is. */
+    /** The `id` of the element that the link goes to, such as the page's `<main>`. An element that cannot take the focus gets a `tabindex` of -1 until the focus leaves it. Once the page runs, a press leaves the address of the page as it is. */
     target: string;
     /** What the link says, such as "Skip to the content". */
     children: JSX.Element;

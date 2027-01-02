@@ -97,18 +97,32 @@ export const skipLinkSpec: FunctionSpec<typeof reference> = {
         const { link, inside } = partsOf(rendered);
         const page = rendered.root.getBoundingClientRect();
         expect(isInSight(link), "before the focus").toBe(false);
+        expect(computed(link, "clip-path"), "what shows before").toBe("inset(50%)");
         expect(rendered.root.scrollHeight, "height of the page").toBe(6000);
         link.focus();
         expect(isInSight(link), "with the focus").toBe(true);
         expect(rendered.root.getBoundingClientRect(), "the page around it").toEqual(page);
         inside.focus({ preventScroll: true });
         expect(isInSight(link), "after the focus").toBe(false);
+        expect(computed(link, "clip-path"), "what shows after").toBe("inset(50%)");
       },
       status: "holds",
     },
     {
       id: "SkipLink.sight.corner",
-      says: "with the focus it is at the start of the top edge of the window, and at the right in a page written right to left",
+      says: "with the focus it is 16 pixels from the top and from the left of the window",
+      about: "part root",
+      fixture: skipLink({ style: { transition: "none" } }),
+      assert: ({ root }) => {
+        root.focus();
+        const { top, left } = root.getBoundingClientRect();
+        expect([top, left], "top and left").toEqual([16, 16]);
+      },
+      status: "holds",
+    },
+    {
+      id: "SkipLink.sight.corner-right-to-left",
+      says: "in a page written right to left it is 16 pixels from the top and from the right",
       about: "part root",
       fixture: { ...skipLink({ style: { transition: "none" } }), pageDir: "rtl" },
       assert: ({ root }) => {
@@ -178,6 +192,40 @@ export const skipLinkSpec: FunctionSpec<typeof reference> = {
         } finally {
           window.scrollTo(0, 0);
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "SkipLink.press.passed-on",
+      says: "a target that passes the focus on to what is in it keeps its tabindex",
+      about: "prop target",
+      fixture: onAPage({
+        tabindex: 0,
+        onFocus: () => document.querySelector<HTMLElement>("#spec-inside")?.focus(),
+      }),
+      assert: (rendered) => {
+        const { link, content, inside } = partsOf(rendered);
+        try {
+          expect(leftToTheBrowser(link), "left to the browser").toBe(false);
+          expect(document.activeElement, "focus").toBe(inside);
+          expect(content.getAttribute("tabindex"), "tabindex").toBe("0");
+        } finally {
+          window.scrollTo(0, 0);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "SkipLink.press.not-shown",
+      says: "a target that is not shown keeps its tabindex and its style, and the press is left to the browser",
+      about: "prop target",
+      fixture: onAPage({ tabindex: 0, style: { display: "none" } }),
+      assert: (rendered) => {
+        const { link, content } = partsOf(rendered);
+        const before = content.getAttribute("style");
+        expect(leftToTheBrowser(link), "left to the browser").toBe(true);
+        expect(content.getAttribute("tabindex"), "tabindex").toBe("0");
+        expect(content.getAttribute("style"), "style").toBe(before);
       },
       status: "holds",
     },

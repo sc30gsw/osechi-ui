@@ -1,40 +1,46 @@
 import { shown, warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
+import { holdsAModifier } from "#/src/modifier-keys.ts";
 
-function makeFocusable(element: HTMLElement): void {
-  const { outline } = element.style;
-  const until = new AbortController();
-  element.tabIndex = -1;
-  element.style.outline = "none";
-  element.addEventListener(
-    "blur",
-    () => {
-      if (document.activeElement === element) return;
-      until.abort();
-      element.removeAttribute("tabindex");
-      element.style.outline = outline;
-    },
-    { signal: until.signal },
-  );
+const outline = "outline-style";
+
+function takesFocus(element: HTMLElement): boolean {
+  const before = document.activeElement;
+  element.focus({ preventScroll: true });
+  const now = document.activeElement;
+  return now === element || (now !== before && element.contains(now));
 }
 
-const takesFocus = (element: HTMLElement) => {
-  element.focus({ preventScroll: true });
-  return document.activeElement === element;
-};
+function takesFocusForNow(element: HTMLElement): boolean {
+  const tabindex = element.getAttribute("tabindex");
+  const style = element.style.getPropertyValue(outline);
+  const priority = element.style.getPropertyPriority(outline);
+  const giveBack = () => {
+    if (document.activeElement === element) return;
+    element.removeEventListener("blur", giveBack);
+    if (tabindex === null) element.removeAttribute("tabindex");
+    else element.setAttribute("tabindex", tabindex);
+    element.style.setProperty(outline, style, priority);
+    if (element.getAttribute("style") === "") element.removeAttribute("style");
+  };
+  element.tabIndex = -1;
+  element.style.setProperty(outline, "none", "important");
+  element.addEventListener("blur", giveBack);
+  if (takesFocus(element)) return true;
+  giveBack();
+  return false;
+}
 
 export function skipTo(id: string, event: MouseEvent): void {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (holdsAModifier(event)) return;
   const element = document.getElementById(id);
-  if (element === null) {
+  if (element === null || !(takesFocus(element) || takesFocusForNow(element))) {
+    const found = element === null ? "no element" : "only a hidden or inert element";
     warnInTheBrowserDuringDevelopment(
-      () => `SkipLink found no element with the id ${shown(id)}, so the focus stays on it.`,
+      () =>
+        `SkipLink found ${found} with the id ${shown(id)}, so it leaves the press to the browser. Give target the id of an element that the page shows.`,
     );
     return;
   }
   event.preventDefault();
-  if (!takesFocus(element)) {
-    makeFocusable(element);
-    element.focus({ preventScroll: true });
-  }
   element.scrollIntoView();
 }

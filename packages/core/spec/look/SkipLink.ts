@@ -1,6 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec } from "#/spec/format.ts";
-import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
+import { motion, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const skipLink = () => fixture("SkipLink", { target: "content" }, "Skip to the content");
 
@@ -13,6 +13,9 @@ export const skipLinkLook: LookSpec = [
     state: "focus-visible",
   }),
   looks(skipLink(), "outline-offset", statuses.focusRingOffset),
+  looks(skipLink(), "transition-property", "transform"),
+  looks(skipLink(), "transition-duration", "250ms"),
+  looks(skipLink(), "transition-timing-function", motion.out),
   looks(skipLink(), "transition-property", "none", undefined, { media: { reducedMotion: true } }),
   ...schemes.flatMap((scheme) => {
     const { foreground, overlay, overlayShadow } = visualReference[scheme];

@@ -5,7 +5,7 @@ A `SkipLink` is a link that stays out of sight until Tab reaches it. A press tak
 ## Sub-features
 
 - `skip-link-orders`: the link goes past the menu to the orders, and the next Tab goes on from there.
-- `skip-link-help`: `Send the link to the help` gives the link another `target`.
+- `skip-link-help`: `Make the link skip to the help` gives the link another `target`.
 
 ## How to get to it (user POV)
 
@@ -18,6 +18,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Past the menu.** `apps/playground/tests/skip-link.e2e.ts` drives "a link comes in on Tab, and Enter takes the focus past the menu" and reads which element has the focus, whether the link is in sight, and the address of the page.
+- **By mouse.** The same file drives "a mouse press on the link that Tab brought in goes to the orders too".
 - **Another target.** The same file drives "the link goes where its target says now".
 
 ## Gotchas

@@ -10,7 +10,7 @@ export function SkipLinkSection() {
   return (
     <section id="skip-link" aria-label="SkipLink">
       <h2>SkipLink</h2>
-      <Button onClick={() => setTarget("skip-link-help")}>Send the link to the help</Button>
+      <Button onClick={() => setTarget("skip-link-help")}>Make the link skip to the help</Button>
       <p data-testid="skip-link-start" tabindex={-1}>
         Start here, then press Tab: a link comes in at the top of the window.
       </p>

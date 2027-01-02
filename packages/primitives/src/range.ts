@@ -7,6 +7,6 @@
  * ```
  */
 export function range(start: number, end: number): number[] {
-  const step = Math.sign(end - start);
+  const step = start > end ? -1 : 1;
   return Array.from({ length: Math.abs(end - start) + 1 }, (_, index) => start + index * step);
 }

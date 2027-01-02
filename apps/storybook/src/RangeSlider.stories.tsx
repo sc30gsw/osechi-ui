@@ -272,6 +272,44 @@ export const WhiteThumbs: Story = {
   },
 };
 
+export const Thick: Story = {
+  args: { look: "thick" },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbsIn(canvas)[0].getBoundingClientRect();
+    await expect(width).toBeGreaterThan(height);
+  },
+};
+
+export const Thin: Story = {
+  args: { look: "thin", marks: quarters },
+  play: async ({ canvas }) => {
+    const { width, height } = thumbsIn(canvas)[0].getBoundingClientRect();
+    await expect(width).toBe(height);
+  },
+};
+
+export const ThinInEverySize: Story = {
+  args: { thumbFromLabel: undefined, thumbToLabel: undefined },
+  render: (args) => (
+    <Stack>
+      <For each={sizes}>
+        {(size) => <RangeSlider {...args} look="thin" thumbLabel={size} size={size} />}
+      </For>
+    </Stack>
+  ),
+};
+
+export const ThinInEveryVariant: Story = {
+  args: { thumbFromLabel: undefined, thumbToLabel: undefined },
+  render: (args) => (
+    <Stack>
+      <For each={["default", "filled", "white"] as const}>
+        {(variant) => <RangeSlider {...args} look="thin" thumbLabel={variant} variant={variant} />}
+      </For>
+    </Stack>
+  ),
+};
+
 export const LightContrast: Story = {
   args: { color: "yellow", variant: "filled", autoContrast: false, thumbChildren: ["‹", "›"] },
   play: async ({ canvas }) => {

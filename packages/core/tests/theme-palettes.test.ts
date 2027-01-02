@@ -82,7 +82,7 @@ test.each([
 test("a virtual colour is read with the palette it shows in each scheme, and a list of colours with its shades", () => {
   const colors = { brand: virtual("brand", "red", "blue"), own: ten("#111") };
   expect(Object.fromEntries(themePalettesOf(colorsOf(colors)))).toEqual({
-    brand: { kind: "virtual", light: "red", dark: "blue" },
+    brand: { kind: "virtual", light: "red", dark: "blue", through: ["red", "blue"] },
     own: { kind: "shades", shades: colors.own },
   });
 });
@@ -97,6 +97,116 @@ test("a virtual colour over the primary colour is monochrome where the primary i
   expect(ways("red", "leading")).toEqual([false, false]);
   expect(ways("leading", "leading")).toEqual([false, false]);
   expect(ways("leading", "primary")).toEqual([false, false]);
+});
+
+test("a virtual colour over others takes, in each scheme, the palette at the end, and tells every name on the way", () => {
+  const colors = {
+    top: virtual("top", "middle", "own"),
+    middle: virtual("middle", "red", "deep"),
+    deep: virtual("deep", "nope", "teal"),
+    good: virtual("good", "pair", "pair"),
+    pair: virtual("pair", "grape", "own"),
+    own: ten("#111"),
+  };
+  const palettes = Object.fromEntries(themePalettesOf(colorsOf(colors)));
+  expect(Object.keys(palettes)).toEqual(["good", "pair", "own"]);
+  expect(palettes["good"]).toEqual({
+    kind: "virtual",
+    light: "grape",
+    dark: "own",
+    through: ["pair", "grape", "own"],
+  });
+});
+
+test.each([
+  ["two that name each other", { a: virtual("a", "b", "red"), b: virtual("b", "a", "red") }, []],
+  [
+    "a ring in the dark scheme alone",
+    { a: virtual("a", "red", "b"), b: virtual("b", "red", "a") },
+    [],
+  ],
+  [
+    "one that leads to a library palette it replaces",
+    { blue: virtual("blue", "a", "red"), a: virtual("a", "blue", "red") },
+    [],
+  ],
+  [
+    "two library palettes in each other's place",
+    { blue: virtual("blue", "red", "red"), red: virtual("red", "blue", "blue") },
+    [],
+  ],
+  [
+    "a ring of three library palettes, and one over it",
+    {
+      blue: virtual("blue", "red", "red"),
+      red: virtual("red", "teal", "teal"),
+      teal: virtual("teal", "blue", "blue"),
+      over: virtual("over", "blue", "teal"),
+    },
+    ["over"],
+  ],
+  [
+    "one over a library palette that the theme gives wrongly",
+    { a: virtual("a", "blue", "red"), blue: virtual("blue", "red", "nope") },
+    ["a"],
+  ],
+])("of virtual colours that lead round, %s, only the sound ones are taken", (_, given, taken) => {
+  expect(palettesOf(given)).toEqual(taken);
+});
+
+test("two virtual colours that name each other in different schemes each take the palette at the end of each scheme", () => {
+  const colors = { a: virtual("a", "b", "red"), b: virtual("b", "blue", "a") };
+  const palettes = Object.fromEntries(themePalettesOf(colorsOf(colors)));
+  expect(palettes["a"]).toMatchObject({ light: "blue", dark: "red" });
+  expect(palettes["b"]).toMatchObject({ light: "blue", dark: "red" });
+});
+
+test.each([
+  ["top", []],
+  ["blue", ["top", "pair"]],
+])(
+  "with the primary colour %s, of two virtual colours that lead to the primary, %j are taken",
+  (primaryColor, taken) => {
+    const colors = { top: virtual("top", "pair", "pair"), pair: virtual("pair", "primary", "red") };
+    const theme = { ...colorsOf(colors), primaryColor } as OsechiTheme;
+    expect([...themePalettesOf(theme).keys()]).toEqual(taken);
+  },
+);
+
+test.each([[undefined], ["nope"]])(
+  "with the primary colour %j, which leaves the primary blue, a blue over the primary is refused",
+  (primaryColor) => {
+    const theme = { ...colorsOf({ blue: virtual("blue", "primary", "red") }), primaryColor };
+    expect([...themePalettesOf(theme as OsechiTheme).keys()]).toEqual([]);
+  },
+);
+
+test("a virtual colour over the primary is monochrome where the blue that the primary is left as is", () => {
+  const theme = colorsOf({
+    blue: virtual("blue", "monochrome", "red"),
+    over: virtual("over", "primary", "primary"),
+  });
+  expect(isMonochromeIn("light", "over", theme)).toBe(true);
+  expect(isMonochromeIn("dark", "over", theme)).toBe(false);
+});
+
+test("a virtual colour over the library's monochrome, through another, is monochrome in that scheme", () => {
+  const theme = colorsOf({
+    top: virtual("top", "pair", "pair"),
+    pair: virtual("pair", "monochrome", "red"),
+  });
+  expect(isMonochromeIn("light", "top", theme)).toBe(true);
+  expect(isMonochromeIn("dark", "top", theme)).toBe(false);
+});
+
+test("a virtual colour over a virtual primary has the shades of the palette behind the primary", () => {
+  const colors = {
+    brand: ten("#111"),
+    main: virtual("main", "red", "brand"),
+    over: virtual("over", "primary", "primary"),
+  };
+  const theme = { ...colorsOf(colors), primaryColor: "main" } as unknown as OsechiTheme;
+  expect(hasShadesPerScheme(theme, "over")).toBe(false);
 });
 
 test("a theme whose colors is no record has no palette", () => {

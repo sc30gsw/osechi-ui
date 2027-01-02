@@ -1,5 +1,5 @@
 import { matchesGlob } from "node:path";
-import { type Commit, commitsBetween, hunksOf, isMerge } from "#/scripts/git.ts";
+import { type Commit, commitsBetween, git, hunksOf, isMerge } from "#/scripts/git.ts";
 
 export const testFiles = "**/*.test.{ts,tsx,mjs}";
 const typeTestFiles = "**/*-types.test.{ts,tsx}";
@@ -57,9 +57,30 @@ export function nonMergeFixesBetween(
   head: string,
   ...leftOut: readonly string[]
 ): Commit[] {
-  return commitsBetween(base, head, ...leftOut).filter(
+  return withoutRevertedFixes(commitsBetween(base, head, ...leftOut)).filter(
     (commit) => !isMerge(commit) && isFix(commit.subject),
   );
+}
+
+const wholeDiff = ["diff-tree", "-p", "--binary", "--no-renames", "--no-ext-diff", "--no-textconv"];
+
+function contentOfDiff(from: string, to: string): string | undefined {
+  const diff = Buffer.from(git([...wholeDiff, from, to]));
+  return git(["patch-id", "--verbatim"], { input: diff }).split(" ")[0] || undefined;
+}
+
+export function withoutRevertedFixes(newestFirst: readonly Commit[]): Commit[] {
+  const undoneLater: (string | undefined)[] = [];
+  return newestFirst.filter((commit) => {
+    if (isMerge(commit)) return true;
+    if (typeOf(commit.subject) === "revert") {
+      undoneLater.push(contentOfDiff(commit.sha, `${commit.sha}^`));
+      return true;
+    }
+    if (!isFix(commit.subject) || undoneLater.length === 0) return true;
+    const made = contentOfDiff(`${commit.sha}^`, commit.sha);
+    return made === undefined || !undoneLater.includes(made);
+  });
 }
 
 export function fixesWithoutATest(

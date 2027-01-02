@@ -392,6 +392,42 @@ test(
 );
 
 test(
+  "a fix that a later revert takes back whole is not judged, and one that is taken back in part is",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const provesNothing = { "tests/b.test.ts": testOf({ "b is there": "src/b.ts has b" }) };
+    await inScratchRepository(
+      { ...brokenSources, "src/b.ts": "b\n" },
+      ({ base, commit, check }) => {
+        commit("fix: a", { "src/a.ts": "fixed\n", "src/c.ts": "c\n", ...provesNothing });
+        const head = commit("revert: a", { "src/a.ts": "broken\n" });
+        expect(check(base, head)).toMatchObject({ status: 1, flagged: ["fix: a"] });
+      },
+    );
+    const long = (...lines: readonly string[]) => lines.join("\n");
+    const middle = Array.from({ length: 20 }, (_, line) => `line ${line}`);
+    await inScratchRepository(
+      { "src/b.ts": "b\n", "src/a.ts": long(...middle, "broken\n") },
+      ({ base, commit, git, check }) => {
+        const fix = commit("fix: a", {
+          "src/a.ts": long(...middle, "fixed\n"),
+          "src/c.ts": "c\n",
+          ...provesNothing,
+        });
+        commit("chore: move a down", { "src/a.ts": long("above", ...middle, "fixed\n") });
+        git("revert", "--no-commit", fix);
+        git("commit", "--quiet", "--message", "revert: a");
+        const undone = git("rev-parse", "HEAD").trim();
+        expect(check(base, undone)).toMatchObject({ status: 0, held: [], flagged: [] });
+
+        const again = commit("fix: a again", { "src/c.ts": "c\n", ...provesNothing });
+        expect(check(base, again)).toMatchObject({ status: 1, flagged: ["fix: a again"] });
+      },
+    );
+  },
+);
+
+test(
   "the parent runs until its first failure in Chromium, and in every engine only when that proves nothing",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {

@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { atRest, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, fixture, inTheBrowser, unbuilt } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -56,6 +56,12 @@ const needed = { label, hint, onConfirm: () => undefined } as const;
 const button = (props: Partial<Given> = {}) => fixture("SlideConfirm", { ...needed, ...props });
 
 const unbuiltButton = (props: Props) => unbuilt("SlideConfirm", { ...needed, ...props });
+
+const wordsInParts = () => [
+  "Pay ",
+  inTheBrowser(() => Object.assign(document.createElement("span"), { textContent: "now" })),
+  " please",
+];
 
 type Hands = {
   readonly pass: (ms: number) => Promise<unknown>;
@@ -317,6 +323,25 @@ const slideEntries: SlideConfirmEntry[] = [
         await slide(-1);
         expect(onConfirm, "to the left").toHaveBeenCalledOnce();
       });
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.label.spaces",
+    says: "words with an element inside keep the spaces around it",
+    about: "prop label",
+    fixture: button({ label: wordsInParts(), hint: wordsInParts() }),
+    assert: ({ root, update }) => {
+      const widths = () =>
+        ["label", "hint"].map(
+          (message) =>
+            root.querySelector(`[data-message="${message}"]`)?.getBoundingClientRect().width ?? 0,
+        );
+      const parts = widths();
+      update({ label: "Pay now please", hint: "Pay now please" });
+      for (const [index, width] of widths().entries()) {
+        expect(parts[index]).toBeCloseTo(width, 0);
+      }
     },
     status: "holds",
   },

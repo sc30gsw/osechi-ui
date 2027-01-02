@@ -209,8 +209,6 @@ const styles = stylex.create({
     minWidth: "11rem",
   },
   message: {
-    alignItems: "center",
-    display: "inline-flex",
     gridArea: "1 / 1",
     opacity: {
       default: 0,

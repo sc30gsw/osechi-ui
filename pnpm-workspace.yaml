@@ -36,7 +36,7 @@ catalog:
   axe-core: 4.14.1
   culori: 4.0.2
   e2e: 0.26.1
-  fallow: 4.1.0
+  fallow: 4.2.0
   fast-check: 5.0.1
   jsdom: 31.3.0
   mermaid: 13.0.0

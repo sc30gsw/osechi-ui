@@ -1,27 +1,32 @@
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { components } from "#/tests/fixtures.ts";
 import { settled } from "#/tests/pin-input-pages.tsx";
 import { serverPage } from "#/tests/server-page.ts";
 
-async function expectEarlyPressKept(component: string) {
-  for (const readOnly of [false, true]) {
-    const { host, hydrate } = await serverPage(component, { label: "Tea", readOnly });
-    const input = host.querySelector("input") as HTMLInputElement;
-    input.click();
-    expect(input.checked, "before").toBe(true);
+const cases = components.flatMap(([component, { elementProps, takesAPressBeforeItHydrates }]) =>
+  takesAPressBeforeItHydrates
+    ? [true, false].map((readOnly) => ({
+        component,
+        readOnly,
+        isOn: !readOnly,
+        text: "label" in elementProps ? { label: "Wi-Fi" } : { children: "Wi-Fi" },
+      }))
+    : [],
+);
+
+test.for(cases)(
+  "a $component with readOnly $readOnly that is pressed before the page hydrates is then on: $isOn",
+  async ({ component, readOnly, isOn, text }) => {
+    const { host, hydrate } = await serverPage(component, { ...text, readOnly });
+    const input = host.querySelector("input");
+    await userEvent.click(host.querySelector("label") ?? host);
+    expect(input?.checked, "before").toBe(true);
     hydrate();
-    await settled();
-    expect(input.checked, readOnly ? "read-only" : "writable").toBe(!readOnly);
-  }
-}
-
-test("a press on a Checkbox before the page hydrates stays, and a read-only one takes it back", () =>
-  expectEarlyPressKept("Checkbox"));
-
-test("a press on a Switch before the page hydrates stays, and a read-only one takes it back", () =>
-  expectEarlyPressKept("Switch"));
-
-test("a press on a Radio before the page hydrates stays, and a read-only one takes it back", () =>
-  expectEarlyPressKept("Radio"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([input?.isConnected, input?.checked], "after").toEqual([true, isOn]);
+  },
+);
 
 test("a read-only Checkbox that its app holds shows what the app holds after an early press", async () => {
   const { host, hydrate } = await serverPage("Checkbox", { checked: true, readOnly: true });

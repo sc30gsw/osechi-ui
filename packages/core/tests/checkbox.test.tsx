@@ -9,7 +9,7 @@ import {
   CheckboxGroup,
   CheckboxIndicator,
 } from "#/dist/index.js";
-import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { elementsOf, partElementOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 function boxes(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -83,4 +83,31 @@ test("the size of a CheckIcon is its width and its height and no attribute, and 
   expect(valuesOf(sized, "style")).toEqual(["width:2em;height:2em"]);
   expect(sized.attributes.map(([name]) => name)).not.toContain("size");
   for (const none of [undefined, null]) expect(valuesOf(icon(none), "style")).toEqual([]);
+});
+
+test("the indicator of a partly checked card shows as the card does", () => {
+  const html = renderToString(() => (
+    <Checkbox.Card indeterminate>
+      <Checkbox.Indicator />
+    </Checkbox.Card>
+  ));
+  const indicator = partElementOf(html, "osechi-CheckboxIndicator-root");
+  expect(valuesOf(indicator, "data-checked")).toEqual([true]);
+});
+
+test("the checked prop of a Checkbox marks its root also in a group that does not hold its value", () => {
+  const marksOf = (checked: boolean) =>
+    valuesOf(
+      partElementOf(
+        renderToString(() => (
+          <CheckboxGroup value={[]}>
+            <Checkbox checked={checked} label="Tea" value="tea" />
+          </CheckboxGroup>
+        )),
+        "osechi-Checkbox-root",
+      ),
+      "data-checked",
+    );
+  expect(marksOf(false)).toEqual([]);
+  expect(marksOf(true)).toEqual([true]);
 });

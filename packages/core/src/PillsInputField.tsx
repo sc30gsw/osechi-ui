@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { onSettled } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
@@ -109,16 +108,12 @@ export function PillsInputField(rawProps: PillsInputFieldProps) {
     },
   });
   const heldText = createHeldText(props, offered.handlers);
-  let element: HTMLInputElement | undefined;
-  onSettled(() => (element === undefined ? undefined : pillsInput?.registerField(element)));
   return (
     <input
       {...root}
       {...offered.onTheField()}
       {...heldText()}
-      ref={(input: HTMLInputElement) => {
-        element = input;
-      }}
+      ref={(input: HTMLInputElement) => pillsInput?.registerField(input)}
       type="text"
       id={field()?.id() ?? idFromItsTarget() ?? props.id}
       disabled={isDisabled()}

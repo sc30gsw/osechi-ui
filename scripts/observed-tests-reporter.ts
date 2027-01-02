@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { inspect, stripVTControlCharacters } from "node:util";
 import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
@@ -76,12 +76,16 @@ function nameOf(testCase: TestCase): string {
   return names.join(" ");
 }
 
-function observedOf(testCase: TestCase, file: string): ObservedTest {
+function fileOf(root: string, { moduleId }: TestModule): string {
+  return relative(root, moduleId).replaceAll("\\", "/");
+}
+
+function observedOf(root: string, testCase: TestCase): ObservedTest {
   const result = testCase.result();
   const errors = result.errors ?? [];
   const threw = result.state === "failed" ? threwOf(errors) : undefined;
   return {
-    file,
+    file: fileOf(root, testCase.module),
     name: nameOf(testCase),
     state: result.state === "passed" || result.state === "failed" ? result.state : "skipped",
     messages: messagesOf(errors),
@@ -99,14 +103,13 @@ function observedIn(
   testModule: TestModule,
   unhandledErrors: readonly unknown[],
 ): ObservedTest[] {
-  const file = relative(root, testModule.moduleId).replaceAll("\\", "/");
   const tests = [...testModule.children.allTests()];
   const state = testModule.state();
   if (tests.length === 0 && state !== "passed" && state !== "skipped") {
     const own = testModule.errors();
     return [
       {
-        file,
+        file: fileOf(root, testModule),
         name: "the file's collection",
         state: "failed",
         messages: messagesOf(own.length > 0 ? own : unhandledErrors.filter(isThrownError)),
@@ -117,7 +120,7 @@ function observedIn(
   }
   const besideAnError = unhandledErrors.length > 0 || errorsOutsideTests(testModule).length > 0;
   return tests.map((testCase) => ({
-    ...observedOf(testCase, file),
+    ...observedOf(root, testCase),
     ...(besideAnError ? { besideAnError } : {}),
   }));
 }
@@ -142,29 +145,40 @@ function isObservedTest(value: unknown): value is ObservedTest {
   );
 }
 
-export function parseObservedTests(jsonText: string): ObservedTest[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch {
-    return [];
-  }
-  return Array.isArray(parsed) ? parsed.filter(isObservedTest) : [];
+export function reportOf(tests: readonly ObservedTest[]): string {
+  return tests.map((each) => `${JSON.stringify(each)}\n`).join("");
+}
+
+export function parseObservedTests(report: string): ObservedTest[] {
+  return report.split("\n").flatMap((line) => {
+    try {
+      const parsed: unknown = JSON.parse(line);
+      return isObservedTest(parsed) ? [parsed] : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export default class ObservedTestsReporter implements Reporter {
   private root = "";
+  private file = "";
 
   onInit(vitest: Vitest): void {
+    const file = process.env[observedTestsVariable];
+    if (file === undefined) throw new Error(`Set ${observedTestsVariable} to the report's path.`);
+    this.file = file;
     this.root = vitest.config.root;
   }
 
+  onTestCaseResult(testCase: TestCase): void {
+    appendFileSync(this.file, reportOf([observedOf(this.root, testCase)]));
+  }
+
   onTestRunEnd(testModules: readonly TestModule[], unhandledErrors: readonly unknown[]): void {
-    const file = process.env[observedTestsVariable];
-    if (file === undefined) throw new Error(`Set ${observedTestsVariable} to the report's path.`);
     writeFileSync(
-      file,
-      JSON.stringify(
+      this.file,
+      reportOf(
         testModules.flatMap((testModule) => observedIn(this.root, testModule, unhandledErrors)),
       ),
     );

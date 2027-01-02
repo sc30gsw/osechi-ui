@@ -66,7 +66,7 @@ test("the section of a Select is wider by the clear button of its size, and only
     ).getBoundingClientRect().width;
   const roomAt = (size: string) => widthOf({ size, clearable: true }) - widthOf({ size });
   expect(roomAt("xl")).toBe(38);
-  expect(roomAt("50px")).toBe(16);
+  expect(roomAt("50px")).toBe(52);
   expect(widthOf({ clearable: true, clearSectionMode: "clear" })).toBe(widthOf({}));
   expect(widthOf({ clearable: true, rightSectionWidth: 90 })).toBe(90);
 });

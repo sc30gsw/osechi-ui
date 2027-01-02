@@ -51,6 +51,8 @@ export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
   storyRunOf(files, ["stories*(webkit)"]),
 );
 
+export const webkitStoryShards = webkitStoryRuns.map((_, at, { length }) => `${at + 1}/${length}`);
+
 export const firefoxStoryRuns = partsOf(storyFiles, mostStoryFilesInOneFirefox).map((files) =>
   storyRunOf(files, ["stories*(firefox)"]),
 );

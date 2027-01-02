@@ -4,7 +4,12 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { calendarStoriesOf } from "#/calendar-stories.tsx";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import {
+  clearsBesideALoader,
+  fieldStoriesOf,
+  inputStories,
+  pointerEventsOf,
+} from "#/input-plays.ts";
 import { drawnIn } from "#/popover-plays.ts";
 import { pickerInputStories } from "#/picker-input-plays.ts";
 import { openedAs, openedPicker, playOf } from "#/opened-picker.ts";
@@ -159,6 +164,11 @@ export const UnstyledVariant: Story = {
 export const LoadingOnTheRight: Story = {
   ...input.LoadingOnTheRight,
   play: input.LoadingOnTheRight.play,
+};
+
+export const LoadingBesideTheClearButton: Story = {
+  args: { clearable: true, defaultValue: "2026-03-14", loading: true },
+  play: clearsBesideALoader,
 };
 
 export const LoadingOnTheLeft: Story = {

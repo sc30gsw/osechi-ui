@@ -22,7 +22,7 @@ export const dataGridContrast: PartContrast = {
       ["light"],
       componentPart("DataGrid", "dragHandle", "default"),
     ),
-    ...["root", "th"].flatMap((part) =>
+    ...["root", "frame", "th"].flatMap((part) =>
       excused(
         "edge",
         "--osechi-color-separator",
@@ -35,7 +35,7 @@ export const dataGridContrast: PartContrast = {
       excused(
         "edge",
         "--osechi-color-separator",
-        "--osechi-color-body",
+        "--osechi-color-surface-secondary",
         bothSchemes,
         componentPart("DataGrid", "td", condition),
       ),
@@ -44,7 +44,7 @@ export const dataGridContrast: PartContrast = {
       excused(
         "edge",
         "--osechi-color-fill",
-        "--osechi-color-body",
+        "--osechi-color-surface-secondary",
         bothSchemes,
         componentPart("DataGrid", part, '[data-row-borders="subtle"]'),
       ),
@@ -52,9 +52,38 @@ export const dataGridContrast: PartContrast = {
     ...excused(
       "edge",
       "--osechi-color-separator",
-      "--osechi-color-body",
+      "--osechi-color-surface-secondary",
       bothSchemes,
       componentPart("DataGrid", "tr::after", "default"),
+    ),
+    ...["td", "tr::after"].flatMap((part) =>
+      excused(
+        "edge",
+        "--osechi-color-separator",
+        "--osechi-color-body",
+        bothSchemes,
+        componentPart("DataGrid", part, "[data-floating-bar]"),
+      ),
+    ),
+    ...excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("DataGrid", "root", "[data-floating-bar]"),
+    ),
+    ...excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("DataGrid", "dragHandle", "[data-floating-bar]"),
+    ),
+    ...[
+      componentPart("DataGrid", "td", ":is([data-pinned], [data-pinned] > *)"),
+      componentPart("DataGrid", "tr::after", "[data-pinned]"),
+    ].flatMap((part) =>
+      excused("edge", "--osechi-color-separator", "--osechi-color-surface", bothSchemes, part),
     ),
   ],
   labels: [stableClass("DataGrid", "headerLabel")],

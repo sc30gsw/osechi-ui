@@ -14,15 +14,7 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 
-const styles = stylex.create({
-  root: {
-    "::before": {
-      content: { default: null, "@media (pointer: coarse)": '""' },
-      inset: "calc((2.5rem - var(--cb-size)) / -2)",
-      position: "absolute",
-    },
-  },
-});
+const styles = stylex.create({ root: {} });
 
 export type ActionBarCloseButtonProps = ElementProps<
   "button",

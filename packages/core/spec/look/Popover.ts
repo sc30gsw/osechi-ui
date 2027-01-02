@@ -1,12 +1,17 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, visualReference } from "#/spec/look/reference.ts";
+import { fieldOnASurface, schemes, visualReference } from "#/spec/look/reference.ts";
 
-const popover = (props: Partial<PropsOf<"Popover">> = {}) =>
+const popover = (
+  props: Partial<PropsOf<"Popover">> = {},
+  content: Parameters<typeof fixture<"PopoverDropdown">>[2] = "Content",
+) =>
   fixture("Popover", { opened: true, withArrow: true, withinPortal: false, ...props }, [
     fixture("PopoverTarget", {}, [fixture("Button", {}, "Open")]),
-    fixture("PopoverDropdown", {}, "Content"),
+    fixture("PopoverDropdown", {}, content),
   ]);
+
+const aroundAField = popover({}, [fixture("Input")]);
 
 const dropdown = { at: { part: "dropdown" } } as const;
 const arrow = { at: { part: "arrow" } } as const;
@@ -39,5 +44,12 @@ export const popoverLook: LookSpec = [
   }),
   looks(popover({ withOverlay: true }), "background-color", "rgba(0, 0, 0, 0.6)", undefined, {
     at: { part: "overlay" },
+  }),
+  ...schemes.flatMap((scheme) => {
+    const field = { at: { of: "Input", part: "input" }, scheme } as const;
+    return [
+      looks(aroundAField, "background-color", fieldOnASurface(scheme).background, undefined, field),
+      looks(aroundAField, "box-shadow", fieldOnASurface(scheme).line, undefined, field),
+    ];
   }),
 ];

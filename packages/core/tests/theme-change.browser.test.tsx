@@ -67,12 +67,16 @@ const required = (name: string) => ({
 });
 
 function aroundOf(name: string) {
-  const fixture: { readonly within?: keyof typeof fixtures } = Object.hasOwn(fixtures, name)
-    ? fixtures[name as keyof typeof fixtures]
-    : {};
-  const { within } = fixture;
+  if (!Object.hasOwn(fixtures, name)) return undefined;
+  const { within } = fixtures[name as keyof typeof fixtures];
   if (within === undefined) return undefined;
-  return { component: library[within] as unknown as Untyped, props: fixtures[within].props };
+  const held: Readonly<
+    Record<string, { readonly props: Readonly<Record<string, unknown>> } | undefined>
+  > = fixtures;
+  return {
+    component: library[within] as unknown as Untyped,
+    props: held[within]?.props ?? {},
+  };
 }
 
 function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {

@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It tests how `opened` waits for a page of its own server, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves `opened`"
+  }
+]

@@ -65,6 +65,7 @@ export const tooltipFixtures = {
     },
   },
   TooltipFloating: {
+    outOfAnAgentsReach: "a button that the fixture writes",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -83,6 +84,14 @@ export const tooltipFixtures = {
       "z-index": "300",
     },
     props: { label: "Drop here", children: target, defaultOpened: true, withinPortal: false },
+    keptOff: {
+      position: "left",
+      offset: 4,
+      disabled: true,
+      zIndex: 400,
+      portalProps: { reuseTargetNode: false },
+      color: "red",
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -57,12 +57,12 @@ const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 const slide = { duration: "300ms", easing: "cubic-bezier(0.32, 0.72, 0, 1)" } as const;
 
-const offHover = `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`;
+const offHover = `color-mix(in oklab, var(--osechi-color-track, ${tokens["--osechi-color-default"]}) 80%, transparent)`;
 
 const own = stylex.create({
   root: {
     "--switch-bg": {
-      default: tokens["--osechi-color-default"],
+      default: `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
       [isHovered]: {
         default: null,
         "@media (hover: hover)": offHover,

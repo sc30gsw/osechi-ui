@@ -1,3 +1,4 @@
+import { ownValueOf } from "#/src/own-value.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 
 type SizeLengths = {
@@ -19,5 +20,5 @@ const personaSizes: Readonly<Record<PersonaSize, SizeLengths>> = {
 };
 
 export function personaSizeLengths(size: PersonaSize | undefined): Partial<SizeLengths> {
-  return size !== undefined && Object.hasOwn(personaSizes, size) ? personaSizes[size] : {};
+  return ownValueOf(personaSizes, String(size)) ?? {};
 }

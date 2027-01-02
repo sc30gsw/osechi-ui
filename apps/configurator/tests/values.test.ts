@@ -85,6 +85,28 @@ test(
 );
 
 test(
+  "every prop that takes an object and is not shared by all components says what its type takes, so no value generated for it is any JSON",
+  { tags: ["rule:code-configurator-prints-renders"] },
+  () => {
+    const objects = Object.entries(specsOfEachComponent()).flatMap(([component, specs]) =>
+      specs.flatMap(({ name, control, shared, entries, shape }) =>
+        control !== false && control.type === "object" && !shared
+          ? [
+              {
+                named: `${component}'s ${name}`,
+                isRead: entries !== undefined || shape !== undefined,
+              },
+            ]
+          : [],
+      ),
+    );
+
+    expect(objects.map(({ named }) => named)).toContain("TimePicker's amPmLabels");
+    expect(objects.filter(({ isRead }) => !isRead)).toEqual([]);
+  },
+);
+
+test(
   "a prop that takes an element's props refuses a list, a name the element does not have and a value the name does not take",
   { tags: ["rule:configurator-draws-prop-control"] },
   () => {

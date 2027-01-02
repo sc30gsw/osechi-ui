@@ -46,6 +46,46 @@ export function landUserPress(): void {
   }
 }
 
+type Press = {
+  readonly tellAStep: (isHeldByTheApp: () => boolean, tell: () => void) => void;
+};
+
+const pressesUnderWay: (Press | undefined)[] = [];
+
+export const pressUnderWay = () => pressesUnderWay.at(-1);
+
+function during(press: Press | undefined, run: () => void): void {
+  pressesUnderWay.push(press);
+  try {
+    untrack(run);
+  } finally {
+    pressesUnderWay.pop();
+  }
+}
+
+export function inOnePress(
+  ask: () => void,
+  options: {
+    readonly landsAfterEachStep?: () => boolean;
+    readonly beforeTheFirstStepIsTold?: () => void;
+  } = {},
+): void {
+  let isFirst = true;
+  const tellBeforeTheFirst = () => {
+    if (isFirst) options.beforeTheFirstStepIsTold?.();
+    isFirst = false;
+  };
+  const tellAStep: Press["tellAStep"] = (isHeldByTheApp, tell) =>
+    during(undefined, () => {
+      if (!isHeldByTheApp()) landUserPress();
+      tellBeforeTheFirst();
+      tell();
+      if (options.landsAfterEachStep?.() ?? true) landUserPress();
+    });
+  during({ tellAStep }, ask);
+  during(undefined, tellBeforeTheFirst);
+}
+
 export function landUserFocus(): void {
   if (window.event?.isTrusted === true && ["focus", "focusout"].includes(window.event.type)) {
     flush();

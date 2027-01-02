@@ -17,7 +17,7 @@ const test = base.extend(showsOnly("../src/sections/DeviceFrameSection.tsx"));
 const component = "DeviceFrame";
 
 describe("an image in a DeviceFrame", () => {
-  test("covers the screen of an upright phone, a phone on its side and a browser window, each as wide as it is given", async ({
+  test("covers the screen of an upright phone, an Android phone, a phone on its side and a browser window, each as wide as it is given", async ({
     browser,
     hydrated,
   }) => {
@@ -32,6 +32,7 @@ describe("an image in a DeviceFrame", () => {
         const { width, height } = frame.getBoundingClientRect();
         return {
           frame: [Math.round(width), Math.round(height)],
+          corner: Math.round(Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)),
           covers:
             image.clientWidth === screen.clientWidth && image.clientHeight === screen.clientHeight,
           scheme: getComputedStyle(screen).colorScheme,
@@ -42,17 +43,37 @@ describe("an image in a DeviceFrame", () => {
       image: string,
       [before, after]: readonly [string, string],
       expected: readonly [width: number, height: number],
+      corner?: number,
     ) => {
       const button = section.getByRole("button", { name, exact: true });
       const shown = { image, parts: [button, section.locator(".osechi-DeviceFrame-root")] };
       await caption(browser, component, before, shown);
       await button.click();
-      expect(await facts()).toMatchObject({ frame: expected, covers: true });
+      expect(await facts()).toMatchObject({
+        frame: expected,
+        covers: true,
+        ...(corner === undefined ? {} : { corner }),
+      });
       await caption(browser, component, after, shown);
       await button.click();
     };
 
-    expect(await facts()).toEqual({ frame: [200, 422], covers: true, scheme: "light" });
+    expect(await facts()).toEqual({
+      frame: [197, 415],
+      corner: 33,
+      covers: true,
+      scheme: "light",
+    });
+    await step(
+      "Android",
+      "device-frame-android",
+      [
+        "押す前：電話のボタンが左右にあり、角が丸い。",
+        "「Android」を押した後：ボタンが右だけになり、角と縁が小さくなった。",
+      ],
+      [197, 415],
+      20,
+    );
     await step(
       "Landscape",
       "device-frame-landscape",
@@ -66,7 +87,7 @@ describe("an image in a DeviceFrame", () => {
       "Wide camera",
       "device-frame-camera",
       ["押す前：画面の上の穴は丸い。", "「Wide camera」を押した後：穴が横に長くなった。"],
-      [200, 422],
+      [197, 415],
     );
     await step(
       "Browser",
@@ -81,7 +102,7 @@ describe("an image in a DeviceFrame", () => {
       "Dark frame",
       "device-frame-dark",
       ["押す前：枠はページと同じ明るい色。", "「Dark frame」を押した後：枠だけが暗くなった。"],
-      [200, 422],
+      [197, 415],
     );
 
     await section.getByRole("button", { name: "Browser", exact: true }).click();

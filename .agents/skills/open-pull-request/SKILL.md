@@ -28,6 +28,8 @@ vp run fallow:audit origin/<base branch>
 
 Push each green commit so the work is safe. A push runs only the light pre-push checks, and opens nothing.
 
+Before you open the pull request, take the still images that step 7 puts in `images.md` and look at each one: they show faults of the look that no test sees, and a fix after the checks means a second full run.
+
 Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on. Its command runs every check the change reaches on this machine, which takes from some minutes to about an hour, and opens nothing when one fails. Before the checks it refuses a change made after the last recorded review, so open the pull request before step 3 records a video and before step 5 starts its first round. Run it in the background, and wait for it to pass before either. When you have to open it later, run the same checks at that point with `src ci run pull-request related --input base=<base branch> --input remote=<source, or origin for a pull request on GitHub>`. A check that first fails after the reviews and the videos makes you do both again. After each push to an open pull request, read each CI job at its head and fix from its log.
 
 CI's `fallow` job warns with `weakened-test` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
@@ -129,7 +131,7 @@ Approved edits and checks go into the next pull request. Reflect opens no pull r
 
 ## Merge status
 
-Each time a task on the pull request ends, run `node scripts/check-pull-request-status.ts <pull request>`, which names the head it read and exits 0 only with `CAN MERGE`, and tell the person who started you whether it can merge now and, if not, what blocks it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
+Each time a task on the pull request ends, run `node scripts/check-pull-request-status.ts <pull request>`, which names the head it read and exits 0 only with `CAN MERGE`, and tell the person who started you whether it can merge now and, if not, what blocks it. When it ends with `but only on GitHub`, give them the link to GitHub, since a note of the same output says why TanStack Source cannot merge it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
 
 Each time, run `node scripts/check-bot-review-replies.ts <pull request>`. It lists each review thread a bot opened that has no answer after its latest finding: no reply by an account that is not a bot and no `Resolved` reply by the bot. The latest finding is the thread's first comment, or the bot's last reply in the thread that opens with 🔴 or 🟡, which reopens a thread already answered. Fix each finding it lists, or reply in its thread with the reason it stays, then run it again. While it exits with any status but 0, report the pull request as not ready to merge, exit 2 included, which means it could not read the comments: no CI job runs this check, so only these steps hold the merge. A bot that comments after the run is seen only by the next one.
 

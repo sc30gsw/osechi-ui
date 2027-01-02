@@ -9,6 +9,7 @@ export const textFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { gradient: { from: "red", to: "blue" }, inherit: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -25,6 +25,7 @@ import {
   type Held,
   holding,
   press,
+  valueOf,
 } from "#/tests/shown-value-case.ts";
 
 const { createShownValue } = await import("#/dist/authoring.js");
@@ -33,6 +34,7 @@ const {
   Accordion,
   Autocomplete,
   Checkbox,
+  createStepper,
   Editable,
   Cascader,
   FileInput,
@@ -60,11 +62,13 @@ const {
   Popover,
   Chip,
   Radio,
+  RangeSlider,
   Rating,
   SegmentedControl,
   Select,
   MultiSelect,
   Slider,
+  Stepper,
   Switch,
   Tabs,
   Textarea,
@@ -96,8 +100,10 @@ type ValueHolder =
   | Exclude<ExportWithADefault, NotPressed | HeldByEditable | keyof CasesInTheirOwnFiles>
   | "TimeGrid";
 
+const upToHundred = (from: number | undefined): [number, number] | undefined =>
+  from === undefined ? undefined : [from, 100];
+
 const shownPopover = () => document.querySelector(":popover-open") !== null;
-const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
@@ -278,6 +284,22 @@ const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   state: (target) =>
     [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
 });
+
+const stepShown: Pick<Case, "act" | "state" | "last"> = {
+  act: (target, round) => press(target.querySelectorAll("button")[round % 2]),
+  state: (target) => ({
+    said: target.querySelector('[aria-current="step"]')?.textContent,
+    content: target.lastElementChild?.textContent,
+  }),
+  last: { said: "1A", content: "Content A" },
+};
+
+const twoSteps = () => (
+  <>
+    <Stepper.Step label="A">Content A</Stepper.Step>
+    <Stepper.Step label="B">Content B</Stepper.Step>
+  </>
+);
 
 const item = () => (
   <Accordion.Item value="a">
@@ -699,6 +721,46 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
         return userEvent.keyboard("{ArrowDown}");
       },
+    },
+  },
+  RangeSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <RangeSlider
+          thumbLabel="Slider"
+          thumbProps={(index) => (index === 0 ? { "data-testid": "target" } : {})}
+          value={upToHundred(given())}
+          onChange={([from]) => changed(from)}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
+  },
+  Stepper: {
+    "pressed on its steps": {
+      view: holding(0, ({ given, changed }) => (
+        <Stepper data-testid="target" active={given()} onActiveChange={changed}>
+          {twoSteps()}
+        </Stepper>
+      )),
+      ...stepShown,
+    },
+  },
+  createStepper: {
+    "pressed on the steps of its Stepper": {
+      view: holding(0, ({ given, changed }) => {
+        const controller = createStepper({ active: given, onActiveChange: changed });
+        return (
+          <Stepper data-testid="target" controller={controller}>
+            {twoSteps()}
+          </Stepper>
+        );
+      }),
+      ...stepShown,
     },
   },
   Rating: {

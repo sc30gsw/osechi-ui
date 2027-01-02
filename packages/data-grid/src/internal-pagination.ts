@@ -1,4 +1,5 @@
 import { createEffect, createMemo, untrack } from "solid-js";
+import { selectedCountOf } from "#/src/internal-row-selection.ts";
 import { pageAfterAChange } from "#/src/internal-page-decisions.ts";
 import { filtersThatAreOn } from "#/src/internal-filtering.ts";
 import type { RowData, TableOptions } from "#/src/internal-table-core.ts";
@@ -118,7 +119,7 @@ export function rowCountsOf<Data extends RowData>(
   return {
     total: countOf(table.getCoreRowModel),
     filtered: countOf(table.getFilteredRowModel),
-    selected: Object.values(table.atoms.rowSelection.get()).filter(Boolean).length,
+    selected: selectedCountOf(table),
     loaded: table.options.data.length,
   };
 }

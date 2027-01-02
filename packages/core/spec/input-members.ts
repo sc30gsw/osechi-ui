@@ -348,6 +348,7 @@ export function fieldPartProps(
     | "MultiSelect"
     | "NativeSelect"
     | "NumberInput"
+    | "PasswordInput"
     | "Select"
     | "TextInput"
     | "Textarea"

@@ -22,6 +22,7 @@ type Field =
   | "MultiSelect"
   | "NativeSelect"
   | "NumberInput"
+  | "PasswordInput"
   | "Select"
   | "TextInput"
   | "Textarea"

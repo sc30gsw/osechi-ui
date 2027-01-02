@@ -22,6 +22,7 @@ export const editableFixtures = {
     carrier: "Editable",
   },
   EditableCancelTrigger: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "button",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -41,6 +42,7 @@ export const editableFixtures = {
     carrier: "Editable",
   },
   EditableEditTrigger: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "button",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -50,6 +52,7 @@ export const editableFixtures = {
     carrier: "Editable",
   },
   EditableInput: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "input",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -60,6 +63,7 @@ export const editableFixtures = {
     carrierProps: { defaultEditing: true },
   },
   EditablePreview: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -69,6 +73,7 @@ export const editableFixtures = {
     carrier: "Editable",
   },
   EditableSubmitTrigger: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "button",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -79,6 +84,7 @@ export const editableFixtures = {
     carrierProps: { defaultEditing: true },
   },
   EditableTextarea: {
+    outOfAnAgentsReach: "a text that turns into a field",
     tag: "textarea",
     booleanAttribute: "hidden",
     takesDisplay: true,

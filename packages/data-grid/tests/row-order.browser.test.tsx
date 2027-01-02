@@ -335,6 +335,8 @@ test.each([
   );
 });
 
+const seeThrough = /\/|rgba/;
+
 test("a striped row is solid while it moves", () => {
   const view = drawn(() => {
     const store = createDataGrid<Song>({
@@ -345,9 +347,10 @@ test("a striped row is solid while it moves", () => {
     return <DataGrid store={store} striped />;
   }, 400);
   const row = view.the("tbody tr");
-  expect(getComputedStyle(row).backgroundImage).toBe("none");
+  const color = () => getComputedStyle(row).backgroundColor;
+  expect(color()).toMatch(seeThrough);
   press(view.the("tbody button"), " ");
-  expect(getComputedStyle(row).backgroundImage).toMatch(/^linear-gradient\((?!.*\/)/);
+  expect(color()).not.toMatch(seeThrough);
 });
 
 test("a refused move does not keep the page when the records change later", () => {
@@ -426,4 +429,31 @@ test("a row that is dragged past the end stays in sight at the last place", asyn
   await point(handle, "pointermove", from - 300);
   expect(middleOf(rows()[0])).toBeCloseTo(from, 0);
   await point(handle, "pointerup", from - 300);
+});
+
+test("a pinned row has no handle and stays while the others move past it", () => {
+  const { all, handleOf, onRowOrderChange, rows, titles } = renderSongs({
+    rowPinning: { top: ["cielo"], bottom: [] },
+  });
+  const pinned = rows()[0];
+  expect(titles()).toEqual(["Cielo", "Alba", "Brisa", "Duna"]);
+  expect(pinned?.querySelector("button")).toBeNull();
+  expect(pinned).not.toHaveAttribute("aria-keyshortcuts");
+  if (pinned) press(pinned, "ArrowDown", { altKey: true });
+  expect(onRowOrderChange).not.toHaveBeenCalled();
+  const handle = handleOf("Alba");
+  handle.focus();
+  press(handle, " ");
+  press(handle, "ArrowUp");
+  press(handle, "ArrowDown");
+  press(handle, "ArrowDown");
+  press(handle, " ");
+  expect(titles()).toEqual(["Cielo", "Brisa", "Duna", "Alba"]);
+  expect(onRowOrderChange.mock.calls[0]?.[0].map(({ title }) => title)).toEqual([
+    "Brisa",
+    "Duna",
+    "Cielo",
+    "Alba",
+  ]);
+  expect(all("[data-moving]")).toEqual([]);
 });

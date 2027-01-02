@@ -316,6 +316,6 @@ export function parentFindingOf(
   }
   return {
     kind: "flagged",
-    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: each of its ${testsIn(plan)} that passes at the commit passes on its parent too, or its file cannot load there, which never counts. Add a test that fails without the fix's change to its sources.${proofOutOfReach(plan)}`,
+    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: each of its ${testsIn(plan)} that passes at the commit passes on its parent too, or its file cannot load there, which never counts. Add a test that fails without the fix's change to its sources. When it mends nothing, revert it whole and commit it again under its own type.${proofOutOfReach(plan)}`,
   };
 }

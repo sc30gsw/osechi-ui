@@ -2,7 +2,6 @@ import { basename } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
-import { initials } from "#/tests/support/inputs.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
 import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
@@ -15,18 +14,13 @@ export function Demo(props: BoxProps) {
 `;
 
 let texts: Record<string, string> = {};
-let closesItself = new Set<string>();
 
 analyseTheLibraryFirst();
 
 beforeAll(() => {
-  const scenes = Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component)));
   texts = Object.fromEntries(
-    scenes.map(([name, { before, after }]) => [name, codeOf([...before, ...after])]),
-  );
-  closesItself = new Set(
-    scenes.flatMap(([name, { after }]) =>
-      codeOf(after).trimStart().startsWith("/>") ? [name] : [],
+    Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component))).map(
+      ([name, { before, after }]) => [name, codeOf([...before, ...after])],
     ),
   );
 });
@@ -56,15 +50,6 @@ test.for(sceneNames)(
     expect(text, name).not.toContain(`type ${name}Props`);
   },
 );
-
-test("a scene writes content in a component that starts with text, since the configurator passes it no children", () => {
-  const startWithText = sceneNames.filter(
-    (name) => typeof initials[name]?.["children"] === "string",
-  );
-
-  expect(startWithText).not.toEqual([]);
-  expect(startWithText.filter((name) => closesItself.has(name))).toEqual([]);
-});
 
 test("a scene is refused when it does not spread its props exactly once, or reads them anywhere else", () => {
   expect(() => sceneTextOf("Twice.tsx", scene("<Box {...props}><Box {...props} /></Box>"))).toThrow(

@@ -99,6 +99,27 @@ for (const [arrangement, libraryLast] of arrangements) {
       expect(styles.styled.cursor).toBe(styles.libraryDefault.cursor);
     });
 
+    test("a part that the app makes from the ui-sdk entry takes the app's StyleX styles and follows its pressed state, on an element and on a Button", async ({
+      app,
+      browser,
+      screen,
+    }) => {
+      await openConsumer(app, browser, screen, libraryLast);
+      const colours = async () => {
+        const { star, onButton, pressed } = await browser.evaluate(readComputedStyles, {
+          star: { button: "Star" },
+          onButton: { button: "Star on Button" },
+          pressed: { testId: "star reference" },
+        });
+        return [star, onButton].map((part) => part.backgroundColor === pressed.backgroundColor);
+      };
+
+      expect(await colours()).toEqual([false, false]);
+      await screen.getByRole("button", "Star", { exact: true }).click();
+      await screen.getByRole("button", "Star on Button", { exact: true }).click();
+      await expect.poll(colours).toEqual([true, true]);
+    });
+
     test(
       "a provider whose theme's primaryColor names another palette, scoped to a wrapper by cssVariablesSelector, themes the library's components inside it, as a StyleX block that reads the primary's alias there sees",
       { tags: ["rule:consumer-own-stylex-classes"] },

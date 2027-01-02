@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const fileInputFixtures = {
   FileInput: {
+    outOfAnAgentsReach: "a file",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

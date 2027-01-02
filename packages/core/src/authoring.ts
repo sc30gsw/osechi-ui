@@ -5,11 +5,14 @@ export { agentField, agentRef } from "#/src/agent-fields.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
 export {
+  announce,
   type Behaviour,
+  bindHold,
   bindSlot,
   carousel,
   collapsible,
   createBehaviour,
+  prepareAnnouncements,
   progress,
 } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";

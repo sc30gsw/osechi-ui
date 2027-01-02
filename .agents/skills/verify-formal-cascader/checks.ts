@@ -37,7 +37,7 @@ export default skillChecks({
     },
     {
       name: "the next column starts at its first option, disabled or not",
-      why: "No step stops on a disabled option.",
+      why: "The next column starts at its first enabled option.",
       edits: [
         {
           file: kernel,
@@ -45,7 +45,7 @@ export default skillChecks({
           with: "    return current === undefined ? path : pathOf(current.children.at(-2) ?? current);",
         },
       ],
-      steps: [modelRun("noStepStopsOnADisabledOption")],
+      steps: [modelRun("theNextColumnIsThatOfTheOption")],
     },
     {
       name: "the dropdown opens where it was left",

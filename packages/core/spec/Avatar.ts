@@ -8,6 +8,7 @@ import {
   loadedOrFailed,
   staticOf,
   testColours,
+  soon,
 } from "#/spec/fixtures.ts";
 import type {
   Children,
@@ -103,7 +104,7 @@ const shown = ({ all }: Rendered) => {
 
 const becomes = async (rendered: Rendered, expected: ReturnType<typeof shown>) => {
   await loadedOrFailed(rendered.all(image)[0]);
-  await expect.poll(() => shown(rendered), { message: "what is shown" }).toEqual(expected);
+  await soon(() => expect(shown(rendered), "what is shown").toEqual(expected));
 };
 
 const holdsTheIcon = ({ at }: Rendered) => {

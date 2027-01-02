@@ -6,10 +6,9 @@ import {
   optionAt,
   page,
   shows,
-  soon,
 } from "#/spec/combobox-reference.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
-import { computed } from "#/spec/fixtures.ts";
+import { computed, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import {
   blurEntry,

@@ -10,8 +10,6 @@ import type {
   Rendered,
 } from "#/spec/format.ts";
 
-export { soon } from "#/spec/fixtures.ts";
-
 export const popoverReference = {
   props: [
     "opened",

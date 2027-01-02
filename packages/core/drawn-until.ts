@@ -14,14 +14,19 @@ export async function drawnUntil(holds: () => boolean, what: string): Promise<vo
   }
 }
 
-const passes = (check: () => void): boolean => {
-  try {
-    check();
-    return true;
-  } catch {
-    return false;
-  }
-};
+type Settled<Value> = Value extends PromiseLike<unknown> ? never : Value;
 
-export const soon = (check: () => void): Promise<void> =>
-  drawnUntil(() => passes(check), "the check fails").catch(check);
+export async function soon<Value>(check: () => Settled<Value>): Promise<Settled<Value>> {
+  let last = check;
+  const passes = (): boolean => {
+    try {
+      const value = check();
+      last = () => value;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  await drawnUntil(passes, "the check fails").catch(() => undefined);
+  return last();
+}

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, soon, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -64,7 +64,7 @@ const shownSides = (found: Found) => {
 };
 
 const showing = (found: Found, sides: readonly string[], says?: string) =>
-  expect.poll(() => shownSides(found), { message: says }).toEqual(sides);
+  soon(() => expect(shownSides(found), says).toEqual(sides));
 
 const place = ({ at }: Found) => Math.round(Math.abs(at(container).scrollLeft));
 
@@ -157,7 +157,7 @@ const entries: readonly Entry[] = [
       const names = () => [start.getAttribute("aria-label"), end.getAttribute("aria-label")];
       expect(names()).toEqual(["Scroll left", "Scroll right"]);
       found.update({ dir: "rtl" });
-      await expect.poll(names).toEqual(["Scroll right", "Scroll left"]);
+      await soon(() => expect(names()).toEqual(["Scroll right", "Scroll left"]));
     },
     status: "holds",
   },
@@ -173,7 +173,7 @@ const entries: readonly Entry[] = [
         );
       expect(names()).toEqual(["Scroll left", "Scroll right"]);
       page.ownerDocument.documentElement.dir = "rtl";
-      await expect.poll(names).toEqual(["Scroll right", "Scroll left"]);
+      await soon(() => expect(names()).toEqual(["Scroll right", "Scroll left"]));
     },
     status: "holds",
   },
@@ -245,7 +245,7 @@ const entries: readonly Entry[] = [
     assert: async (found) => {
       await showing(found, ["end"]);
       const { start, end } = controlsOf(found);
-      await expect.poll(() => start.getAttribute("aria-label")).toBe("Scroll right");
+      await soon(() => expect(start.getAttribute("aria-label")).toBe("Scroll right"));
       expect(end.getAttribute("aria-label")).toBe("Scroll left");
       expect(turnsOf(found), "the chevrons").toEqual([-1, 1]);
       expect(computed(start, "background-image"), "the fade").toContain("to left");
@@ -254,7 +254,7 @@ const entries: readonly Entry[] = [
         found.root.getBoundingClientRect().right,
       );
       end.click();
-      await expect.poll(() => place(found)).toBe(200);
+      await soon(() => expect(place(found)).toBe(200));
       expect(found.at(container).scrollLeft, "to the left").toBeLessThan(0);
     },
     status: "holds",
@@ -268,10 +268,10 @@ const entries: readonly Entry[] = [
       await showing(found, ["end"]);
       const { start, end } = controlsOf(found);
       end.click();
-      await expect.poll(() => place(found), { message: "to the end" }).toBe(200);
+      await soon(() => expect(place(found), "to the end").toBe(200));
       found.update({ scrollAmount: 150 });
       start.click();
-      await expect.poll(() => place(found), { message: "back" }).toBe(50);
+      await soon(() => expect(place(found), "back").toBe(50));
     },
     status: "holds",
   },
@@ -301,9 +301,9 @@ const entries: readonly Entry[] = [
       end.focus();
       expect(document.activeElement, "at first").toBe(end);
       found.update({ showEndControl: false });
-      await expect.poll(() => document.activeElement, { message: "the other" }).toBe(start);
+      await soon(() => expect(document.activeElement, "the other").toBe(start));
       found.update({ showStartControl: false });
-      await expect.poll(() => document.activeElement, { message: "none" }).toBe(document.body);
+      await soon(() => expect(document.activeElement, "none").toBe(document.body));
     },
     status: "holds",
   },
@@ -332,11 +332,11 @@ const entries: readonly Entry[] = [
       expect(computed(content, "-webkit-user-select"), "its text").toBe("none");
       mouse(content, "mousedown", 200);
       mouse(document, "mousemove", 80);
-      await expect.poll(() => content.hasAttribute("data-dragging")).toBe(true);
+      await soon(() => expect(content.hasAttribute("data-dragging")).toBe(true));
       expect(computed(content, "cursor"), "in a drag").toBe("grabbing");
       expect(place(found), "the content").toBe(120);
       mouse(document, "mouseup", 80);
-      await expect.poll(() => content.hasAttribute("data-dragging")).toBe(false);
+      await soon(() => expect(content.hasAttribute("data-dragging")).toBe(false));
     },
     status: "holds",
   },
@@ -437,7 +437,7 @@ const entries: readonly Entry[] = [
       expect(end.getAttribute("aria-label")).toBe("Later");
       end.click();
       expect(heard).toEqual(["pressed"]);
-      await expect.poll(() => place(found)).toBe(200);
+      await soon(() => expect(place(found)).toBe(200));
     },
     status: "holds",
   },
@@ -477,10 +477,10 @@ const entries: readonly Entry[] = [
       const focus = (item: HTMLElement) => item.focus({ focusVisible: true, preventScroll: true });
       focus(third);
       expect(third.matches(":focus-visible"), "focus from the keyboard").toBe(true);
-      await expect.poll(() => place(found), { message: "past the end" }).toBe(50);
+      await soon(() => expect(place(found), "past the end").toBe(50));
       goTo(found, 320);
       focus(fourth);
-      await expect.poll(() => place(found), { message: "before the start" }).toBe(250);
+      await soon(() => expect(place(found), "before the start").toBe(250));
     },
     status: "holds",
   },

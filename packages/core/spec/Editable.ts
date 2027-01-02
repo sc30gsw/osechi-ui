@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { exportedFunction, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { exportedFunction, fixture, unbuilt, soon } from "#/spec/fixtures.ts";
 import type {
   Address,
   ComponentName,
@@ -139,7 +139,7 @@ const rowsHeld = (prop: "minRows" | "maxRows", says: string, value: string): Ent
   assert: async (rendered) => {
     for (const rows of [3, 4]) {
       rendered.update({ [prop]: rows });
-      await expect.poll(() => rowsShown(rendered), { message: prop }).toBe(rows);
+      await soon(() => expect(rowsShown(rendered), prop).toBe(rows));
     }
   },
   status: "holds",
@@ -431,7 +431,7 @@ const entries: readonly Entry[] = [
         ["1", 1],
       ] as const) {
         typed(rendered, lines, text);
-        await expect.poll(() => rowsShown(rendered), { message: "its text" }).toBe(rows);
+        await soon(() => expect(rowsShown(rendered), "its text").toBe(rows));
       }
     },
     status: "holds",

@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, exportedFunction, fixture } from "#/spec/fixtures.ts";
+import { computed, exportedFunction, fixture, soon } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
@@ -136,9 +136,7 @@ function controlsOf(
 }
 
 async function writes(scheme: string, when: string): Promise<void> {
-  await expect
-    .poll(() => schemeRoot().getAttribute(schemeAttribute), { message: when })
-    .toBe(scheme);
+  await soon(() => expect(schemeRoot().getAttribute(schemeAttribute), when).toBe(scheme));
 }
 
 function stopsSeen(container: HTMLElement) {
@@ -339,10 +337,10 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
             }),
           );
           const written = () => root.getAttribute(schemeAttribute);
-          await expect.poll(written, { message: "a light system" }).toBe("light");
+          await soon(() => expect(written(), "a light system").toBe("light"));
           system.matches = true;
           system.dispatchEvent(new Event("change"));
-          await expect.poll(written, { message: "a dark system" }).toBe("dark");
+          await soon(() => expect(written(), "a dark system").toBe("dark"));
         } finally {
           media.mockRestore();
         }
@@ -415,7 +413,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         const { colorScheme, setColorScheme } = controlsOf(rendered);
         for (const scheme of ["dark", "light", "auto"] as const) {
           setColorScheme(scheme);
-          await expect.poll(colorScheme, { message: "held" }).toBe(scheme);
+          await soon(() => expect(colorScheme(), "held").toBe(scheme));
           expect(localStorage.getItem(storageKey), "stored").toBe(scheme);
         }
       },
@@ -503,11 +501,12 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         using stops = stopsSeen(rendered.container);
         setColorScheme("dark");
         await writes("dark", "set");
-        await expect
-          .poll(() => rendered.container.querySelector(stoppedTransitions), {
-            message: "after the change",
-          })
-          .toBeNull();
+        await soon(() =>
+          expect(
+            rendered.container.querySelector(stoppedTransitions),
+            "after the change",
+          ).toBeNull(),
+        );
         expect(stops.nonces, "the nonce of the one stop").toEqual(["spec-nonce"]);
       },
       status: "holds",

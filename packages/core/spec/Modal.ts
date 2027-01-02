@@ -1,4 +1,4 @@
-import { expect, vi } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 import {
   atRest,
   compoundModal,
@@ -8,6 +8,7 @@ import {
   modal,
   unbuilt,
   pixelsInRem,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { FunctionSpec } from "#/spec/format.ts";
 import { modalBehaviour } from "#/spec/modal-behaviour.ts";
@@ -772,7 +773,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         );
         expect(endsOfTheMove(content), "entering").toEqual(["scale(1.05)", "none"]);
         update({ opened: false });
-        await vi.waitFor(() => expect(endsOfTheMove(content)[1], "leaving").toBe("scale(0.95)"));
+        await soon(() => expect(endsOfTheMove(content)[1], "leaving").toBe("scale(0.95)"));
       },
       status: "holds",
     },
@@ -877,7 +878,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           update({ opened: false });
           expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
           expect(closesEnds, "as it closes").toEqual([]);
-          await vi.waitFor(() => expect(closesEnds, "once it has closed").toEqual(["exit"]));
+          await soon(() => expect(closesEnds, "once it has closed").toEqual(["exit"]));
           expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
         } finally {
           closesEnds.length = 0;

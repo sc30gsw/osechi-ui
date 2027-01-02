@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, soon, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -79,9 +79,9 @@ const entries: readonly Entry[] = [
     about: "prop repeat",
     fixture: marquee({ w: 390 }),
     assert: async ({ all, update }) => {
-      await expect.poll(() => all(group).length, { message: "390 pixels wide" }).toBe(5);
+      await soon(() => expect(all(group).length, "390 pixels wide").toBe(5));
       update({ w: 200 });
-      await expect.poll(() => all(group).length, { message: "200 pixels wide" }).toBe(4);
+      await soon(() => expect(all(group).length, "200 pixels wide").toBe(4));
     },
     status: "holds",
   },
@@ -102,7 +102,7 @@ const entries: readonly Entry[] = [
     about: "prop repeat",
     fixture: marquee({ w: undefined, orientation: "vertical", mah: 100 }),
     assert: async ({ all }) => {
-      await expect.poll(() => all(group).length).toBe(5);
+      await soon(() => expect(all(group).length).toBe(5));
     },
     status: "holds",
   },
@@ -115,7 +115,7 @@ const entries: readonly Entry[] = [
       const parent = root.parentElement;
       if (parent === null) throw new Error("the marquee stands nowhere");
       parent.style.cssText = "display: flex; width: 389.5px";
-      await expect.poll(() => all(group).length).toBe(5);
+      await soon(() => expect(all(group).length).toBe(5));
     },
     status: "holds",
   },
@@ -138,9 +138,9 @@ const entries: readonly Entry[] = [
     about: "prop gap",
     fixture: marquee({ gap: 100, w: 390 }),
     assert: async ({ all, update }) => {
-      await expect.poll(() => all(group).length).toBe(4);
+      await soon(() => expect(all(group).length).toBe(4));
       update({ gap: 0 });
-      await expect.poll(() => all(group).length).toBe(6);
+      await soon(() => expect(all(group).length).toBe(6));
     },
     status: "holds",
   },
@@ -150,7 +150,7 @@ const entries: readonly Entry[] = [
     about: "prop repeat",
     fixture: marquee({ w: 390, style: { transform: "scale(0)" } }),
     assert: async ({ all }) => {
-      await expect.poll(() => all(group).length).toBe(5);
+      await soon(() => expect(all(group).length).toBe(5));
     },
     status: "holds",
   },
@@ -172,11 +172,11 @@ const entries: readonly Entry[] = [
     about: "prop repeat",
     fixture: marquee({ repeat: 6 }),
     assert: async ({ all, update }) => {
-      await expect.poll(() => all(group).length).toBe(6);
+      await soon(() => expect(all(group).length).toBe(6));
       update({ repeat: 0, w: 50 });
-      await expect.poll(() => all(group).length, { message: "0" }).toBe(2);
+      await soon(() => expect(all(group).length, "0").toBe(2));
       update({ repeat: Number.NaN });
-      await expect.poll(() => all(group).length, { message: "not a number" }).toBe(4);
+      await soon(() => expect(all(group).length, "not a number").toBe(4));
     },
     status: "holds",
   },
@@ -191,9 +191,9 @@ const entries: readonly Entry[] = [
     }),
     assert: async ({ all, root, update }) => {
       const told = () => Number(root.style.getPropertyValue("--copies"));
-      await expect.poll(told).toBe(4);
+      await soon(() => expect(told()).toBe(4));
       update({ repeat: 7 });
-      await expect.poll(told, { message: "after a change" }).toBe(7);
+      await soon(() => expect(told(), "after a change").toBe(7));
       expect(all(group), "the drawn copies").toHaveLength(told());
     },
     status: "holds",
@@ -205,7 +205,7 @@ const entries: readonly Entry[] = [
     fixture: unbuilt("Marquee", { repeat: 2, w: 50 }, [unbuilt("Button", {}, "Order")]),
     assert: async ({ all }) => {
       const stops = () => all(group).map((copy) => copy.querySelector("button")?.tabIndex);
-      await expect.poll(stops).toEqual([0, -1]);
+      await soon(() => expect(stops()).toEqual([0, -1]));
     },
     status: "holds",
   },
@@ -265,7 +265,7 @@ const entries: readonly Entry[] = [
       expect(drawn.length, "the copies drawn").toBe(1);
       expect(getComputedStyle(root, "::after").content, "the fade").toBe("none");
       root.scrollLeft = 1000;
-      await expect.poll(() => root.scrollLeft, { message: "the end" }).toBe(300);
+      await soon(() => expect(root.scrollLeft, "the end").toBe(300));
       expect(getComputedStyle(root).overflowX, "by the user too").toBe("auto");
     },
     status: "holds",
@@ -368,7 +368,7 @@ const entries: readonly Entry[] = [
     about: "variable --marquee-repeat",
     fixture: marquee({ repeat: 5 }),
     assert: async ({ root }) => {
-      await expect.poll(() => computed(root, "--marquee-repeat")).toBe("5");
+      await soon(() => expect(computed(root, "--marquee-repeat")).toBe("5"));
     },
     status: "holds",
   },

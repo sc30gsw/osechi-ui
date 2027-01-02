@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture } from "#/spec/fixtures.ts";
+import { computed, fixture, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { entriesOverInputBase } from "#/spec/field-members.ts";
 
@@ -663,12 +663,12 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container, update }) => {
       expect(isOpen(container), "at first").toBe(false);
       fieldsIn(root)[0].focus();
-      await expect.poll(() => isOpen(container)).toBe(true);
+      await soon(() => expect(isOpen(container)).toBe(true));
       fieldsIn(root)[1].focus();
       await settled();
       expect(isOpen(container), "another field").toBe(true);
       fieldsIn(root)[1].blur();
-      await expect.poll(() => isOpen(container)).toBe(false);
+      await soon(() => expect(isOpen(container)).toBe(false));
       for (const props of [{ type: "duration" }, { type: "time", readOnly: true }]) {
         update(props);
         fieldsIn(root)[0].focus();
@@ -689,7 +689,7 @@ const dropdownEntries: readonly Entry[] = [
     }),
     assert: async ({ root, container }) => {
       fieldsIn(root)[0].focus();
-      await expect.poll(() => isOpen(container)).toBe(true);
+      await soon(() => expect(isOpen(container)).toBe(true));
       const [dropdown] = partsOf(container, "dropdown");
       expect(dropdown.getAttribute("p"), "p").toBe("5");
       expect(dropdown.getAttribute("data-given"), "data-given").toBe("v");
@@ -704,7 +704,7 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container }) => {
       heard.length = 0;
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(3);
+      await soon(() => expect(partsOf(container, "controlsList")).toHaveLength(3));
       const lists = partsOf(container, "controlsList");
       expect(lists.map((list) => textsOf([...list.children]))).toEqual([
         ["01", "07"],
@@ -738,7 +738,7 @@ const dropdownEntries: readonly Entry[] = [
     fixture: picker({ ...inlineDropdown, minutesStep: 20, reverseTimeControlsList: true }),
     assert: async ({ root, container }) => {
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(2);
+      await soon(() => expect(partsOf(container, "controlsList")).toHaveLength(2));
       expect(textsOf([...partsOf(container, "controlsList")[1].children])).toEqual([
         "40",
         "20",
@@ -755,9 +755,9 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container, update }) => {
       heard.length = 0;
       fieldsIn(root)[0].focus();
-      await expect
-        .poll(() => textsOf(partsOf(container, "presetControl")))
-        .toEqual(["10:00 AM", "6:30 PM"]);
+      await soon(() =>
+        expect(textsOf(partsOf(container, "presetControl"))).toEqual(["10:00 AM", "6:30 PM"]),
+      );
       partsOf(container, "presetControl")[1].click();
       expect(heard, "without the seconds that no field shows").toEqual(["18:30"]);
       expect(shown(root)).toEqual(["06", "30", "PM"]);
@@ -765,7 +765,7 @@ const dropdownEntries: readonly Entry[] = [
       expect(isOpen(container), "still open").toBe(true);
       update({ closeDropdownOnPresetSelect: true });
       partsOf(container, "presetControl")[0].click();
-      await expect.poll(() => isOpen(container)).toBe(false);
+      await soon(() => expect(isOpen(container)).toBe(false));
     },
   },
   {
@@ -777,7 +777,7 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container }) => {
       heard.length = 0;
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(1);
+      await soon(() => expect(partsOf(container, "presetControl")).toHaveLength(1));
       partsOf(container, "presetControl")[0].click();
       expect(heard).toEqual(["10:30:00"]);
     },
@@ -812,7 +812,7 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container }) => {
       heard.length = 0;
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(4);
+      await soon(() => expect(partsOf(container, "presetControl")).toHaveLength(4));
       const presets = partsOf(container, "presetControl");
       const disabled = presets.map((preset) => preset.getAttribute("aria-disabled"));
       expect(disabled).toEqual(["true", null, null, "true"]);
@@ -842,7 +842,7 @@ const dropdownEntries: readonly Entry[] = [
     assert: async ({ root, container }) => {
       heard.length = 0;
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(3);
+      await soon(() => expect(partsOf(container, "controlsList")).toHaveLength(3));
       const [hours, minutes, periods] = partsOf(container, "controlsList");
       const disabledIn = (list: HTMLElement) =>
         textsOf([...list.querySelectorAll('[aria-disabled="true"]')]);
@@ -868,14 +868,14 @@ const dropdownEntries: readonly Entry[] = [
     fixture: picker(inlineDropdown),
     assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
-      await expect.poll(() => isOpen(container)).toBe(true);
+      await soon(() => expect(isOpen(container)).toBe(true));
       press(root, "Escape");
-      await expect.poll(() => isOpen(container)).toBe(false);
+      await soon(() => expect(isOpen(container)).toBe(false));
       expect(focusedIn(root), "the focus").toBe(0);
       fieldsIn(root)[0].blur();
       update({ popoverProps: { withinPortal: false, closeOnEscape: false } });
       fieldsIn(root)[0].focus();
-      await expect.poll(() => isOpen(container)).toBe(true);
+      await soon(() => expect(isOpen(container)).toBe(true));
       press(root, "Escape");
       await settled();
       expect(isOpen(container), "turned off").toBe(true);
@@ -893,7 +893,7 @@ const dropdownEntries: readonly Entry[] = [
     }),
     assert: async ({ root, container }) => {
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "control")).toHaveLength(24 + 60);
+      await soon(() => expect(partsOf(container, "control")).toHaveLength(24 + 60));
     },
   },
   {
@@ -910,9 +910,9 @@ const dropdownEntries: readonly Entry[] = [
     }),
     assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
-      await expect
-        .poll(() => textsOf(partsOf(container, "presetsGroupLabel")))
-        .toEqual(["Morning", "Evening"]);
+      await soon(() =>
+        expect(textsOf(partsOf(container, "presetsGroupLabel"))).toEqual(["Morning", "Evening"]),
+      );
       expect(textsOf(partsOf(container, "presetsGroup"))).toEqual([
         "Morning09:00",
         "Evening18:0019:00",
@@ -984,9 +984,11 @@ const labelEntries = (["minutesInputLabel", "secondsInputLabel", "amPmInputLabel
     assert: async ({ root, container }) => {
       expect(attributesOf(root, "aria-label")[before + 1]).toBe("Own name");
       fieldsIn(root)[0].focus();
-      await expect
-        .poll(() => partsOf(container, "controlsList")[before + 1]?.getAttribute("aria-label"))
-        .toBe("Own name");
+      await soon(() =>
+        expect(partsOf(container, "controlsList")[before + 1]?.getAttribute("aria-label")).toBe(
+          "Own name",
+        ),
+      );
     },
   }),
 );
@@ -1114,7 +1116,7 @@ const formEntries: readonly Entry[] = [
       fieldsIn(root)[2].focus();
       press(root, "ArrowUp");
       expect(shown(root)[2]).toBe("20");
-      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(3);
+      await soon(() => expect(partsOf(container, "controlsList")).toHaveLength(3));
       expect(textsOf([...partsOf(container, "controlsList")[2].children])).toEqual([
         "00",
         "20",
@@ -1197,7 +1199,7 @@ const openedEntries: readonly Entry[] = [
           ]),
         );
       fieldsIn(root)[0].focus();
-      await expect.poll(() => counted(shownWithLists)).toEqual(shownWithLists);
+      await soon(() => expect(counted(shownWithLists)).toEqual(shownWithLists));
       update(morning);
       expect(counted(shownWithPresets), "with presets").toEqual(shownWithPresets);
     },
@@ -1214,7 +1216,7 @@ const openedEntries: readonly Entry[] = [
           .slice(0, 1)
           .map((element) => getComputedStyle(element).fontSize);
       fieldsIn(root)[0].focus();
-      await expect.poll(sizes).toEqual(["12px"]);
+      await soon(() => expect(sizes()).toEqual(["12px"]));
       update({ size: "xl" });
       expect(sizes()).toEqual(["20px"]);
     },
@@ -1227,9 +1229,11 @@ const openedEntries: readonly Entry[] = [
     fixture: picker({ ...inlineDropdown, maxDropdownContentHeight: 90 }),
     assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
-      await expect
-        .poll(() => partsOf(container, "scrollarea").map(({ offsetHeight }) => offsetHeight))
-        .toEqual([90, 90]);
+      await soon(() =>
+        expect(partsOf(container, "scrollarea").map(({ offsetHeight }) => offsetHeight)).toEqual([
+          90, 90,
+        ]),
+      );
       update({ presets: Array.from({ length: 40 }, (_, minutes) => `10:${10 + minutes}`) });
       expect(partsOf(container, "scrollarea")[0].offsetHeight, "presets").toBe(90);
     },
@@ -1242,9 +1246,9 @@ const openedEntries: readonly Entry[] = [
     fixture: picker({ ...inlineDropdown, scrollAreaProps: { id: "times" } }),
     assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
-      await expect
-        .poll(() => partsOf(container, "scrollarea").map(({ id }) => id))
-        .toEqual(["times", "times"]);
+      await soon(() =>
+        expect(partsOf(container, "scrollarea").map(({ id }) => id)).toEqual(["times", "times"]),
+      );
       update(morning);
       expect(
         partsOf(container, "scrollarea").map(({ id }) => id),
@@ -1260,13 +1264,13 @@ const openedEntries: readonly Entry[] = [
     fixture: picker({ ...inlineDropdown, presets: ["10:00", "11:00"] }),
     assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
-      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(2);
+      await soon(() => expect(partsOf(container, "presetControl")).toHaveLength(2));
       partsOf(container, "presetControl")[0].click();
       await settled();
       expect(isOpen(container), "without it").toBe(true);
       update({ closeDropdownOnPresetSelect: true });
       partsOf(container, "presetControl")[1].click();
-      await expect.poll(() => isOpen(container)).toBe(false);
+      await soon(() => expect(isOpen(container)).toBe(false));
       expect(shown(root)).toEqual(["11", "00"]);
     },
   },

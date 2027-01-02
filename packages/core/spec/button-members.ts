@@ -8,6 +8,7 @@ import {
   testColours,
   unbuilt,
   pixelsInRem,
+  soon,
 } from "#/spec/fixtures.ts";
 import {
   type About,
@@ -1042,9 +1043,9 @@ export function handedOnEntriesOf<R extends Reference>({
         assert: async ({ root, update }: Rendered) => {
           const before = read(root);
           update({ [prop]: given });
-          await expect.poll(() => read(root)).not.toEqual(before);
+          await soon(() => expect(read(root)).not.toEqual(before));
           update({ [prop]: undefined });
-          await expect.poll(() => read(root)).toEqual(before);
+          await soon(() => expect(read(root)).toEqual(before));
         },
         status: "holds",
       };

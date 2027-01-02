@@ -1,12 +1,11 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, testColours, unbuilt, systemColor } from "#/spec/fixtures.ts";
+import { atRest, computed, testColours, unbuilt, systemColor, soon } from "#/spec/fixtures.ts";
 import type { Rendered } from "#/spec/format.ts";
 import {
   boxOf,
   near,
   shownTooltip,
   shows,
-  soon,
   targetOf,
   type TooltipEntry,
 } from "#/spec/tooltip-reference.ts";

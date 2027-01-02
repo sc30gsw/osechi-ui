@@ -1,5 +1,5 @@
-import { expect, vi } from "vite-plus/test";
-import { unbuilt } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import { soon, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, FunctionEntry, Node, Props, Reference, Rendered } from "#/spec/format.ts";
 
 export const tooltipReference = {
@@ -103,9 +103,7 @@ export const isShown = (tooltipShown: HTMLElement): boolean =>
   tooltipShown.matches(":popover-open") && tooltipShown.checkVisibility();
 
 export const shows = ({ root }: Pick<Rendered, "root">, is = true) =>
-  vi.waitFor(() => expect(isShown(root), "the tooltip is shown").toBe(is));
-
-export const soon = (check: () => void) => vi.waitFor(check);
+  soon(() => expect(isShown(root), "the tooltip is shown").toBe(is));
 
 export const boxOf = (element: Element) => element.getBoundingClientRect();
 

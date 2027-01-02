@@ -8,6 +8,7 @@ import {
   modal,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
 import { escape, focused, isOpen, plain, press, scrollLocked } from "#/spec/modal-actions.ts";
@@ -71,9 +72,9 @@ function closingEntry({ given = {}, children, calls, act, ...entry }: Closing): 
     fixture: shown,
     assert: async (rendered) => {
       closes.mockClear();
-      await vi.waitFor(() => expect(isOpen(rendered.at({ part: "content" })), "open").toBe(true));
+      await soon(() => expect(isOpen(rendered.at({ part: "content" })), "open").toBe(true));
       await act(rendered);
-      if (calls > 0) await vi.waitFor(() => expect(closes).toHaveBeenCalled());
+      if (calls > 0) await soon(() => expect(closes).toHaveBeenCalled());
       else await atRest();
       expect(closes, "calls of onClose").toHaveBeenCalledTimes(calls);
     },
@@ -94,7 +95,7 @@ function separateStacks(): ModalEntry {
     fixture: fixture("Box", {}, [stackWith("first"), stackWith("second")]),
     assert: async ({ all }) => {
       const shown = () => all({ of: "Modal", part: "content" }).map(isOpen);
-      await vi.waitFor(() => expect(shown(), "open").toEqual([true, true]));
+      await soon(() => expect(shown(), "open").toEqual([true, true]));
       closes.first.mockClear();
       closes.second.mockClear();
       escape();
@@ -261,7 +262,7 @@ const focusEntries = focusing.map(({ id, says, first, children }): ModalEntry =>
   fixture: plain({ opened: false, withCloseButton: false }, children),
   assert: async ({ update }) => {
     update({ opened: true });
-    await vi.waitFor(() => expect(focused()?.textContent, "the focused element").toBe(first));
+    await soon(() => expect(focused()?.textContent, "the focused element").toBe(first));
   },
   status: "holds",
 }));
@@ -349,7 +350,7 @@ const looks: readonly ModalEntry[] = [
       const overlay = at({ part: "overlay" });
       expect(document.elementFromPoint(1, 1), "at the page's corner while open").toBe(overlay);
       update({ opened: false });
-      await vi.waitFor(() => expect(isOpen(overlay), "shown").toBe(false));
+      await soon(() => expect(isOpen(overlay), "shown").toBe(false));
       expect(document.elementFromPoint(1, 1), "once closed").not.toBe(overlay);
     },
     status: "holds",
@@ -799,10 +800,10 @@ const accessibility: readonly ModalEntry[] = [
     fixture: plain(),
     assert: ({ at }) =>
       withBehind(async (outside) => {
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(at({ part: "content" }).contains(focused()), "focus inside").toBe(true),
         );
-        await vi.waitFor(() => expect(scrollLocked(), "locked").toBe(true));
+        await soon(() => expect(scrollLocked(), "locked").toBe(true));
         outside.focus();
         await atRest();
         expect(focused(), "focus on the page behind").not.toBe(outside);
@@ -834,9 +835,9 @@ const accessibility: readonly ModalEntry[] = [
         opener.focus();
         update({ opened: true });
         const content = at({ part: "content" });
-        await vi.waitFor(() => expect(content.contains(focused()), "inside").toBe(true));
+        await soon(() => expect(content.contains(focused()), "inside").toBe(true));
         update({ opened: false });
-        await vi.waitFor(() => expect(isOpen(content), "shown").toBe(false));
+        await soon(() => expect(isOpen(content), "shown").toBe(false));
         await atRest();
         expect(focused() === opener, "focus on the opener").toBe(returnFocus);
       }),
@@ -852,9 +853,9 @@ const accessibility: readonly ModalEntry[] = [
         opener.focus();
         update({ opened: true });
         const content = at({ part: "content" });
-        await vi.waitFor(() => expect(content.contains(focused()), "inside").toBe(true));
+        await soon(() => expect(content.contains(focused()), "inside").toBe(true));
         update({ opened: false });
-        await vi.waitFor(() => expect(focused() === opener, "on the opener").toBe(true));
+        await soon(() => expect(focused() === opener, "on the opener").toBe(true));
       }),
     status: "holds",
     decision: "Q525",
@@ -897,9 +898,9 @@ const accessibility: readonly ModalEntry[] = [
     about: "prop lockScroll",
     fixture: plain(),
     assert: async ({ update }) => {
-      await vi.waitFor(() => expect(scrollLocked(), "open").toBe(true));
+      await soon(() => expect(scrollLocked(), "open").toBe(true));
       update({ opened: false });
-      await vi.waitFor(() => expect(scrollLocked(), "closed").toBe(false));
+      await soon(() => expect(scrollLocked(), "closed").toBe(false));
     },
     status: "holds",
   },

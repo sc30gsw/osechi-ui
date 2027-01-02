@@ -1,5 +1,13 @@
-import { expect, vi } from "vite-plus/test";
-import { atRest, computed, drawnUntil, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import {
+  atRest,
+  computed,
+  drawnUntil,
+  fixture,
+  testColours,
+  unbuilt,
+  soon,
+} from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -239,7 +247,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         calls.length = 0;
         update({ expanded: false });
         expect(calls, "at the change").toEqual(["start"]);
-        await vi.waitFor(() => expect(calls, "after the transition").toEqual(["start", "end"]));
+        await soon(() => expect(calls, "after the transition").toEqual(["start", "end"]));
       },
       status: "holds",
     },
@@ -328,7 +336,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       fixture: given({ style: "margin: 1px; margin-top: 2px; color: rgb(1, 2, 3) !important" }),
       assert: async ({ root, update }) => {
         const measured = () => root.style.getPropertyValue("--collapsible-panel-height");
-        await vi.waitFor(() => expect(measured(), "the size").toBe("auto"));
+        await soon(() => expect(measured(), "the size").toBe("auto"));
         expect(root.style.getPropertyPriority("color"), "!important").toBe("important");
         expect(computed(root, "margin-top"), "the longhand").toBe("2px");
         update({ style: "margin: 5px; margin-top: 2px" });
@@ -483,7 +491,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: async ({ update }) => {
         calls.length = 0;
         update({ expanded: false });
-        await vi.waitFor(() => expect(calls, "the calls").toEqual(["start", "end"]));
+        await soon(() => expect(calls, "the calls").toEqual(["start", "end"]));
       },
       status: "holds",
     },
@@ -495,9 +503,9 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, update }) => {
         expect(computed(root, "transition-duration"), "the duration").toBe("0s");
         update({ expanded: true });
-        await vi.waitFor(() => expect(root.offsetHeight, "the height").toBeGreaterThan(0));
+        await soon(() => expect(root.offsetHeight, "the height").toBeGreaterThan(0));
         update({ expanded: false });
-        await vi.waitFor(() => expect(root.checkVisibility(), "shown").toBe(false));
+        await soon(() => expect(root.checkVisibility(), "shown").toBe(false));
       },
       status: "holds",
     },
@@ -545,7 +553,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, update }) => {
         update({ expanded: true });
         expect(computed(root, "display"), "expanding").toBe("block");
-        await vi.waitFor(() => expect(computed(root, "display"), "expanded").toBe("flex"));
+        await soon(() => expect(computed(root, "display"), "expanded").toBe("flex"));
       },
       status: "holds",
     },
@@ -560,7 +568,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         expect(root.hasAttribute("data-moving"), "expanding").toBe(true);
         await drawnUntil(() => !root.hasAttribute("data-moving"), "it is still expanding");
         container.style.display = "";
-        await vi.waitFor(() => expect(root.offsetHeight, "the height").toBe(40));
+        await soon(() => expect(root.offsetHeight, "the height").toBe(40));
       },
       status: "holds",
     },

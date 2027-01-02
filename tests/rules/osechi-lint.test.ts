@@ -98,6 +98,20 @@ test("a timer with a delay is refused in core's specs, browser tests and their h
   expect(await filesRefused(timedWait, files)).toEqual(files.slice(2));
 });
 
+const clockWait = "no-clock-wait";
+
+test("a wait that gives up after the default second is found, through waitFor, waitUntil and poll, and one that counts drawn frames or states its own limit is not", async () => {
+  expect(await linesFoundIn(clockWait, fixture(`${clockWait}.broken.txt`))).toEqual([
+    1, 2, 3, 4, 5,
+  ]);
+  expect(await linesFoundIn(clockWait, fixture(`${clockWait}.clean.txt`))).toEqual([]);
+});
+
+test("a wait that gives up after the default second is refused in core's specs", async () => {
+  const files = ["packages/core/tests/waits.browser.test.ts", "packages/core/spec/waits.ts"];
+  expect(await filesRefused(clockWait, files)).toEqual(files.slice(1));
+});
+
 const unroundedSize = "no-unrounded-size";
 
 test("a size read from an element's box and compared exactly is found, as IconButton's test had it, through a variable, a helper of the file, a list or a loop, and one that is rounded, compared within a distance, compared with null or read through another file, and a position, are not", async () => {

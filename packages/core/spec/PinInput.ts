@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, radiusLengths, unbuilt, soon } from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
   type FunctionSpec,
@@ -372,9 +372,9 @@ const cellEntries: readonly Entry[] = [
     fixture: pin(),
     assert: async ({ root }) => {
       inputsIn(root)[1].focus();
-      await expect.poll(() => attributeOf(root, "placeholder")).toEqual(["○", "", "○", "○"]);
+      await soon(() => expect(attributeOf(root, "placeholder")).toEqual(["○", "", "○", "○"]));
       inputsIn(root)[1].blur();
-      await expect.poll(() => attributeOf(root, "placeholder")).toEqual(each(root, "○"));
+      await soon(() => expect(attributeOf(root, "placeholder")).toEqual(each(root, "○")));
     },
   },
   {
@@ -384,7 +384,7 @@ const cellEntries: readonly Entry[] = [
     about: "prop autoFocus",
     fixture: pin({ autoFocus: true }),
     assert: async ({ root }) => {
-      await expect.poll(() => focusedIn(root)).toBe(0);
+      await soon(() => expect(focusedIn(root)).toBe(0));
     },
   },
   {
@@ -488,11 +488,9 @@ const cellEntries: readonly Entry[] = [
       press(root, 1, "ArrowLeft");
       expect(focusedIn(root), "a handler that prevents the default").toBe(1);
       expect(heard.others, "the handlers").toEqual(["ArrowRight", "ArrowLeft"]);
-      await expect
-        .poll(() => inputsIn(root)[1].placeholder, {
-          message: "an onFocus that prevents the default",
-        })
-        .toBe("");
+      await soon(() =>
+        expect(inputsIn(root)[1].placeholder, "an onFocus that prevents the default").toBe(""),
+      );
       paste(root, 1, "12");
       expect(shown(root), "an onPaste that prevents it").toEqual(["", "", "", ""]);
       forget();

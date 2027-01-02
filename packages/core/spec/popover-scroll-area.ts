@@ -5,6 +5,7 @@ import {
   givesBackItsEntry,
   innerOf,
   pixelsInRem,
+  soon,
   staticOf,
   unbuilt,
 } from "#/spec/fixtures.ts";
@@ -16,7 +17,6 @@ import {
   opened,
   type PopoverEntry,
   shows,
-  soon,
 } from "#/spec/popover-reference.ts";
 
 const name = "PopoverScrollArea";

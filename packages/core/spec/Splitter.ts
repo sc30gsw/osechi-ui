@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, unbuilt, soon } from "#/spec/fixtures.ts";
 import type {
   ContractId,
   Fixture,
@@ -501,7 +501,7 @@ const entries: readonly Entry[] = [
       const colour = () => computed(handleOf(rendered), "background-color");
       expect(colour(), "salmon").toBe("rgb(250, 128, 114)");
       update({ handleColor: "rebeccapurple" });
-      await expect.poll(colour, { message: "rebeccapurple" }).toBe("rgb(102, 51, 153)");
+      await soon(() => expect(colour(), "rebeccapurple").toBe("rgb(102, 51, 153)"));
     },
   },
   {

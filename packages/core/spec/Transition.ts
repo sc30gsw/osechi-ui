@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { fixture, framesDrawn, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, framesDrawn, givesBackItsEntry, unbuilt, soon } from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionSpec,
@@ -238,7 +238,7 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         update({ mounted: false });
         expect(root.isConnected, "in the document as the exit starts").toBe(true);
         await hears(calls, ["onExit in the document", "onExited in the document"]);
-        await vi.waitFor(() => expect(root.isConnected, "in the document").toBe(false));
+        await soon(() => expect(root.isConnected, "in the document").toBe(false));
       },
       status: "holds",
     },
@@ -264,7 +264,7 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         await hears(calls, ["onEnter shown", "onEntered shown"]);
         update({ mounted: false });
         await hears(calls, ["onEnter shown", "onEntered shown", "onExit shown", "onExited shown"]);
-        await vi.waitFor(() => expect(root.checkVisibility(), "shown").toBe(false));
+        await soon(() => expect(root.checkVisibility(), "shown").toBe(false));
         expect(container.contains(root), "the same child").toBe(true);
       },
       status: "holds",
@@ -318,7 +318,7 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         const both = "10px 20px; opacity, color";
         expect(seen().replace(" 0px;", ";"), "shown").toBe(`1; rgb(1, 2, 3); ${both}`);
         update({ mounted: false });
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(
             calls.map((call) => call.replace(" 0px;", ";")),
             "exiting",
@@ -448,8 +448,8 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         const calls = heard(opacityOf(root));
         update({ mounted: true });
         expect(root.checkVisibility(), "shown in the update").toBe(false);
-        await vi.waitFor(() => expect(calls[0], "the first handler").toBe("onEnter at 0"));
-        await vi.waitFor(() => expect(root.style.opacity, "opacity").toBe("1"));
+        await soon(() => expect(calls[0], "the first handler").toBe("onEnter at 0"));
+        await soon(() => expect(root.style.opacity, "opacity").toBe("1"));
       },
       status: "holds",
     },
@@ -517,7 +517,7 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         const calls = heard(() => `at ${root.style.opacity} over ${root.style.transitionDuration}`);
         update({ mounted: false });
         await hears(calls, ["onExit at 1 over 60ms", "onExited at 1 over 60ms"]);
-        await vi.waitFor(() => expect(root.checkVisibility(), "shown").toBe(false));
+        await soon(() => expect(root.checkVisibility(), "shown").toBe(false));
       },
       status: "holds",
     },

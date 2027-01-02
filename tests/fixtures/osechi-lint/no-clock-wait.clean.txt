@@ -1,0 +1,5 @@
+await soon(() => expect(width()).toBe(90));
+await vi.waitFor(() => expect(width()).toBe(90), { timeout: 3000 });
+await vi.waitFor(() => expect(width()).toBe(90), 4000);
+await expect.poll(width, { message: "the width", timeout: 3000 }).toBe(90);
+await server.waitFor(() => width() === 90);

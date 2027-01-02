@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, framesDrawn, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, framesDrawn, unbuilt, soon } from "#/spec/fixtures.ts";
 import { escape, press } from "#/spec/modal-actions.ts";
 import {
   boxOf,
@@ -10,7 +10,6 @@ import {
   pointerLeaves,
   shownTooltip,
   shows,
-  soon,
   targetAt,
   targetOf,
   type TooltipEntry,

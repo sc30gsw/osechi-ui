@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { cities, fieldOf, optionField, pillsOf } from "#/spec/combobox-option-field.ts";
-import { key, soon } from "#/spec/combobox-reference.ts";
+import { key } from "#/spec/combobox-reference.ts";
+import { soon } from "#/spec/fixtures.ts";
 import type { Rendered } from "#/spec/format.ts";
 import type { IdOf, MemberEntry } from "#/spec/system-props.ts";
 

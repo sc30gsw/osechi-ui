@@ -18,9 +18,9 @@ import {
   optionsOf,
   page,
   shows,
-  soon,
 } from "#/spec/combobox-reference.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
+import { soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import { hiddenOf, pillEntries, removeButtonsOf } from "#/spec/combobox-pills.ts";
 

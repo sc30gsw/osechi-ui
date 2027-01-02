@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed } from "#/spec/fixtures.ts";
+import { atRest, computed, soon } from "#/spec/fixtures.ts";
 import type { Rendered } from "#/spec/format.ts";
 import {
   item,
@@ -11,7 +11,6 @@ import {
   openedMenu,
 } from "#/spec/menu-reference.ts";
 import { escape } from "#/spec/modal-actions.ts";
-import { soon } from "#/spec/popover-reference.ts";
 
 const heard: string[] = [];
 

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { unbuilt } from "#/spec/fixtures.ts";
+import { unbuilt, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 import { inTheNextTask } from "#/spec/inline-control-readings.ts";
@@ -236,7 +236,7 @@ const entries: readonly Entry[] = [
       resetRef: (reset: () => void) => setTimeout(reset),
     }),
     assert: async (field) => {
-      await expect.poll(() => textOf(field)).toBe("");
+      await soon(() => expect(textOf(field)).toBe(""));
     },
     status: "holds",
   },

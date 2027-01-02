@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { soon } from "#/spec/fixtures.ts";
 import {
   combobox,
   type ComboboxEntry,
@@ -10,7 +11,6 @@ import {
   optionAt,
   page,
   shows,
-  soon,
   type StoreOptions,
   targetOf,
   withStore,

@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, unbuilt } from "#/spec/fixtures.ts";
+import { computed, unbuilt, soon } from "#/spec/fixtures.ts";
 import type {
   ContractId,
   Fixture,
@@ -87,15 +87,11 @@ const entries: readonly Entry[] = [
       const { root } = rendered;
       expect(turnOf(rendered), "at first").toEqual(flat);
       pointAt(root, 1, 0.5);
-      await expect
-        .poll(() => turnOf(rendered), { message: "right edge" })
-        .toEqual({ ...flat, right: 20 });
+      await soon(() => expect(turnOf(rendered), "right edge").toEqual({ ...flat, right: 20 }));
       pointAt(root, 0.5, 0);
-      await expect
-        .poll(() => turnOf(rendered), { message: "top edge" })
-        .toEqual({ ...flat, up: 20 });
+      await soon(() => expect(turnOf(rendered), "top edge").toEqual({ ...flat, up: 20 }));
       leave(root);
-      await expect.poll(() => turnOf(rendered), { message: "away" }).toEqual(flat);
+      await soon(() => expect(turnOf(rendered), "away").toEqual(flat));
     },
     status: "holds",
   },
@@ -107,14 +103,12 @@ const entries: readonly Entry[] = [
     assert: async (rendered) => {
       const { root } = rendered;
       pointAt(root, 1, 0.5);
-      await expect.poll(() => turnOf(rendered)).toEqual({ ...flat, right: 15 });
+      await soon(() => expect(turnOf(rendered)).toEqual({ ...flat, right: 15 }));
       leave(root);
       await new Promise(requestAnimationFrame);
       expect(turnOf(rendered), "after it left").toEqual({ ...flat, right: 15 });
       pointAt(root, 0, 0.5);
-      await expect
-        .poll(() => turnOf(rendered), { message: "the next move" })
-        .toEqual({ ...flat, right: -15 });
+      await soon(() => expect(turnOf(rendered), "the next move").toEqual({ ...flat, right: -15 }));
     },
     status: "holds",
   },
@@ -134,7 +128,7 @@ const entries: readonly Entry[] = [
           clientY: top + height / 2,
         }),
       );
-      await expect.poll(() => turnOf(rendered)).toEqual({ ...flat, right: 15 });
+      await soon(() => expect(turnOf(rendered)).toEqual({ ...flat, right: 15 }));
     },
     status: "holds",
   },
@@ -145,7 +139,7 @@ const entries: readonly Entry[] = [
     fixture: tilt({}, { depth: 0.5, shift: 40 }),
     assert: async (rendered) => {
       pointAt(rendered.root, 1, 0);
-      await expect.poll(() => shiftOf(rendered)).toEqual([20, -20]);
+      await soon(() => expect(shiftOf(rendered)).toEqual([20, -20]));
     },
     status: "holds",
   },
@@ -160,7 +154,7 @@ const entries: readonly Entry[] = [
       update({ resetTransitionDuration: 700 });
       expect(duration(), "resetTransitionDuration").toBe("0.7s");
       pointAt(root, 1, 0.5);
-      await expect.poll(duration, { message: "turned" }).toBe("0.1s");
+      await soon(() => expect(duration(), "turned").toBe("0.1s"));
     },
     status: "holds",
   },
@@ -184,13 +178,9 @@ const entries: readonly Entry[] = [
     fixture: tilt({ withGlare: true }),
     assert: async (rendered) => {
       pointAt(rendered.root, 1, 0);
-      await expect
-        .poll(() => lightOf(rendered), { message: "top right" })
-        .toEqual({ right: 28, down: -28 });
+      await soon(() => expect(lightOf(rendered), "top right").toEqual({ right: 28, down: -28 }));
       pointAt(rendered.root, 0, 1);
-      await expect
-        .poll(() => lightOf(rendered), { message: "bottom left" })
-        .toEqual({ right: -28, down: 28 });
+      await soon(() => expect(lightOf(rendered), "bottom left").toEqual({ right: -28, down: 28 }));
     },
     status: "holds",
   },
@@ -212,7 +202,7 @@ const entries: readonly Entry[] = [
     media: { reducedMotion: true },
     assert: async ({ at, root }) => {
       pointAt(root, 1, 0);
-      await expect.poll(() => computed(root, "--tilt-x")).toBe("1");
+      await soon(() => expect(computed(root, "--tilt-x")).toBe("1"));
       expect(computed(at(content), "transform"), "the content").toBe("none");
       expect(computed(at(layer), "transform"), "a layer").toBe("none");
       const light = getComputedStyle(at({ part: "glare" }), "::before");
@@ -271,7 +261,7 @@ const entries: readonly Entry[] = [
     fixture: unbuilt("Tilt", { transitionDuration: 0 }, [unbuilt(name, { w: 100, h: 100 }, "Tea")]),
     assert: async (rendered) => {
       pointAt(rendered.root, 1, 0.5);
-      await expect.poll(() => shiftOf(rendered)).toEqual([20, 0]);
+      await soon(() => expect(shiftOf(rendered)).toEqual([20, 0]));
     },
     status: "holds",
   })),

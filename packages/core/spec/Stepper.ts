@@ -1,4 +1,4 @@
-import { expect, vi } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 import {
   backgroundOf,
   computed,
@@ -7,6 +7,7 @@ import {
   testColours,
   textOf,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type {
   AnyNode,
@@ -224,7 +225,7 @@ const entries: readonly StepperEntry[] = [
       expect(all(step)[1].textContent, "the text").toBe("2Label 1Description 1");
       expect(at(ofAStep("stepIconContent")).hasAttribute("aria-hidden"), "shown").toBe(false);
       update({ active: 1 });
-      const tick = await vi.waitFor(() => at(ofAStep("stepCompletedIcon")));
+      const tick = await soon(() => at(ofAStep("stepCompletedIcon")));
       expect(at(ofAStep("stepIconContent")).getAttribute("aria-hidden"), "leaving").toBe("true");
       expect(tick.hasAttribute("aria-hidden"), "the tick").toBe(false);
     },
@@ -824,7 +825,7 @@ const entries: readonly StepperEntry[] = [
     fixture: three({ active: 0, icon: "i", progressIcon: "p" }),
     assert: async ({ at, update }) => {
       update({ active: 1 });
-      const tick = await vi.waitFor(() => at(ofAStep("stepCompletedIcon")));
+      const tick = await soon(() => at(ofAStep("stepCompletedIcon")));
       expect(at(ofAStep("stepIconContent")).textContent, "sliding out").toBe("p");
       expect(tick.querySelectorAll("svg"), "sliding in").toHaveLength(1);
     },

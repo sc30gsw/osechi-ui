@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { breakpointPixels, fixture } from "#/spec/fixtures.ts";
+import { breakpointPixels, fixture, soon } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 import type * as Library from "#/src/index.ts";
 
@@ -30,7 +30,7 @@ async function expectAt(
   value: () => unknown,
   expected: string | undefined,
 ): Promise<void> {
-  await atWidth(width, () => expect.poll(value, { message: `at ${width}px` }).toBe(expected));
+  await atWidth(width, () => soon(() => expect(value(), `at ${width}px`).toBe(expected)));
 }
 
 export const createMatchesSpec: FunctionSpec<typeof reference> = {

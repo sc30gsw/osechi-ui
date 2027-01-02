@@ -1,6 +1,6 @@
 import { expect, vi } from "vite-plus/test";
 import { carouselSlideEntries } from "#/spec/carousel-slide.ts";
-import { computed, fixture, unbuilt, pixelsInRem } from "#/spec/fixtures.ts";
+import { computed, fixture, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
 import type {
   FunctionEntry,
   FunctionSpec,
@@ -89,7 +89,7 @@ const statusOf = ({ container }: Rendered) =>
   container.querySelector('[role="status"]')?.textContent;
 
 const shows = (rendered: Rendered, slide: number, count = 3) =>
-  vi.waitFor(() => expect(statusOf(rendered)).toBe(`Slide ${slide} of ${count}`));
+  soon(() => expect(statusOf(rendered)).toBe(`Slide ${slide} of ${count}`));
 
 const controlsOf = ({ all }: Rendered) => {
   const [previous, next] = all({ part: "control" });
@@ -115,7 +115,7 @@ const {
 const onceMeasured = (entry: CarouselEntry): CarouselEntry => ({
   ...entry,
   assert: async (rendered) => {
-    await vi.waitFor(() => expect(rendered.parts()).toContain("indicator"));
+    await soon(() => expect(rendered.parts()).toContain("indicator"));
     await entry.assert(rendered);
   },
 });
@@ -178,12 +178,12 @@ const controlEntries: CarouselEntry[] = [
         control.tabIndex === -1,
       ];
       await shows(rendered, 1);
-      await vi.waitFor(() => expect(off(next)).toEqual([false, false, false]));
+      await soon(() => expect(off(next)).toEqual([false, false, false]));
       expect(off(previous), "previous at the start").toEqual([true, true, true]);
       next.click();
       next.click();
       await shows(rendered, 3);
-      await vi.waitFor(() => expect(off(next), "next at the end").toEqual([true, true, true]));
+      await soon(() => expect(off(next), "next at the end").toEqual([true, true, true]));
       expect(off(previous), "previous at the end").toEqual([false, false, false]);
     },
     status: "holds",
@@ -383,7 +383,7 @@ const indicatorEntries: CarouselEntry[] = [
       await shows(rendered, 1);
       expect(rendered.parts()).not.toContain("indicators");
       rendered.update({ withIndicators: true });
-      await vi.waitFor(() => expect(rendered.all({ part: "indicator" })).toHaveLength(3));
+      await soon(() => expect(rendered.all({ part: "indicator" })).toHaveLength(3));
     },
     status: "holds",
   },
@@ -395,7 +395,7 @@ const indicatorEntries: CarouselEntry[] = [
     media: instant,
     assert: async (rendered) => {
       const indicators = () => rendered.all({ part: "indicator" });
-      await vi.waitFor(() => expect(indicators()).toHaveLength(3));
+      await soon(() => expect(indicators()).toHaveLength(3));
       indicators()[2]?.click();
       await shows(rendered, 3);
       expect(indicators().map((each) => each.hasAttribute("data-active"))).toEqual([
@@ -418,7 +418,7 @@ const indicatorEntries: CarouselEntry[] = [
     fixture: carousel({ withIndicators: true, orientation: "vertical", height: 200 }),
     assert: async ({ all, axe }) => {
       const indicators = () => all({ part: "indicator" });
-      await vi.waitFor(() => expect(indicators()).toHaveLength(3));
+      await soon(() => expect(indicators()).toHaveLength(3));
       const [group] = all({ part: "indicators" });
       expect([group?.role, group?.ariaLabel]).toEqual(["group", "Slides"]);
       for (const indicator of indicators()) {
@@ -479,7 +479,7 @@ const indicatorEntries: CarouselEntry[] = [
     }),
     assert: async ({ all }) => {
       const indicators = () => all({ part: "indicator" });
-      await vi.waitFor(() => expect(indicators()).toHaveLength(3));
+      await soon(() => expect(indicators()).toHaveLength(3));
       expect(indicators().map((each) => each.dataset.place)).toEqual(["0", "1", "2"]);
       expect(indicators().map((each) => each.ariaLabel)).toEqual(["Photo 1", "Photo 2", "Photo 3"]);
     },
@@ -492,7 +492,7 @@ const indicatorEntries: CarouselEntry[] = [
     fixture: carousel({ withIndicators: true, height: 100 }),
     media: instant,
     assert: async ({ all }) => {
-      await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(3));
+      await soon(() => expect(all({ part: "indicator" })).toHaveLength(3));
       const corners = [-11, 11].flatMap((x) => [-11, 11].map((y) => ({ x, y })));
       for (const indicator of all({ part: "indicator" })) {
         const { left, top, width, height } = indicator.getBoundingClientRect();
@@ -520,7 +520,7 @@ const indicatorEntries: CarouselEntry[] = [
       ),
       media: instant,
       assert: async ({ root, all }) => {
-        await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(count));
+        await soon(() => expect(all({ part: "indicator" })).toHaveLength(count));
         const outside = root.getBoundingClientRect();
         const dots = all({ part: "indicator" });
         const boxes = dots.map((dot) => dot.getBoundingClientRect());
@@ -558,9 +558,9 @@ const indicatorEntries: CarouselEntry[] = [
       6,
     ),
     assert: async ({ all, update }) => {
-      await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(3));
+      await soon(() => expect(all({ part: "indicator" })).toHaveLength(3));
       update({ options: { slidesToScroll: 1, align: "start" } });
-      await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(5));
+      await soon(() => expect(all({ part: "indicator" })).toHaveLength(5));
     },
     status: "holds",
   },
@@ -751,9 +751,9 @@ const slideEntries: CarouselEntry[] = [
     assert: async (rendered) => {
       const inert = () =>
         rendered.all({ of: "CarouselSlide", part: "root" }).map((slide) => slide.inert);
-      await vi.waitFor(() => expect(inert()).toEqual([false, true, true]));
+      await soon(() => expect(inert()).toEqual([false, true, true]));
       controlsOf(rendered).next.click();
-      await vi.waitFor(() => expect(inert()).toEqual([true, false, true]));
+      await soon(() => expect(inert()).toEqual([true, false, true]));
     },
     status: "holds",
   },
@@ -985,9 +985,9 @@ const moveEntries: CarouselEntry[] = [
         const viewport = rendered.at({ part: "viewport" });
         return (slide?.getBoundingClientRect().left ?? 0) - viewport.getBoundingClientRect().left;
       };
-      await vi.waitFor(() => expect(left()).toBeCloseTo(100, 0));
+      await soon(() => expect(left()).toBeCloseTo(100, 0));
       rendered.update({ options: { align: "start" } });
-      await vi.waitFor(() => expect(left()).toBeCloseTo(0, 0));
+      await soon(() => expect(left()).toBeCloseTo(0, 0));
     },
     status: "holds",
   },
@@ -1132,10 +1132,10 @@ const autoplayEntries: CarouselEntry[] = [
       expect(rendered.root.querySelector("button")).toBe(control);
       expect(control.ariaLabel).toBe("Stop automatic slide show");
       control.click();
-      await vi.waitFor(() => expect(control.ariaLabel).toBe("Start automatic slide show"));
+      await soon(() => expect(control.ariaLabel).toBe("Start automatic slide show"));
       expect(rendered.container.querySelector('[role="status"]')?.ariaLive).toBe("polite");
       control.click();
-      await vi.waitFor(() => expect(control.ariaLabel).toBe("Stop automatic slide show"));
+      await soon(() => expect(control.ariaLabel).toBe("Stop automatic slide show"));
     },
     status: "holds",
   },
@@ -1258,7 +1258,7 @@ const autoplayEntries: CarouselEntry[] = [
     assert: async (rendered) => {
       expect(playControl(rendered).ariaLabel).toBe("Pause");
       playControl(rendered).click();
-      await vi.waitFor(() => expect(playControl(rendered).ariaLabel).toBe("Play"));
+      await soon(() => expect(playControl(rendered).ariaLabel).toBe("Play"));
     },
     status: "holds",
   },

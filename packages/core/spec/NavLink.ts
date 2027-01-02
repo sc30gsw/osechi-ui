@@ -8,6 +8,7 @@ import {
   pixelsInRem,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import {
   type Children,
@@ -128,7 +129,7 @@ const spacePressed = (root: HTMLElement, repeat = false) =>
   );
 
 const opens = (root: HTMLElement, value: "true" | "false") =>
-  vi.waitFor(() => expect(expanded(root), "aria-expanded").toBe(value));
+  soon(() => expect(expanded(root), "aria-expanded").toBe(value));
 
 const onChange = vi.fn();
 const onClick = vi.fn();
@@ -470,9 +471,7 @@ const nestedEntries: NavLinkEntry[] = [
       clicked(root);
       await opens(root, "true");
       expect(root.hasAttribute("data-expanded"), "data-expanded").toBe(true);
-      await vi.waitFor(() =>
-        expect(at({ part: "children" }).checkVisibility(), "the links").toBe(true),
-      );
+      await soon(() => expect(at({ part: "children" }).checkVisibility(), "the links").toBe(true));
       clicked(root);
       await opens(root, "false");
       expect(root.hasAttribute("data-expanded"), "data-expanded after").toBe(false);
@@ -615,7 +614,7 @@ const nestedEntries: NavLinkEntry[] = [
       expect(root.nextElementSibling, "the empty panel").toBe(panel);
       clicked(root);
       await opens(root, "true");
-      await vi.waitFor(() => expect(all(link), "opened").toHaveLength(2));
+      await soon(() => expect(all(link), "opened").toHaveLength(2));
     },
     status: "holds",
   },
@@ -1169,9 +1168,7 @@ const lookEntries: NavLinkEntry[] = [
       expect(at({ part: "chevron" }).querySelector("svg"), "the chevron").not.toBeNull();
       clicked(root);
       await opens(root, "true");
-      await vi.waitFor(() =>
-        expect(at({ part: "children" }).checkVisibility(), "the links").toBe(true),
-      );
+      await soon(() => expect(at({ part: "children" }).checkVisibility(), "the links").toBe(true));
     },
     status: "holds",
   },

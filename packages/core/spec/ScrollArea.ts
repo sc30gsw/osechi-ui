@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, soon, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Props, PropsOf, Reference, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -116,7 +116,7 @@ async function pressesThenDrags(
   const [track, pressed] = placeOnTrack(rendered, along, press);
   const [, moved] = placeOnTrack(rendered, along, move);
   const isUnder = (point: readonly [number, number], when: string) =>
-    vi.waitFor(() => {
+    soon(() => {
       const box = track.firstElementChild?.getBoundingClientRect() ?? new DOMRect();
       const [middle, at] =
         along === "vertical"
@@ -131,10 +131,22 @@ async function pressesThenDrags(
   pointer("pointerup", track, moved);
 }
 
-const hasRoomForTheCorner = (rendered: Pick<Rendered, "root" | "all">) =>
-  vi.waitFor(() =>
-    expect(insetsOf(rendered.root, barsOf(rendered).vertical).bottom, "above the corner").toBe(12),
-  );
+const shareOfItsTrack = (each: HTMLElement) => {
+  const { width, height } = each.getBoundingClientRect();
+  const { width: trackWidth, height: trackHeight } =
+    each.parentElement?.getBoundingClientRect() ?? new DOMRect();
+  return each.dataset.orientation === "horizontal"
+    ? width / (trackWidth - 4.8)
+    : height / (trackHeight - 4.8);
+};
+
+const isMeasuredBesideTheCorner = ({ root, all, at }: Pick<Rendered, "root" | "all" | "at">) =>
+  soon(() => {
+    expect(insetsOf(root, barsOf({ all }).vertical).bottom, "above the corner").toBe(12);
+    const { clientWidth, scrollWidth } = at(viewport);
+    const [across] = all(thumb).map(shareOfItsTrack);
+    expect(across, "the horizontal thumb").toBeCloseTo(clientWidth / scrollWidth, 2);
+  });
 
 const fadedEdges = (element: HTMLElement) =>
   ["top", "bottom", "left", "right"].filter((edge) => element.hasAttribute(`data-fade-${edge}`));
@@ -151,7 +163,7 @@ const tellsEdges = {
 async function tellsAt(element: HTMLElement, to: ScrollToOptions, edges: readonly string[]) {
   reached.length = 0;
   element.scrollTo(to);
-  await vi.waitFor(() => expect([...reached].sort(), JSON.stringify(to)).toEqual([...edges]));
+  await soon(() => expect([...reached].sort(), JSON.stringify(to)).toEqual([...edges]));
 }
 
 const {
@@ -208,7 +220,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
           root.clientHeight,
         ]);
         expect(computed(element, "scrollbar-width"), "native scrollbars").toBe("none");
-        await vi.waitFor(() => expect(element.tabIndex, "tab stop").toBe(0));
+        await soon(() => expect(element.tabIndex, "tab stop").toBe(0));
         element.scrollTo({ top: 60, left: 30 });
         expect([element.scrollTop, element.scrollLeft], "scrolled").toEqual([60, 30]);
       },
@@ -221,7 +233,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area(),
       assert: async ({ root, at }) => {
         const element = at(viewport);
-        await vi.waitFor(() => expect(element.tabIndex, "tab stop").toBe(0));
+        await soon(() => expect(element.tabIndex, "tab stop").toBe(0));
         const ring = () => {
           const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(root, "::after");
           return [outlineStyle, outlineWidth, outlineOffset];
@@ -244,7 +256,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         for (const each of [...all(scrollbar), at(corner)]) {
           expect(each.closest('[aria-hidden="true"]'), "aria-hidden").not.toBeNull();
         }
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "tab stop").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "tab stop").toBe(0));
         expect(await axe(), "axe").toEqual([]);
       },
       status: "holds",
@@ -255,15 +267,8 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part thumb",
       fixture: area({}, 400, 400),
       assert: async ({ all, at }) => {
-        await vi.waitFor(() => {
-          const [across, down] = all(thumb).map((each) => {
-            const { width, height } = each.getBoundingClientRect();
-            const { width: trackWidth, height: trackHeight } =
-              each.parentElement?.getBoundingClientRect() ?? new DOMRect();
-            return each.dataset.orientation === "horizontal"
-              ? width / (trackWidth - 4.8)
-              : height / (trackHeight - 4.8);
-          });
+        await soon(() => {
+          const [across, down] = all(thumb).map(shareOfItsTrack);
           expect(across, "horizontal").toBeCloseTo(at(viewport).clientWidth / 400, 1);
           expect(down, "vertical").toBeCloseTo(at(viewport).clientHeight / 400, 1);
         });
@@ -284,7 +289,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
           ["0.5rem", 8],
         ] as const) {
           update({ scrollbarSize: size });
-          await vi.waitFor(() => {
+          await soon(() => {
             expect(vertical?.offsetWidth, `${size} across`).toBe(pixels);
             expect(horizontal?.offsetHeight, `${size} down`).toBe(pixels);
             expect(insetsOf(root, vertical), `${size} vertical`).toMatchObject({
@@ -326,13 +331,13 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         const { horizontal, vertical } = barsOf(rendered);
         const visible = () =>
           [horizontal, vertical].map((bar) => bar?.hasAttribute("data-visible") && drawn(bar));
-        await vi.waitFor(() => expect(visible(), "always").toEqual([true, true]));
+        await soon(() => expect(visible(), "always").toEqual([true, true]));
         update({ type: "auto" });
-        await vi.waitFor(() => expect(visible(), "auto").toEqual([true, false]));
+        await soon(() => expect(visible(), "auto").toEqual([true, false]));
         update({ type: "scroll" });
-        await vi.waitFor(() => expect(visible(), "scroll").toEqual([false, false]));
+        await soon(() => expect(visible(), "scroll").toEqual([false, false]));
         update({ type: "hover" });
-        await vi.waitFor(() => expect(visible(), "hover").toEqual([false, false]));
+        await soon(() => expect(visible(), "hover").toEqual([false, false]));
         update({ type: "never" });
         expect([drawn(horizontal), drawn(vertical), drawn(at(corner))], "never").toEqual([
           false,
@@ -353,11 +358,11 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         const top = () => vertical.getBoundingClientRect().top;
         const start = top();
         at(viewport).scrollTo({ top: 100 });
-        await vi.waitFor(() => expect(top(), "after a scroll").toBeGreaterThan(start + 10));
+        await soon(() => expect(top(), "after a scroll").toBeGreaterThan(start + 10));
         const { left, top: down, height } = vertical.getBoundingClientRect();
         pointer("pointerdown", vertical, [left + 2, down + 2]);
         pointer("pointermove", vertical, [left + 2, down + 2 + height]);
-        await vi.waitFor(() => expect(at(viewport).scrollTop, "dragged").toBeGreaterThan(180));
+        await soon(() => expect(at(viewport).scrollTop, "dragged").toBeGreaterThan(180));
         pointer("pointerup", vertical, [left + 2, down + 2 + height]);
         expect(at(viewport).scrollTop, "by its own length").toBeLessThan(220);
       },
@@ -371,11 +376,11 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async ({ all, at }) => {
         const [horizontal] = all(thumb);
         if (horizontal === undefined) throw new Error("The area has no horizontal thumb.");
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         const { right, top } = horizontal.getBoundingClientRect();
         pointer("pointerdown", horizontal, [right - 2, top + 2]);
         pointer("pointermove", horizontal, [right - 52, top + 2]);
-        await vi.waitFor(() => expect(at(viewport).scrollLeft).toBeLessThan(-180));
+        await soon(() => expect(at(viewport).scrollLeft).toBeLessThan(-180));
         pointer("pointerup", horizontal, [right - 52, top + 2]);
       },
       status: "holds",
@@ -386,7 +391,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         for (const init of [{}, { altKey: true }]) {
           await pressesThenDrags(rendered, "vertical", [0.8, 0.4], init);
           await pressesThenDrags(rendered, "horizontal", [0.8, 0.4], init);
@@ -400,7 +405,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({ dir: "rtl" }, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         await pressesThenDrags(rendered, "horizontal", [0.2, 0.6]);
         expect(rendered.at(viewport).scrollLeft, "scrolled").toBeLessThan(0);
       },
@@ -415,7 +420,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       }),
       assert: async (rendered) => {
         const { at } = rendered;
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         pressesHeard.length = 0;
         const [track, point] = placeOnTrack(rendered, "vertical", 0.8);
         const hear = ({ altKey, pointerId }: PointerEvent) =>
@@ -445,14 +450,14 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area({}, 100, 1000),
       assert: async (rendered) => {
         const { at } = rendered;
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         const [track, point] = placeOnTrack(rendered, "vertical", 0.9);
         pointer("pointerdown", track, point, { button: 2 });
         pointer("pointerup", track, point, { button: 2 });
         expect(at(viewport).scrollTop, "another button").toBe(0);
         pointer("pointerdown", track, point, { pointerType: "touch" });
         pointer("pointerup", track, point, { pointerType: "touch" });
-        await vi.waitFor(() => expect(at(viewport).scrollTop, "touch").toBeGreaterThan(700));
+        await soon(() => expect(at(viewport).scrollTop, "touch").toBeGreaterThan(700));
       },
       status: "holds",
     },
@@ -480,7 +485,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
-        await hasRoomForTheCorner(rendered);
+        await isMeasuredBesideTheCorner(rendered);
         const viewportElement = rendered.at(viewport);
         const { horizontal, vertical } = barsOf(rendered);
         const wheel = (scrollbar: Element | null | undefined, deltaX: number, deltaY: number) => {
@@ -529,9 +534,9 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         const hovered = () => at(corner).hasAttribute("data-hovered");
         expect(hovered(), "at rest").toBe(false);
         vertical?.dispatchEvent(new MouseEvent("mouseenter"));
-        await vi.waitFor(() => expect(hovered(), "over it").toBe(true));
+        await soon(() => expect(hovered(), "over it").toBe(true));
         vertical?.dispatchEvent(new MouseEvent("mouseleave"));
-        await vi.waitFor(() => expect(hovered(), "away").toBe(false));
+        await soon(() => expect(hovered(), "away").toBe(false));
         update({ type: "scroll" });
         expect(all(corner), "scroll").toEqual([]);
       },
@@ -544,14 +549,14 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area({ type: "hover", scrollHideDelay: 0 }),
       assert: async (rendered) => {
         const { root, at } = rendered;
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         for (const [type, shown] of [
           ["pointerleave", false],
           ["pointerenter", true],
           ["pointerleave", false],
         ] as const) {
           root.dispatchEvent(new PointerEvent(type, { pointerType: "mouse" }));
-          await vi.waitFor(() => expect(visibleBars(rendered), type).toEqual([shown, shown]));
+          await soon(() => expect(visibleBars(rendered), type).toEqual([shown, shown]));
         }
       },
       status: "holds",
@@ -564,10 +569,10 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async (rendered) => {
         const { at } = rendered;
         const visible = () => visibleBars(rendered);
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         at(viewport).scrollTo({ top: 50 });
-        await vi.waitFor(() => expect(visible(), "while it scrolls").toEqual([false, true]));
-        await vi.waitFor(() => expect(visible(), "after").toEqual([false, false]));
+        await soon(() => expect(visible(), "while it scrolls").toEqual([false, true]));
+        await soon(() => expect(visible(), "after").toEqual([false, false]));
       },
       status: "holds",
     },
@@ -578,9 +583,9 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area({ type: "hover" }),
       assert: async (rendered) => {
         const { root, at } = rendered;
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         root.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
-        await vi.waitFor(() => expect(visibleBars(rendered), "over it").toEqual([true, true]));
+        await soon(() => expect(visibleBars(rendered), "over it").toEqual([true, true]));
         const left = performance.now();
         root.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
         await vi.waitFor(() => expect(visibleBars(rendered), "away").toEqual([false, false]), {
@@ -640,15 +645,13 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         const { at, update } = rendered;
         const { horizontal } = barsOf(rendered);
         const width = () => at({ part: "content" }).offsetWidth;
-        await vi.waitFor(() => expect(width(), "xy").toBeGreaterThan(200));
+        await soon(() => expect(width(), "xy").toBeGreaterThan(200));
         horizontal?.dispatchEvent(new MouseEvent("mouseenter"));
-        await vi.waitFor(() =>
-          expect(at(corner).hasAttribute("data-hovered"), "over it").toBe(true),
-        );
+        await soon(() => expect(at(corner).hasAttribute("data-hovered"), "over it").toBe(true));
         update({ scrollbars: "y" });
-        await vi.waitFor(() => expect(width(), "y").toBe(200));
+        await soon(() => expect(width(), "y").toBe(200));
         update({ scrollbars: "xy" });
-        await vi.waitFor(() => expect(width(), "xy again").toBeGreaterThan(200));
+        await soon(() => expect(width(), "xy again").toBeGreaterThan(200));
         const wheel = new WheelEvent("wheel", { deltaX: 50, cancelable: true });
         horizontal?.dispatchEvent(wheel);
         expect(wheel.defaultPrevented, "the wheel over the old scrollbar").toBe(false);
@@ -669,16 +672,16 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       }),
       assert: async (rendered) => {
         const { root, at, update } = rendered;
-        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        await soon(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         const { horizontal, vertical } = barsOf(rendered);
         expect(computed(root, "position"), "root").toBe("relative");
-        await vi.waitFor(() => {
+        await soon(() => {
           expect(insetsOf(root, vertical), "vertical").toMatchObject({ right: 0, top: 0 });
           expect(insetsOf(root, horizontal), "horizontal").toMatchObject({ left: 0, bottom: 0 });
           expect(insetsOf(root, at(corner)), "corner").toMatchObject({ right: 0, bottom: 0 });
         });
         update({ unstyled: false, verticalScrollbarPosition: "left" });
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(insetsOf(root, vertical), "with its styles").toMatchObject({ left: 0 }),
         );
       },
@@ -751,7 +754,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async (rendered) => {
         const { at } = rendered;
         const { horizontal, vertical } = barsOf(rendered);
-        await vi.waitFor(() => {
+        await soon(() => {
           expect(computed(at(viewport), "padding-bottom"), "overflowing").toBe("12px");
           expect(computed(at(viewport), "padding-right"), "fitting").toBe("0px");
           expect([drawn(horizontal), drawn(vertical)], "scrollbars").toEqual([true, false]);
@@ -767,7 +770,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async ({ at, update }) => {
         const element = at(viewport);
         const fades = (edges: readonly string[], why: string) =>
-          vi.waitFor(() => expect(fadedEdges(element), why).toEqual(edges));
+          soon(() => expect(fadedEdges(element), why).toEqual(edges));
         await fades([], "none");
         expect(computed(element, "mask-image"), "no mask").toBe("none");
         update({ scrollFade: true });
@@ -793,7 +796,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         const element = at(viewport);
         expect(fadedEdges(element), "true").toEqual([]);
         update({ scrollFade: "y" });
-        await vi.waitFor(() => expect(fadedEdges(element), "y").toEqual(["bottom"]));
+        await soon(() => expect(fadedEdges(element), "y").toEqual(["bottom"]));
       },
       status: "holds",
     },
@@ -803,9 +806,9 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "prop scrollFade",
       fixture: area({ scrollFade: true, dir: "rtl" }),
       assert: async ({ at }) => {
-        await vi.waitFor(() => expect(fadedEdges(at(viewport))).toEqual(["bottom", "left"]));
+        await soon(() => expect(fadedEdges(at(viewport))).toEqual(["bottom", "left"]));
         at(viewport).scrollTo({ left: -500 });
-        await vi.waitFor(() => expect(fadedEdges(at(viewport))).toEqual(["bottom", "right"]));
+        await soon(() => expect(fadedEdges(at(viewport))).toEqual(["bottom", "right"]));
       },
       status: "holds",
     },
@@ -815,7 +818,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "prop scrollFadeSize",
       fixture: area({ scrollFade: "y" }),
       assert: async ({ at, update }) => {
-        await vi.waitFor(() => expect(fadedEdges(at(viewport))).toEqual(["bottom"]));
+        await soon(() => expect(fadedEdges(at(viewport))).toEqual(["bottom"]));
         expect(computed(at(viewport), "mask-image"), "default").toContain("100% - 32px");
         update({ scrollFadeSize: 48 });
         expect(computed(at(viewport), "mask-image"), "48").toContain("100% - 48px");
@@ -875,7 +878,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: area({ onScrollPositionChange: (position) => (received = position) }),
       assert: async ({ at }) => {
         at(viewport).scrollTo({ left: 30, top: 60 });
-        await vi.waitFor(() => expect(received).toEqual({ x: 30, y: 60 }));
+        await soon(() => expect(received).toEqual({ x: 30, y: 60 }));
       },
       status: "holds",
     },
@@ -1019,7 +1022,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
           ["rtl", "right", "right", "left"],
         ] as const) {
           update({ dir, verticalScrollbarPosition: position });
-          await vi.waitFor(() => {
+          await soon(() => {
             const where = `${dir} ${position}`;
             expect(insetsOf(root, vertical)[side], `${where} vertical`).toBe(0);
             expect(insetsOf(root, at(corner))[side], `${where} corner`).toBe(0);
@@ -1112,7 +1115,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       fixture: autosize({ mah: 100, scrollFade: true }, 300),
       assert: async ({ at }) => {
         const element = at({ of: "ScrollAreaAutosize", ...viewport });
-        await vi.waitFor(() => expect(fadedEdges(element)).toEqual(["bottom"]));
+        await soon(() => expect(fadedEdges(element)).toEqual(["bottom"]));
       },
       status: "holds",
     },
@@ -1122,7 +1125,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "export ScrollAreaAutosize",
       fixture: autosize({ mah: 100, onOverflowChange: (value) => (received = value) }, 300),
       assert: async () => {
-        await vi.waitFor(() => expect(received).toBe(true));
+        await soon(() => expect(received).toBe(true));
       },
       status: "holds",
     },

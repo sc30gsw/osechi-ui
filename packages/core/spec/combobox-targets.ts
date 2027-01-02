@@ -10,11 +10,16 @@ import {
   option,
   page,
   shows,
-  soon,
   targetOf,
   withStore,
 } from "#/spec/combobox-reference.ts";
-import { expectRefusedOutside, fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
+import {
+  expectRefusedOutside,
+  fixture,
+  givesBackItsEntry,
+  unbuilt,
+  soon,
+} from "#/spec/fixtures.ts";
 import type { ContractId, Fixture, Node, Props, Rendered } from "#/spec/format.ts";
 import { refusedChildren } from "#/spec/refused-children.ts";
 

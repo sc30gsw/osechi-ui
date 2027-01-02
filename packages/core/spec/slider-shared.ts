@@ -6,6 +6,7 @@ import {
   systemColor,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, Props, Reference, Rendered } from "#/spec/format.ts";
 import { fillOf, part, thumbOf } from "#/spec/slider-acts.ts";
@@ -355,7 +356,7 @@ export function sliderEntries(
         const shown = () => all(part("label")).length;
         expect(shown(), "off").toBe(0);
         update({ labelAlwaysOn: true });
-        await expect.poll(shown).toBe(thumbs);
+        await soon(() => expect(shown()).toBe(thumbs));
       },
     },
     {
@@ -366,7 +367,7 @@ export function sliderEntries(
       fixture: slider({ labelTransitionProps: { transition: "pop", duration: 5000 } }),
       assert: async ({ at, all, update }) => {
         update({ labelAlwaysOn: true });
-        await expect.poll(() => all(part("label")).length).toBe(thumbs);
+        await soon(() => expect(all(part("label")).length).toBe(thumbs));
         expect(computed(at(part("label")), "transition-duration")).toContain("5s");
       },
     },
@@ -381,9 +382,9 @@ export function sliderEntries(
         const shown = () => all(part("label")).length;
         expect(shown(), "at rest").toBe(0);
         area.dispatchEvent(new MouseEvent("mouseenter"));
-        await expect.poll(shown).toBe(thumbs);
+        await soon(() => expect(shown()).toBe(thumbs));
         update({ showLabelOnHover: false });
-        await expect.poll(shown).toBe(0);
+        await soon(() => expect(shown()).toBe(0));
       },
     },
     ...variableCases.map(([variable, says, given, read]): Entry => ({

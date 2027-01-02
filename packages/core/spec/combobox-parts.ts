@@ -18,10 +18,9 @@ import {
   page,
   search,
   shows,
-  soon,
   withStore,
 } from "#/spec/combobox-reference.ts";
-import { computed, painted, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, painted, testColours, unbuilt, soon } from "#/spec/fixtures.ts";
 import type {
   Address,
   ComponentName,

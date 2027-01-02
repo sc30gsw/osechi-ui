@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { elementRoot, fixture, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 
@@ -285,9 +285,9 @@ const entries: readonly Entry[] = [
       };
       expect(isMarked(), "at first").toBe(true);
       type("10:30");
-      await expect.poll(isMarked, { message: "with a time" }).toBe(false);
+      await soon(() => expect(isMarked(), "with a time").toBe(false));
       type("");
-      await expect.poll(isMarked, { message: "emptied" }).toBe(true);
+      await soon(() => expect(isMarked(), "emptied").toBe(true));
     },
     status: "holds",
   },

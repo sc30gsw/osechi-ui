@@ -1,5 +1,5 @@
-import { expect, vi } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { expect } from "vite-plus/test";
+import { fixture, soon, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Beside,
   Children,
@@ -212,8 +212,6 @@ export const isShown = (rendered: Pick<Rendered, "all">): boolean =>
   rendered
     .all({ of: "ComboboxDropdown", part: "root" })
     .some((dropdown) => dropdown.matches(":popover-open") && dropdown.checkVisibility());
-
-export const soon = (check: () => void) => vi.waitFor(check);
 
 export const shows = (rendered: Pick<Rendered, "all">, is = true) =>
   soon(() => expect(isShown(rendered), "the dropdown is shown").toBe(is));

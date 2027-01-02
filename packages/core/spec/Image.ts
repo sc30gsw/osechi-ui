@@ -6,6 +6,7 @@ import {
   unbuilt,
   pixelsInRem,
   loadedOrFailed,
+  soon,
 } from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
@@ -48,7 +49,7 @@ const shown = (root: HTMLElement) => ({
 
 const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) => {
   await loadedOrFailed(root);
-  await expect.poll(() => shown(root), { message: "the image shown" }).toEqual({ src, fallback });
+  await soon(() => expect(shown(root), "the image shown").toEqual({ src, fallback }));
 };
 
 const loaded = async (root: HTMLElement) => {
@@ -278,7 +279,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       fixture: image({ src: broken, onError: noFallback.onError }),
       assert: async ({ root, update }) => {
         await loadedOrFailed(root);
-        await expect.poll(() => noFallback.events.length, { message: "calls of onError" }).toBe(1);
+        await soon(() => expect(noFallback.events.length, "calls of onError").toBe(1));
         expect(shown(root), "no fallbackSrc").toEqual({ src: broken, fallback: false });
         update({ fallbackSrc: spare });
         expect(shown(root), "a fallbackSrc").toEqual({ src: spare, fallback: true });
@@ -299,9 +300,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root }) => {
         await becomes(root, nextBroken, true);
         await loadedOrFailed(root);
-        await expect
-          .poll(() => failingFallback.events.length, { message: "calls of onError" })
-          .toBe(2);
+        await soon(() => expect(failingFallback.events.length, "calls of onError").toBe(2));
         expect(shown(root), "the image shown").toEqual({ src: nextBroken, fallback: true });
       },
       status: "holds",

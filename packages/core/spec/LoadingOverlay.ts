@@ -1,4 +1,4 @@
-import { expect, vi } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 import {
   breakpointPixels,
   computed,
@@ -7,6 +7,7 @@ import {
   hidden,
   testColours,
   unbuilt,
+  soon,
 } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
@@ -289,9 +290,9 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       assert: async ({ update }) => {
         calls.length = 0;
         update({ visible: true });
-        await vi.waitFor(() => expect(calls, "shown").toEqual(["onEnter", "onEntered"]));
+        await soon(() => expect(calls, "shown").toEqual(["onEnter", "onEntered"]));
         update({ visible: false });
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(calls, "hidden").toEqual(["onEnter", "onEntered", "onExit", "onExited"]),
         );
         expect(calls.filter((call) => call === name)).toEqual([name]);
@@ -656,10 +657,10 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
           "at first",
         ).toEqual(["1"]);
         update({ visible: false }, 1);
-        await vi.waitFor(() => expect(lasts(), "leaving").toBe("100ms"));
-        await vi.waitFor(() => expect(shown(), "once it left").toHaveLength(0));
+        await soon(() => expect(lasts(), "leaving").toBe("100ms"));
+        await soon(() => expect(shown(), "once it left").toHaveLength(0));
         update({ visible: true }, 1);
-        await vi.waitFor(() => expect(lasts(), "entering").toBe("150ms"));
+        await soon(() => expect(lasts(), "entering").toBe("150ms"));
       },
       status: "holds",
     },
@@ -685,7 +686,7 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       fixture: loading({ visible: false, transitionProps: { keepMounted: true } }),
       assert: async ({ root, update }) => {
         update({ visible: true });
-        await vi.waitFor(() => expect(root.style.transitionProperty, "fade").toBe("opacity"));
+        await soon(() => expect(root.style.transitionProperty, "fade").toBe("opacity"));
         expect(root.style.transitionDuration, "no duration").toBe("250ms");
         update({ transitionProps: { keepMounted: true, duration: 60_000 } });
         expect(root.style.transitionDuration, "a duration").toBe("60000ms");
@@ -703,7 +704,7 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       }),
       assert: async ({ root, update }) => {
         update({ visible: true });
-        await vi.waitFor(() => expect(root.style.opacity, "the end of the fade").toBe("1"));
+        await soon(() => expect(root.style.opacity, "the end of the fade").toBe("1"));
       },
       status: "holds",
     },

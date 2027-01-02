@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { button, fixture, givesBackItsEntry, modal } from "#/spec/fixtures.ts";
+import { button, fixture, givesBackItsEntry, modal, soon } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
@@ -303,7 +303,7 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
       },
       assert: async ({ update }) => {
         update({ opened: true });
-        await vi.waitFor(() =>
+        await soon(() =>
           expect(document.activeElement?.id, "the focused element").toBe("modal-start"),
         );
       },

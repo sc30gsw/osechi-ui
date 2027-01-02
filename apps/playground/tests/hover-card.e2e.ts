@@ -51,6 +51,7 @@ describe("HoverCard in a freshly hydrated page", () => {
       browser,
       name,
       "カードへ移っても開いたまま。Follow を押すと Unfollow に変わった。",
+      { image: "into-the-card", parts: [target, card] },
     );
     await card.getByRole("button", { name: "Unfollow", exact: true }).waitFor();
     await away();
@@ -60,7 +61,10 @@ describe("HoverCard in a freshly hydrated page", () => {
     await opens();
     await pressKey(page, "Escape");
     await hides();
-    await caption(browser, name, "Escape を押した後：ポインターはそのままで、閉じた。");
+    await caption(browser, name, "Escape を押した後：ポインターはそのままで、閉じた。", {
+      image: "into-the-card",
+      parts: [target],
+    });
     await away();
     await opens();
     await section.getByRole("heading", { name, exact: true }).click();
@@ -127,7 +131,10 @@ describe("HoverCard in a freshly hydrated page", () => {
     expect(await focused()).toBe("See her work");
     await page.keyboard.press(tab);
     await card.waitFor({ state: "hidden" });
-    await caption(browser, name, "リンクの次に Tab を押した後：次のボタンに移り、閉じた。");
+    await caption(browser, name, "リンクの次に Tab を押した後：次のボタンに移り、閉じた。", {
+      image: "keyboard",
+      parts: [target, person.getByRole("button", { name: "Opens on a tap", exact: true })],
+    });
     expect(await focused()).toBe("Opens on a tap");
   });
 
@@ -143,11 +150,17 @@ describe("HoverCard in a freshly hydrated page", () => {
 
     await dish("Kuromame").hover();
     await cardOf("Kuromame").waitFor();
-    await caption(browser, name, "Kuromame に置いた後：少し待って、説明が出た。");
+    await caption(browser, name, "Kuromame に置いた後：少し待って、説明が出た。", {
+      image: "group",
+      parts: [dish("Kuromame"), cardOf("Kuromame")],
+    });
     await dish("Kazunoko").hover();
     await cardOf("Kazunoko").waitFor();
     await cardOf("Kuromame").waitFor({ state: "hidden" });
-    await caption(browser, name, "隣の Kazunoko に移った後：待たずに入れ替わった。");
+    await caption(browser, name, "隣の Kazunoko に移った後：待たずに入れ替わった。", {
+      image: "group",
+      parts: [dish("Kazunoko"), cardOf("Kazunoko")],
+    });
     expect(await dish("Kazunoko").getAttribute("aria-describedby")).toBe(
       await cardOf("Kazunoko").getAttribute("id"),
     );
@@ -167,10 +180,16 @@ describe("HoverCard in a freshly hydrated page", () => {
     const target = section.getByRole("link", { name: "The box of four layers", exact: true });
     await card.waitFor();
     expect(await target.getAttribute("aria-describedby")).toBe(await card.getAttribute("id"));
-    await caption(browser, name, "最初から開くカード：ページを開いた時に出ている。");
+    await caption(browser, name, "最初から開くカード：ページを開いた時に出ている。", {
+      image: "open-at-start",
+      parts: [target, card],
+    });
     await pressKey(page, "Escape");
     await card.waitFor({ state: "hidden" });
     expect(await target.getAttribute("aria-describedby")).toBeNull();
-    await caption(browser, name, "Escape を押した後：閉じた。");
+    await caption(browser, name, "Escape を押した後：閉じた。", {
+      image: "open-at-start",
+      parts: [target],
+    });
   });
 });

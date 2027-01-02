@@ -224,6 +224,7 @@ export const deviceFrameSpec: FunctionSpec<typeof reference> = {
         rendered.update({ w: 240 });
         expect(shown().length, "narrow").toBe(5);
         expect(textHeight(), "the text").toBe(10);
+        rendered.update({ address: "a-longer-name.example.com/with/a/path" });
         const [address = 0] = sizeOf(rendered.at({ part: "address" }));
         expect(address, "the address").toBeGreaterThan(240 / 4);
       },

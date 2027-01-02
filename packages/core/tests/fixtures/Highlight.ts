@@ -9,6 +9,13 @@ export const highlightFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content", highlight: "Content" },
+    keptOff: {
+      accentInsensitive: true,
+      caseInsensitive: true,
+      color: "blue",
+      highlightStyles: { opacity: 1 },
+      wholeWord: true,
+    },
     rendersWith: ["highlight"],
     wraps: "Text",
   },

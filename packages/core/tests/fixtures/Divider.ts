@@ -9,6 +9,7 @@ export const dividerFixtures = {
     polymorphic: false,
     elementProps: { label: true },
     props: { label: "Content" },
+    keptOff: { labelPosition: "left", orientation: "vertical" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -50,6 +50,7 @@ export function SelectDetailsSection() {
             clearable
             clearButtonProps={{ "aria-label": "Clear the bowl" }}
             clearSectionMode={has("Show only the clear button") ? "clear" : "both"}
+            loading={has("Load the bowls")}
             withCheckIcon={!has("Hide the tick")}
             withAlignedLabels={has("Line the bowls up")}
             chevronColor={has("Colour the arrow") ? "red" : undefined}

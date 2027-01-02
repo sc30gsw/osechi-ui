@@ -308,6 +308,15 @@ export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 
+export async function loadedOrFailed(image: Element | null | undefined): Promise<void> {
+  await Promise.resolve();
+  if (!(image instanceof HTMLImageElement) || image.complete) return;
+  await new Promise((resolve) => {
+    image.addEventListener("load", resolve, { once: true });
+    image.addEventListener("error", resolve, { once: true });
+  });
+}
+
 export function pixelsInRem(pixels: number): string {
   return `calc(${pixels / 16}rem * 1)`;
 }
@@ -355,7 +364,7 @@ export function elementRoot(tag: "article" | "button" | "select") {
   };
 }
 
-export { drawnUntil } from "#/drawn-until.ts";
+export { drawnUntil, soon } from "#/drawn-until.ts";
 export { atRest, framesDrawn } from "#/tests/moments.ts";
 
 export const pickedText = {

@@ -5,6 +5,7 @@ import { agentRef } from "#/src/agent-fields.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
+import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createHeldChecked } from "#/src/held-checked.ts";
 import {
@@ -141,6 +142,10 @@ const own = stylex.create({
     "--radio-icon-transform": {
       default: radioIcon.hidden,
       ":has(> :checked)": "none",
+      ":has(> :checked:enabled:active)": {
+        default: radioIcon.pressed,
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
     },
     flexShrink: 0,
     height: "var(--radio-size)",
@@ -156,11 +161,11 @@ const own = stylex.create({
   radio: {
     appearance: "none",
     backgroundColor: {
-      default: `var(--osechi-color-surface-input, ${tokens["--osechi-color-body"]})`,
+      default: fieldGround.color,
       ":checked": "var(--radio-fill)",
     },
     borderColor: {
-      default: tokens["--osechi-color-border"],
+      default: "transparent",
       ":checked": "var(--radio-border)",
       "[data-with-error-styles]:user-invalid": "transparent",
       "[data-with-error-styles][data-error]": "transparent",
@@ -168,6 +173,7 @@ const own = stylex.create({
     borderRadius: "var(--radio-radius)",
     borderStyle: "solid",
     borderWidth: inlineControlLengths.border,
+    boxShadow: fieldGround.shadow,
     boxSizing: "border-box",
     cursor: "var(--radio-cursor)",
     display: "block",

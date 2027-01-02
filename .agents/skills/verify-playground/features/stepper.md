@@ -26,6 +26,7 @@ Preconditions:
 - **The app's own step.** The same file drives "an app that refuses keeps its step, and a stepper with no handler takes no press".
 - **A phone.** The same file drives "on a phone the steps stay in the page and take a finger, across, down and with labels below".
 - **Loaded data.** `apps/playground/tests/stepper-loaded.e2e.ts` drives "takes a press on each step and shows its content, with %s" once for each of the four steppers, in the page as the server streamed it.
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to press the step `Packed`. `apps/playground/tests/dev/agent-presses.e2e.ts` drives "goes back to the first step of a Stepper".
 
 ## Gotchas
 

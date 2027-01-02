@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const passwordInputFixtures = {
   PasswordInput: {
+    outOfAnAgentsReach: "a password",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

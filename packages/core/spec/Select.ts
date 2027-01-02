@@ -422,6 +422,33 @@ const sectionEntries: readonly Entry[] = [
       expect(shown(), "rightSection").toEqual([false, true]);
     },
   }),
+  holds({
+    id: "Select.section.loading",
+    says: "a loader at the right takes the place of the chevron, or of the rightSection, and leaves the clear button as clearSectionMode says",
+    about: "prop clearSectionMode",
+    fixture: select({ clearable: true, defaultValue: "Tokyo", loading: true }),
+    assert: (rendered) => {
+      const { update } = rendered;
+      const shown = () => ({
+        clear: clearOf(rendered) !== undefined,
+        loader: rendered.all({ of: "Loader", part: "root" }).length,
+        chevron: chevronOf(rendered).length,
+      });
+      const given = clearOf(rendered);
+      expect(shown(), "both").toEqual({ clear: true, loader: 1, chevron: 0 });
+      update({ loading: false });
+      expect(shown(), "loaded").toEqual({ clear: true, loader: 0, chevron: 1 });
+      expect(clearOf(rendered), "the same clear button").toBe(given);
+      update({ loading: true, clearSectionMode: "clear" });
+      expect(shown(), "clear").toEqual({ clear: true, loader: 0, chevron: 0 });
+      update({ clearSectionMode: "rightSection" });
+      expect(shown(), "rightSection").toEqual({ clear: false, loader: 1, chevron: 0 });
+      update({ clearSectionMode: "both", clearable: false });
+      expect(shown(), "nothing to clear").toEqual({ clear: false, loader: 1, chevron: 0 });
+      update({ clearable: true, loadingPosition: "left" });
+      expect(shown(), "at the left").toEqual({ clear: true, loader: 1, chevron: 1 });
+    },
+  }),
 ];
 
 const partEntries: readonly Entry[] = [

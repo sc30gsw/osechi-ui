@@ -7,7 +7,11 @@ const radio = (props: PropsOf<"Radio"> = {}) => fixture("Radio", { label: "Tokyo
 
 const at = { part: "radio" };
 const icon = { part: "icon" };
+const inner = { part: "inner" };
 const label = { part: "label" };
+
+const inAFieldset = fixture("Fieldset", { legend: "City" }, [radio()]);
+const circleInAFieldset = { of: "Radio", part: "radio" } as const;
 
 export const radioLook: LookSpec = [
   ...inlineCardLooks("Radio"),
@@ -15,7 +19,13 @@ export const radioLook: LookSpec = [
     const tokens = visualReference[scheme];
     const checked = { checked: true };
     return [
-      looks(radio(), "border-top-color", tokens.border, undefined, { at, scheme }),
+      looks(radio(), "background-color", tokens.surface, undefined, { at, scheme }),
+      looks(radio(), "box-shadow", tokens.surfaceShadow, undefined, { at, scheme }),
+      looks(radio(), "border-top-color", "transparent", undefined, { at, scheme }),
+      looks(inAFieldset, "background-color", tokens.neutral, undefined, {
+        at: circleInAFieldset,
+        scheme,
+      }),
       looks(radio(), "color", tokens.foreground, undefined, { at: label, scheme }),
       looks(radio(checked), "background-color", tokens.accent, undefined, { at, scheme }),
       looks(radio(checked), "color", tokens.accentForeground, undefined, { at: icon, scheme }),
@@ -37,6 +47,20 @@ export const radioLook: LookSpec = [
       ),
     ];
   }),
+  looks(inAFieldset, "box-shadow", "none", undefined, { at: circleInAFieldset }),
+  ...[{}, { checked: true }].flatMap((props) => [
+    looks(radio(props), "transform", "scale(0.95)", undefined, { at: inner, state: "pressed" }),
+    looks(radio({ ...props, disabled: true }), "transform", "none", undefined, {
+      at: inner,
+      state: "pressed",
+    }),
+    looks(radio(props), "transform", "none", undefined, {
+      at: inner,
+      state: "pressed",
+      media: { reducedMotion: true },
+    }),
+  ]),
+  looks(radio(), "transition-duration", "100ms", undefined, { at: inner }),
   looks(radio(), "width", "1rem", undefined, { at }),
   looks(radio(), "height", "1rem", undefined, { at }),
   looks(radio(), "border-top-left-radius", "1rem", undefined, { at }),

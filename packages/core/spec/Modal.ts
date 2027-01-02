@@ -907,7 +907,8 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           update({ opened: false });
           await Promise.resolve();
           expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
-          expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);
+          await drawnUntil(() => testEnvEnds.length > 1, "no exit end was called");
+          expect(testEnvEnds, "once it has closed").toEqual(["enter", "exit"]);
         } finally {
           testEnvEnds.length = 0;
         }

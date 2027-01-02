@@ -1,7 +1,7 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { Switch, SwitchGroup, type SwitchGroupProps, type SwitchProps } from "#/dist/index.js";
-import { elementsOf } from "#/tests/markup.ts";
+import { elementsOf, partElementOf, valuesOf } from "#/tests/markup.ts";
 
 function switches(view: () => JSX.Element) {
   return elementsOf(renderToString(view))
@@ -41,6 +41,25 @@ test("the server writes both labels of the track and hides the one of the other 
   expect(hiddenIn({})).toEqual(["ON"]);
   for (const props of [{ checked: true }, { defaultChecked: true }]) {
     expect(hiddenIn(props)).toEqual(["OFF"]);
+  }
+});
+
+const inputOf = (props: object) =>
+  partElementOf(
+    renderToString(() => <Switch {...props} />),
+    "osechi-Switch-input",
+  );
+
+test("the server writes the value of a switch as text, and none for a switch that has no value", () => {
+  const written = (value: unknown) => valuesOf(inputOf({ value }), "value");
+  expect([7, undefined, null].map(written)).toEqual([["7"], [], []]);
+});
+
+test("a switch stays a checkbox with the role of a switch, whatever type and role the app gives", () => {
+  const given = { type: "radio", role: "button" };
+  for (const props of [given, { attributes: { input: given } }]) {
+    const input = inputOf(props);
+    expect([valuesOf(input, "type"), valuesOf(input, "role")]).toEqual([["checkbox"], ["switch"]]);
   }
 });
 

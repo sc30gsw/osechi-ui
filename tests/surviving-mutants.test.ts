@@ -1,12 +1,11 @@
 import { readdirSync } from "node:fs";
 import { basename } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import {
   addedTo,
   fileOf,
   isMeasuredBy,
   type MutationReport,
-  notMeasuredIn,
   survivorsIn,
 } from "#/scripts/surviving-mutants.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
@@ -130,10 +129,9 @@ test("a survivor names its file, also when the line of code has a colon", () => 
   expect(fileOf(survivor)).toBe("src/a.ts");
 });
 
-test("a file that a run was asked for is measured, also when nothing in it can change, and one left out is not", () => {
-  const report = { config: { mutate: ["src/**/*.{ts,tsx}", "!src/b.tsx"] }, files: {} };
+test("a file that a run was asked for is measured, also when nothing in it can change", () => {
+  const report = { config: { mutate: ["src/**/*.{ts,tsx}"] }, files: {} };
   expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
-  expect(isMeasuredBy(report, "src/b.tsx: const a = 1; | 1 => 2")).toBe(false);
   expect(isMeasuredBy(report, "other/a.ts: const a = 1; | 1 => 2")).toBe(false);
 });
 
@@ -145,11 +143,21 @@ test("a file in the report is measured, also when the run was asked for some of 
   expect(isMeasuredBy(report, "src/a.ts: const a = 1; | 1 => 2")).toBe(true);
 });
 
-test("the files left out, and the changes that run only while a module loads, are named as not measured", () => {
-  const leftOut = expect.stringContaining("src/b.tsx. No test of packages/core sees these files");
-  const whileLoading = "changes of packages/core that run only while a module loads.";
-  const mutate = ["src/**/*.ts", "!src/b.tsx"];
-  expect(notMeasuredIn("core", { mutate, ignoreStatic: true })).toEqual([leftOut, whileLoading]);
-  expect(notMeasuredIn("core", { mutate, ignoreStatic: false })).toEqual([leftOut]);
-  expect(notMeasuredIn("core", { mutate: [], ignoreStatic: true })).toEqual([whileLoading]);
+test("a package without browser tests is measured against the tests in core that draw its components", async () => {
+  vi.resetModules();
+  vi.stubEnv("OSECHI_MUTATED_PACKAGE", "dates");
+  onTestFinished(() => void vi.unstubAllEnvs());
+  const { default: dates } = await import("#/stryker.config.ts");
+  const isKept = (file: string) => dates.ignorePatterns.includes(`!packages/core/tests/${file}`);
+
+  expect(dates.mutate).toEqual(["packages/dates/src/**/*.{ts,tsx}"]);
+  for (const drawing of ["week-picker.browser.test.tsx", "component-spec.browser.test.ts"]) {
+    expect(isKept(drawing), drawing).toBe(true);
+  }
+  expect(isKept("tooltip.browser.test.tsx")).toBe(false);
+  const unreached = process.env.OSECHI_UNREACHED_COMPONENTS?.split(" ");
+  expect(unreached).toContain("Tooltip");
+  for (const component of ["WeekPicker", "HiddenDatesInput"]) {
+    expect(unreached).not.toContain(component);
+  }
 });

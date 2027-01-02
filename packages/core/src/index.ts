@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AngleSlider, type AngleSliderProps } from "#/src/AngleSlider.tsx";
 export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
 export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
 export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
@@ -134,6 +135,7 @@ export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
+export { Marquee, type MarqueeProps } from "#/src/Marquee.tsx";
 export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
@@ -177,6 +179,7 @@ export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
 export { PillsInputField, type PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { PopoverScrollArea, type PopoverScrollAreaProps } from "#/src/PopoverScrollArea.tsx";
 export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
@@ -192,6 +195,7 @@ export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { Scroller, type ScrollerProps } from "#/src/Scroller.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "#/src/SegmentedControl.tsx";
 export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
@@ -201,6 +205,7 @@ export { Slider, type SliderProps } from "#/src/Slider.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Splitter, type SplitterProps } from "#/src/Splitter.tsx";
 export { SplitterPane, type SplitterPaneProps } from "#/src/SplitterPane.tsx";
+export { Spoiler, type SpoilerProps } from "#/src/Spoiler.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Stat, type StatProps } from "#/src/Stat.tsx";
 export { StatCountdown, type StatCountdownProps } from "#/src/StatCountdown.tsx";
@@ -230,6 +235,7 @@ export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx"
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
+export { TagsInput, type TagsInputProps } from "#/src/TagsInput.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
@@ -407,6 +413,11 @@ export {
   type StepperControllerOptions,
 } from "#/src/create-stepper.ts";
 export {
+  createTagsInput,
+  type TagsInputStore,
+  type TagsInputStoreOptions,
+} from "#/src/create-tags-input.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
@@ -528,6 +539,7 @@ export {
   type PopoverContextMenuChildProps,
   type PopoverContextMenuProps,
 } from "#/src/popover-context-menu.tsx";
+export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

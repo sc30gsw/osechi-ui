@@ -10,6 +10,8 @@ export const radioFixtures = {
     elementProps: { description: true, error: "flag", label: true },
     props: { label: "Label", description: "Hint", error: "Err" },
     controlPart: "radio",
+    takesAPressBeforeItHydrates: true,
+    keptOff: { icon: () => "Dot", labelPosition: "left", withErrorStyles: true, wrapperProps: {} },
   },
   RadioCard: {
     tag: "button",
@@ -19,6 +21,7 @@ export const radioFixtures = {
     elementProps: { children: true },
     props: { children: "Content" },
     standalone: true,
+    keptOff: { checked: true, withBorder: true },
   },
   RadioGroup: {
     tag: "div",
@@ -43,6 +46,14 @@ export const radioFixtures = {
     hiddenBy: { success: "error" },
     rootTakesNoId: true,
     standalone: true,
+    keptOff: {
+      defaultValue: "a",
+      disabled: true,
+      name: "choice",
+      readOnly: true,
+      value: "a",
+      withAsterisk: true,
+    },
   },
   RadioIndicator: {
     tag: "div",
@@ -52,6 +63,7 @@ export const radioFixtures = {
     elementProps: {},
     props: { checked: true },
     standalone: true,
+    keptOff: { checked: true, disabled: true, icon: () => "Dot" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

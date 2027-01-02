@@ -13,7 +13,7 @@ import { computed, unbuilt, soon } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import type { IdOf, MemberEntry } from "#/spec/system-props.ts";
 
-type OptionField = "Autocomplete" | "MultiSelect" | "Select";
+type OptionField = "Autocomplete" | "MultiSelect" | "Select" | "TagsInput";
 
 type OpenedField = OptionField | "Cascader";
 
@@ -98,7 +98,8 @@ export async function write(rendered: Pick<Rendered, "at">, text: string) {
 
 export function openingEntries(component: OpenedField, id: IdOf): readonly OpeningEntry[] {
   const { field, opened } = optionField(component);
-  const takingText = component === "Autocomplete" ? {} : { searchable: true };
+  const takingText =
+    component === "Autocomplete" || component === "TagsInput" ? {} : { searchable: true };
   return [
     holds({
       id: id("dropdown.held"),
@@ -119,7 +120,7 @@ export function openingEntries(component: OpenedField, id: IdOf): readonly Openi
       id: id("dropdown.told"),
       says: "onDropdownOpen hears what opened it",
       about: "prop onDropdownOpen",
-      fixture: field({ onDropdownOpen: hears("open") }),
+      fixture: field({ openOnFocus: false, onDropdownOpen: hears("open") }),
       assert: async (rendered) => {
         heard.length = 0;
         fieldOf(rendered).click();
@@ -191,8 +192,9 @@ export function optionFieldEntries(
   id: IdOf,
 ): readonly (Entry | OpeningEntry)[] {
   const { field, opened } = optionField(component);
-  const takingText = component === "Autocomplete" ? {} : { searchable: true };
-  const takesSeveral = component === "MultiSelect";
+  const takingText =
+    component === "Autocomplete" || component === "TagsInput" ? {} : { searchable: true };
+  const takesSeveral = component === "MultiSelect" || component === "TagsInput";
   const chosen = takesSeveral ? ["Tokyo"] : "Tokyo";
   const chosenIn = (rendered: Rendered) =>
     takesSeveral ? pillsOf(rendered) : fieldOf(rendered).value;
@@ -418,7 +420,7 @@ export function optionFieldEntries(
 }
 
 export function blurEntry(
-  component: Exclude<OptionField, "MultiSelect">,
+  component: Exclude<OptionField, "MultiSelect" | "TagsInput">,
   id: IdOf,
 ): MemberEntry<"prop autoSelectOnBlur"> {
   const { field } = optionField(component);

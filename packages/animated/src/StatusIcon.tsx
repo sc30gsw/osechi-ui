@@ -18,7 +18,7 @@ import {
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createMemo } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { statusIconVariables } from "#/src/StatusIcon.variables.ts";
 import type { WorkStatus } from "#/src/types.ts";
 
@@ -33,6 +33,10 @@ const turn = stylex.keyframes({
   to: { transform: "rotate(360deg)" },
 });
 
+const settleDone = stylex.keyframes({ "45%": { transform: "scale(1.12)" } });
+const settleFailed = stylex.keyframes({ "45%": { transform: "scale(1.08)" } });
+const settleCancelled = stylex.keyframes({ "45%": { transform: "scale(1.05)" } });
+
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 const fade = tokens["--osechi-duration-fast"];
@@ -42,7 +46,11 @@ const colorOnTheDisc = "var(--status-icon-symbol-color, Canvas)";
 
 const styles = stylex.create({
   root: {
-    "--status-icon-color": "var(--osechic-shade-filled)",
+    "--status-icon-color": {
+      default: "var(--osechic-shade-filled)",
+      '[data-status="waiting"]': tokens["--osechi-color-muted"],
+      '[data-status="cancelled"]': tokens["--osechi-color-muted"],
+    },
     "--status-icon-size": tokens["--osechi-loader-size-md"],
     "--status-icon-symbol-color": "var(--osechic-shade-contrast)",
     display: "inline-flex",
@@ -51,6 +59,15 @@ const styles = stylex.create({
     width: "var(--status-icon-size)",
   },
   svg: {
+    animationDelay: { default: move, "[data-closing]": `calc(${move} * 2)` },
+    animationDuration: move,
+    animationName: {
+      default: null,
+      '[data-settles="done"]': { default: settleDone, [reducedMotion]: "none" },
+      '[data-settles="failed"]': { default: settleFailed, [reducedMotion]: "none" },
+      '[data-settles="cancelled"]': { default: settleCancelled, [reducedMotion]: "none" },
+    },
+    animationTimingFunction: "ease-in-out",
     display: "block",
     height: "100%",
     width: "100%",
@@ -107,6 +124,7 @@ const styles = stylex.create({
     },
     transitionDuration: {
       default: `${fade}, 0s, ${fade}`,
+      "[data-shown]:not([data-closing])": `${fade}, ${move}, ${fade}`,
       "[data-closing]": `0s, ${move}, ${fade}`,
     },
     transitionProperty: {
@@ -121,7 +139,7 @@ export type StatusIconProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** How the work stands. A change from `running` to `done` closes the ring and draws the check. Every other change is a short fade, and with `prefers-reduced-motion: reduce` each one shows at once. */
+    /** How the work stands. A change to `done`, `failed` or `cancelled` draws its symbol, and the icon settles with one small bounce. From `running` to `done` the ring closes first. Every other change is a short fade, and with `prefers-reduced-motion: reduce` each one shows at once. */
     status: WorkStatus;
     /** What a screen reader reads, such as `"Upload done"`. Leave it out when text beside the icon tells the status: the icon is then hidden from a screen reader. A change of it is not announced. */
     label?: string;
@@ -129,7 +147,7 @@ export type StatusIconProps = ElementProps<
     value?: number;
     /** Width and height: a key of the `loader-size` scale (`xs` to `xl`), a number of pixels or any CSS length. */
     size?: VariableProp<typeof statusIconVariables, "status-icon-size">;
-    /** A palette, a palette's shade or any CSS colour. The primary palette unless given, in every status. */
+    /** A palette, a palette's shade or any CSS colour, for every status. Unless given, `done` is green, `failed` is red, `running` has the primary palette, and `waiting` and `cancelled` are grey. */
     color?: OsechiColor;
     children?: never;
   }
@@ -157,6 +175,14 @@ const scenes = {
   cancelled: { dashedRing: 1, cross: 1 },
 } as const satisfies Record<Scene, Partial<Record<Shape, number>>>;
 
+const paletteOf = {
+  waiting: "primary",
+  running: "primary",
+  done: "green",
+  failed: "red",
+  cancelled: "primary",
+} as const satisfies Record<WorkStatus, OsechiColor>;
+
 const whole = 100;
 const turningShare = 30;
 const undrawn = 12;
@@ -182,14 +208,27 @@ const symbolShape = {
   "stroke-width": 2.25,
   "stroke-linecap": "round",
   "stroke-linejoin": "round",
+  "stroke-dasharray": "10 20",
 } as const;
 
-type Change = { readonly scene: Scene; readonly closes: boolean };
+type Ending = Extract<WorkStatus, "done" | "failed" | "cancelled">;
+type Change = {
+  readonly scene: Scene;
+  readonly closes: boolean;
+  readonly settles: Ending | undefined;
+};
+
+const isEnding = (scene: Scene): scene is Ending =>
+  scene === "done" || scene === "failed" || scene === "cancelled";
 
 function changeTo(scene: Scene, before: Change | undefined): Change {
   if (before?.scene === scene) return before;
   const wasRunning = before?.scene === "running" || before?.scene === "filling";
-  return { scene, closes: scene === "done" && wasRunning };
+  return {
+    scene,
+    closes: scene === "done" && wasRunning,
+    settles: before !== undefined && isEnding(scene) ? scene : undefined,
+  };
 }
 
 export function StatusIcon(rawProps: StatusIconProps) {
@@ -199,6 +238,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
   const change = createMemo<Change>((before) =>
     changeTo(isFilling() ? "filling" : props.status, before),
   );
+  const [settles, setSettles] = createSignal(() => change().settles);
   const given = (name: string) =>
     givenUnder(props, name) ?? givenUnder(props.attributes?.root, name);
   const name = () => textId(props.label) ?? textId(given("aria-label"));
@@ -214,7 +254,7 @@ export function StatusIcon(rawProps: StatusIconProps) {
       variables: { "status-icon-size": "size" },
       color: {
         filled: { color: "--status-icon-color", text: "--status-icon-symbol-color" },
-        orPrimary: true,
+        orPalette: () => paletteOf[props.status],
       },
       mod: () => [{ status: props.status }, sizeMod(props.size)],
       own: {
@@ -245,6 +285,12 @@ export function StatusIcon(rawProps: StatusIconProps) {
       return change().closes ? "" : undefined;
     },
   });
+  const symbolOf = (name: "check" | "mark" | "cross") => ({
+    ...symbolShape,
+    get "stroke-dashoffset"() {
+      return name in scenes[change().scene] ? 0 : undrawn;
+    },
+  });
   const dashes = (share: number) => `${change().closes ? whole : share} ${whole}`;
   const ring = part("ring");
   const dashedRing = part("ring");
@@ -263,6 +309,11 @@ export function StatusIcon(rawProps: StatusIconProps) {
         height="1em"
         aria-hidden="true"
         {...part("svg")}
+        data-settles={settles()}
+        data-closing={change().closes ? "" : undefined}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setSettles(undefined);
+        }}
       >
         <circle {...ringShape} {...ring} {...stateOf("ring")} />
         <circle
@@ -288,28 +339,28 @@ export function StatusIcon(rawProps: StatusIconProps) {
         />
         <circle cx={12} cy={12} r={11} fill={color} {...disc} {...stateOf("disc")} />
         <path
-          {...symbolShape}
+          {...symbolOf("check")}
           d="M7.6 12.5l2.9 2.9 5.9-6.3"
           stroke={colorOnTheDisc}
           pathLength={10}
-          stroke-dasharray="10 20"
-          stroke-dashoffset={change().scene === "done" ? 0 : undrawn}
           data-on-disc=""
           {...check}
           {...stateOf("check")}
         />
         <path
-          {...symbolShape}
-          d="M12 6.75v6.25M12 16.75v.01"
+          {...symbolOf("mark")}
+          d="M12 16.75v.01M12 13v-6.25"
           stroke={colorOnTheDisc}
+          pathLength={10}
           data-on-disc=""
           {...mark}
           {...stateOf("mark")}
         />
         <path
-          {...symbolShape}
+          {...symbolOf("cross")}
           d="M9 9l6 6M15 9l-6 6"
           stroke={color}
+          pathLength={20}
           {...cross}
           {...stateOf("cross")}
         />

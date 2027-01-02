@@ -11,6 +11,8 @@ const english = {
   selectRow: "Select row",
   rowNumber: "#",
   dragToReorder: "Drag to reorder",
+  expandRow: "Expand row",
+  collapseRow: "Collapse row",
   globalFilterPlaceholder: "Search...",
   selectionBarSelected: "{count} selected",
   selectionBarClear: "Clear selection",

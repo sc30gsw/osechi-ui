@@ -55,7 +55,13 @@ export const popoverReference = {
   ],
   parts: ["dropdown", "arrow", "overlay"],
   variables: ["--popover-radius", "--popover-shadow"],
-  exports: ["PopoverTarget", "PopoverContextMenu", "PopoverDropdown"],
+  exports: [
+    "PopoverTarget",
+    "PopoverContextMenu",
+    "PopoverDropdown",
+    "PopoverGroup",
+    "PopoverScrollArea",
+  ],
   polymorphic: false,
   stateFromTheSdk: true,
 } as const satisfies Reference;

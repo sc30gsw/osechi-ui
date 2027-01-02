@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const inputFixtures = {
   Input: {
+    outOfAnAgentsReach: "told by its parent",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,
@@ -23,6 +24,26 @@ export const inputFixtures = {
     },
     hiddenBy: { success: "error" },
     controlPart: "input",
+    stateMarks: [
+      {
+        props: {
+          disabled: true,
+          error: "Err",
+          multiline: true,
+          pointer: true,
+          bottomSection: "Below",
+        },
+        marks: ["data-disabled", "data-error", "data-multiline", "data-pointer"],
+      },
+      {
+        props: { error: undefined, success: "Done", withSuccessStyles: true },
+        marks: ["data-success"],
+      },
+      {
+        props: { leftSection: "L", rightSection: "R" },
+        marks: ["data-with-left-section", "data-with-right-section"],
+      },
+    ],
   },
   InputClearButton: {
     tag: "button",

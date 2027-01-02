@@ -13,17 +13,28 @@ const aMember = {
   takesDisplay: true,
   polymorphic: false,
   carrier: "DataGrid",
-  carrierProps: { store: twoSelected },
+  carrierProps: {
+    get store() {
+      return twoSelected();
+    },
+  },
 } as const;
 
 export const dataGridFixtures = {
   DataGrid: {
+    outOfAnAgentsReach: "a button of the data grid",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
     partsMissingFromServerMarkup: [
       "dragHandle",
+      "expandIcon",
+      "expandedRow",
+      "treeIndent",
+      "treeGuide",
+      "treeToggle",
+      "treeLabel",
       "selectionCheckbox",
       "resizeHandle",
       "resizeGuide",
@@ -52,6 +63,7 @@ export const dataGridFixtures = {
     },
   },
   DataGridClearSelection: {
+    outOfAnAgentsReach: "a button of the data grid",
     ...aMember,
     tag: "button",
     elementProps: { children: true },
@@ -64,6 +76,7 @@ export const dataGridFixtures = {
     elementProps: { children: true },
     props: { children: undefined },
     drawnBy: { footerPages: "Pagination" },
+    outOfAnAgentsReach: "a list that opens",
   },
   DataGridRowCount: { ...aMember, tag: "span", elementProps: {}, props: {} },
   DataGridSelectionBar: {

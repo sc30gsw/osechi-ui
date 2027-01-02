@@ -372,7 +372,7 @@ export async function defaultExecute(
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "osechi-skill-report-"));
-  const reportFile = join(reportDirectory, "observed-tests.json");
+  const reportFile = join(reportDirectory, "observed-tests.jsonl");
   try {
     const args = ["test", "run", `--reporter=${observedTestsReporter}`];
     for (const project of run.projects ?? []) args.push("--project", project);
@@ -387,10 +387,9 @@ export async function defaultExecute(
       { ...env, ...environmentJudging(run), [observedTestsVariable]: reportFile },
       timeoutMs,
     );
-    const tests =
-      end.kind !== "timedOut" && existsSync(reportFile)
-        ? parseObservedTests(readFileSync(reportFile, "utf8"))
-        : [];
+    const tests = existsSync(reportFile)
+      ? parseObservedTests(readFileSync(reportFile, "utf8"))
+      : [];
     return { end, output, tests };
   } finally {
     rmSync(reportDirectory, { recursive: true, force: true });

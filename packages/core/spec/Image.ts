@@ -1,5 +1,13 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, unbuilt, pixelsInRem, soon } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  fixture,
+  unbuilt,
+  pixelsInRem,
+  loadedOrFailed,
+  soon,
+} from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -39,16 +47,18 @@ const shown = (root: HTMLElement) => ({
   fallback: root.hasAttribute("data-fallback"),
 });
 
-const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) =>
-  soon(() => expect(shown(root), "the image shown").toEqual({ src, fallback }));
+const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) => {
+  await loadedOrFailed(root);
+  await soon(() => expect(shown(root), "the image shown").toEqual({ src, fallback }));
+};
 
-const loaded = async (root: HTMLElement) =>
-  soon(() =>
-    expect(
-      root instanceof HTMLImageElement && root.complete && root.naturalWidth,
-      "the width of the loaded image",
-    ).toBe(40),
-  );
+const loaded = async (root: HTMLElement) => {
+  await loadedOrFailed(root);
+  expect(
+    root instanceof HTMLImageElement && root.naturalWidth,
+    "the width of the loaded image",
+  ).toBe(40);
+};
 
 const failures = () => {
   const events: Event[] = [];
@@ -268,6 +278,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       about: "prop fallbackSrc",
       fixture: image({ src: broken, onError: noFallback.onError }),
       assert: async ({ root, update }) => {
+        await loadedOrFailed(root);
         await soon(() => expect(noFallback.events.length, "calls of onError").toBe(1));
         expect(shown(root), "no fallbackSrc").toEqual({ src: broken, fallback: false });
         update({ fallbackSrc: spare });
@@ -287,6 +298,8 @@ export const imageSpec: FunctionSpec<typeof reference> = {
         onError: failingFallback.onError,
       }),
       assert: async ({ root }) => {
+        await becomes(root, nextBroken, true);
+        await loadedOrFailed(root);
         await soon(() => expect(failingFallback.events.length, "calls of onError").toBe(2));
         expect(shown(root), "the image shown").toEqual({ src: nextBroken, fallback: true });
       },

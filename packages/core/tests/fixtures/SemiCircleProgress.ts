@@ -9,6 +9,15 @@ export const semiCircleProgressFixtures = {
     polymorphic: false,
     elementProps: { label: true },
     props: { value: 40, label: "40%" },
+    keptOff: {
+      fillDirection: "right-to-left",
+      labelPosition: "center",
+      orientation: "down",
+      thickness: 10,
+      transitionDuration: 100,
+      value: 40,
+      withAria: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

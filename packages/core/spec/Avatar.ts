@@ -5,6 +5,7 @@ import {
   elementRoot,
   paletteNames,
   radiusLengths,
+  loadedOrFailed,
   staticOf,
   testColours,
   soon,
@@ -101,8 +102,10 @@ const shown = ({ all }: Rendered) => {
     : { src: picture.getAttribute("src"), ...(stand === undefined ? {} : { both: true }) };
 };
 
-const becomes = (rendered: Rendered, expected: ReturnType<typeof shown>) =>
-  soon(() => expect(shown(rendered), "what is shown").toEqual(expected));
+const becomes = async (rendered: Rendered, expected: ReturnType<typeof shown>) => {
+  await loadedOrFailed(rendered.all(image)[0]);
+  await soon(() => expect(shown(rendered), "what is shown").toEqual(expected));
+};
 
 const holdsTheIcon = ({ at }: Rendered) => {
   const [only, ...others] = at(placeholder).children;

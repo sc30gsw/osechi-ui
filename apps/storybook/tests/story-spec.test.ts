@@ -24,6 +24,7 @@ type Received = {
   readonly prop: string;
   readonly value: unknown;
 };
+type ReceivedBySlot = ReadonlyMap<string, readonly Received[]>;
 
 const indexTimeout = 120_000;
 const playFunctionTag = "play-fn";
@@ -31,8 +32,8 @@ let components: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
 let playedStories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
-let received: Received[] = [];
-let played: Received[] = [];
+let received: ReceivedBySlot = new Map();
+let played: ReceivedBySlot = new Map();
 
 beforeAll(async () => {
   const directory = inject("storyRecords");
@@ -45,32 +46,44 @@ beforeAll(async () => {
   playedStories = stories.filter((story) => isPlayed(storyFileOf(story)));
   const fileOfStory = new Map(playedStories.map((story) => [story.id, storyFileOf(story)]));
   records = recordedStories(directory).filter(({ storyId }) => fileOfStory.has(storyId));
-  received = records.flatMap(({ storyId, mounts }) =>
-    mounts.flatMap(({ component, given, values }) =>
-      given.flatMap((prop) =>
-        (values[prop] ?? [undefined]).map((value) => ({
+  received = bySlot(
+    records.flatMap(({ storyId, mounts }) =>
+      mounts.flatMap(({ component, given, values }) =>
+        given.flatMap((prop) =>
+          (values[prop] ?? [undefined]).map((value) => ({
+            storyFile: fileOfStory.get(storyId),
+            component,
+            prop,
+            value,
+          })),
+        ),
+      ),
+    ),
+  );
+  played = bySlot(
+    records.flatMap(({ storyId, mounts }) =>
+      mounts.flatMap((mount) =>
+        mount.played.map(({ prop, value }) => ({
           storyFile: fileOfStory.get(storyId),
-          component,
+          component: mount.component,
           prop,
           value,
         })),
       ),
     ),
   );
-  played = records.flatMap(({ storyId, mounts }) =>
-    mounts.flatMap((mount) =>
-      mount.played.map(({ prop, value }) => ({
-        storyFile: fileOfStory.get(storyId),
-        component: mount.component,
-        prop,
-        value,
-      })),
-    ),
-  );
   const opened = openSpecProgram();
   components = opened.components;
   opened.program.dispose();
 }, indexTimeout);
+
+function slotOf(storyFile: string | undefined, prop: string): string {
+  return `${storyFile} ${prop}`;
+}
+
+function bySlot(all: readonly Received[]): ReceivedBySlot {
+  return Map.groupBy(all, ({ storyFile, prop }) => slotOf(storyFile, prop));
+}
 
 function everyHeld(keep: (prop: SpecProp) => boolean): Held[] {
   const shared = new Set<string>();
@@ -98,13 +111,11 @@ function storyFileThatShows(holder: Holder): string {
     : `apps/storybook/src/${holder.name}.stories.tsx`;
 }
 
-function receivedBy({ holder, prop }: Held, among: readonly Received[] = received): Received[] {
-  return among.filter(
-    (entry) =>
-      entry.prop === prop.name &&
-      entry.storyFile === storyFileThatShows(holder) &&
-      (holder.kind === "shared" || entry.component === holder.name),
-  );
+function receivedBy({ holder, prop }: Held, among: ReceivedBySlot = received): readonly Received[] {
+  const inItsStories = among.get(slotOf(storyFileThatShows(holder), prop.name)) ?? [];
+  return holder.kind === "shared"
+    ? inItsStories
+    : inItsStories.filter(({ component }) => component === holder.name);
 }
 
 function named({ holder, prop }: Held): string {
@@ -176,7 +187,7 @@ test("every prop with behaviour has another value to substitute for it, which it
     .filter(({ prop }) => prop.substitute === undefined)
     .map(
       (entry) =>
-        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, or a promise of these, a type that takes null gives null; give it such a type.`,
+        `${named(entry)} is not playable: its type, ${entry.prop.type}, gives no other value to substitute for it. A closed union gives another of its literals, a callback or an object of callbacks a no-op of its type, which returns the first literal of a union of literals, 0 for a number, no text for a string, an empty list or record, no keys for an object whose keys are all optional, or a promise of these, a type that takes null gives null; give it such a type.`,
     );
 
   expect(unplayable).toEqual([]);

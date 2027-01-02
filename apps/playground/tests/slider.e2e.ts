@@ -62,6 +62,46 @@ describe("the slider on a freshly hydrated page", () => {
     await caption(browser, component, "After the release: the app is told once.");
   });
 
+  test("a drag to either end stops at exactly the least and the most, also when precision has no place for their decimals", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sliderSectionId, component);
+    const { middleOf, mouse, slider, valueOf } = partsOf(playwrightPage(hydrated));
+    const pot = slider(sliderNames.pot);
+    const now = valueOf(sliderNames.pot);
+    const still = { image: "slider-exact-ends", parts: [pot, pot.locator(".osechi-Slider-label")] };
+
+    await pot.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await caption(
+      browser,
+      component,
+      "端までドラッグする前：つまみは 0.5 L と 3.4 L の間の 2 L にある。",
+      still,
+    );
+    const { x, y } = await middleOf(sliderNames.pot);
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x - 600, y, { steps: 6 });
+    await expect.poll(now).toBe("0.5");
+    await caption(
+      browser,
+      component,
+      "左の端までドラッグした後：つまみは端に着き、最小値の 0.5 L を示す。",
+      still,
+    );
+    await mouse.move(x + 600, y, { steps: 6 });
+    await expect.poll(now).toBe("3.4");
+    await caption(
+      browser,
+      component,
+      "右の端までドラッグした後：つまみは端に着き、最大値の 3.4 L を示す。",
+      still,
+    );
+    await mouse.up();
+    expect(await pot.textContent()).toBe("3.4 L");
+  });
+
   test("the keys move the thumb by a step, ten steps and to either end", async ({
     browser,
     hydrated,
@@ -119,6 +159,38 @@ describe("the slider on a freshly hydrated page", () => {
     await mouse.up();
     expect(await now()).toBe(String(firstWater));
     await caption(browser, component, "Disabled: a drag moves nothing.");
+  });
+
+  test("the thin look keeps the value, and a drag and a key move its thumb", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sliderSectionId, component);
+    const { keys, middleOf, mouse, slider, toggle, valueOf } = partsOf(playwrightPage(hydrated));
+    const now = valueOf(sliderNames.water);
+    const look = { image: "look", parts: [slider(sliderNames.water)] };
+
+    await caption(browser, component, "切り替える前：太い見た目で、80 °C。", look);
+    await toggle(sliderNames.thin).click();
+    await expect
+      .poll(async () => {
+        const box = await slider(sliderNames.water).boundingBox();
+        return box === null ? undefined : box.width / box.height;
+      })
+      .toBeCloseTo(1);
+    expect(await now()).toBe(String(firstWater));
+    await caption(browser, component, "切り替えた後：細い線と丸いつまみで、80 °C のまま。", look);
+
+    const { x, y } = await middleOf(sliderNames.water);
+    await mouse.move(x, y);
+    await mouse.down();
+    await mouse.move(x - 60, y, { steps: 6 });
+    await expect.poll(now).toBe("70");
+    await caption(browser, component, "ドラッグの途中：70 °C。つまみのまわりが光る。", look);
+    await mouse.up();
+    await keys.press("ArrowRight");
+    await expect.poll(now).toBe("75");
+    await caption(browser, component, "→ を押した後：75 °C。", look);
   });
 
   test("a scaled value is what the label, assistive technology and the form get", async ({

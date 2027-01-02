@@ -1,8 +1,9 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { pullOn } from "#/spec/drawer-actions.ts";
 import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -184,6 +185,137 @@ test("guards are asked in order up to the first that says no, and one that left 
   press("Close");
   expect(second).toHaveBeenCalledTimes(1);
   expect(page.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("a guard that leaves the page while another is asked is not asked", async () => {
+  const [modal] = layers;
+  const [there, setThere] = createSignal(true);
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const second = vi.fn(() => false);
+  using page = layerOnPage(modal, () => [
+    createComponent(
+      guarded(modal, () => promise, "First"),
+      {},
+    ),
+    createComponent(Show, {
+      get when() {
+        return there();
+      },
+      children: () => createComponent(guarded(modal, second, "Second"), {}),
+    }),
+  ]);
+  press("Close");
+  setThere(false);
+  flush();
+  resolve(true);
+  await settled();
+  expect(second).not.toHaveBeenCalled();
+  expect(page.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("a guard that throws keeps the Modal open and lets it be asked again", () => {
+  const [modal] = layers;
+  const guard = vi.fn(() => {
+    throw new Error("broken");
+  });
+  let requestClose = () => {};
+  using page = layerOnPage(modal, () => {
+    requestClose = modal.create(guard);
+    return "Body";
+  });
+  expect(requestClose).toThrow("broken");
+  expect(requestClose).toThrow("broken");
+  expect(guard).toHaveBeenCalledTimes(2);
+  expect(page.onClose).not.toHaveBeenCalled();
+});
+
+test("each function guards the nearest layer of its own kind", () => {
+  const [modal, drawer] = layers;
+  for (const { outer, inner } of [
+    { outer: modal, inner: drawer },
+    { outer: drawer, inner: modal },
+  ]) {
+    const guard = vi.fn(() => false);
+    const innerCloses = vi.fn();
+    using page = layerOnPage(outer, () =>
+      createComponent(library[inner.name], {
+        opened: true,
+        onClose: innerCloses,
+        label: "Inner",
+        withCloseButton: false,
+        transitionProps: { duration: 0 },
+        get children() {
+          return createComponent(guarded(outer, guard), {});
+        },
+      } as never),
+    );
+    press("Done");
+    expect(guard, outer.name).toHaveBeenCalledTimes(1);
+    press("Close");
+    expect(guard, outer.name).toHaveBeenCalledTimes(2);
+    expect(page.onClose, outer.name).not.toHaveBeenCalled();
+    expect(innerCloses, inner.name).not.toHaveBeenCalled();
+  }
+});
+
+test("a pull that a guard refuses, or that throws, leaves the Drawer at its place", async () => {
+  const [, drawer] = layers;
+  const broken = new Error("broken");
+  const thrown: unknown[] = [];
+  const heard = (event: ErrorEvent) => {
+    thrown.push(event.error);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  window.addEventListener("error", heard, { capture: true });
+  for (const guard of [
+    () => false,
+    () => {
+      throw broken;
+    },
+  ]) {
+    const asked = vi.fn(guard);
+    using page = layerOnPage(drawer, guarded(drawer, asked));
+    const content = document.querySelector<HTMLElement>("[role=dialog]");
+    if (content === null) throw new Error("the page has no Drawer.");
+    const pull = pullOn(content);
+    pull.to(-20, 0);
+    pull.to(-180, 0);
+    pull.letGo();
+    const clicked = vi.fn();
+    content.addEventListener("click", clicked);
+    content.click();
+    expect(clicked, "the click that the pull leaves behind").not.toHaveBeenCalled();
+    await settled();
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(page.onClose).not.toHaveBeenCalled();
+    expect(content.hasAttribute("data-dragging")).toBe(false);
+    await expect.poll(() => Math.round(content.getBoundingClientRect().left)).toBe(0);
+  }
+  window.removeEventListener("error", heard, { capture: true });
+  expect(thrown).toEqual([broken]);
+});
+
+test("a click that onClose makes as a pull closes the Drawer is heard", async () => {
+  const [, drawer] = layers;
+  using page = layerOnPage(
+    drawer,
+    guarded(drawer, () => true),
+  );
+  const beside = document.body.appendChild(document.createElement("button"));
+  onTestFinished(() => beside.remove());
+  const clicked = vi.fn();
+  beside.addEventListener("click", clicked);
+  page.onClose.mockImplementation(() => beside.click());
+  const content = document.querySelector<HTMLElement>("[role=dialog]");
+  if (content === null) throw new Error("the page has no Drawer.");
+  const pull = pullOn(content);
+  pull.to(-20, 0);
+  pull.to(-180, 0);
+  pull.letGo();
+  expect(page.onClose).toHaveBeenCalledTimes(1);
+  expect(clicked).toHaveBeenCalledTimes(1);
+  await settled();
 });
 
 test("a guard that asks to close from inside itself is asked once", () => {

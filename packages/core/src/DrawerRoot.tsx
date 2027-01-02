@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
-import { CloseGuardContext } from "#/src/close-guard-context.ts";
 import {
   createDrawerBase,
   type DrawerPart,
@@ -67,7 +66,7 @@ export function DrawerRoot(rawProps: DrawerRootProps) {
             carried: carrierOf("DrawerRoot", props, theme, { passesUnstyled: true }),
           }}
         >
-          <CloseGuardContext value={base.closeGuard}>{props.children}</CloseGuardContext>
+          {props.children}
         </DrawerContext>
       </div>
     </OptionalPortal>

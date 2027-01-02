@@ -334,7 +334,7 @@ const pieces: readonly DrawerEntry[] = [
     about: "export DrawerRoot",
     fixture: drawer(),
     assert: ({ exports }) => {
-      for (const name of reference.exports.filter((each) => each !== "createDrawerCloseGuard")) {
+      for (const name of reference.exports.filter((each) => each.startsWith("Drawer"))) {
         const found = Reflect.get(Object(exports["Drawer"]), name.slice("Drawer".length));
         expect(found, name).toBeTypeOf("function");
         expect(found, name).toBe(exports[name]);

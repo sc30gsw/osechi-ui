@@ -18,6 +18,7 @@ const steps: Readonly<Record<string, string>> = {
   guardRefuses: "the guard refuses",
   forgottenGuardAllows: "the forgotten guard allows it",
   forgottenGuardRefuses: "the forgotten guard refuses",
+  askedGuardLeaves: "the asked guard leaves and a new one takes its place",
   appCloses: "the app closes it",
   appOpens: "the app opens it",
 };

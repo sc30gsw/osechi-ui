@@ -19,6 +19,7 @@ const reference = {
     "labelAlwaysOn",
     "labelTransitionProps",
     "largeStep",
+    "look",
     "marks",
     "max",
     "min",

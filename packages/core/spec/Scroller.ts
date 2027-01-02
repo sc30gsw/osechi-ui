@@ -474,7 +474,7 @@ const entries: readonly Entry[] = [
       const third = items[2];
       const fourth = items[3];
       if (third === undefined || fourth === undefined) throw new Error("too few items");
-      const focus = (item: HTMLElement) => item.focus({ preventScroll: true });
+      const focus = (item: HTMLElement) => item.focus({ focusVisible: true, preventScroll: true });
       focus(third);
       expect(third.matches(":focus-visible"), "focus from the keyboard").toBe(true);
       await expect.poll(() => place(found), { message: "past the end" }).toBe(50);

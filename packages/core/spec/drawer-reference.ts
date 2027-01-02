@@ -72,6 +72,7 @@ export const drawerReference = {
     "DrawerCloseButton",
     "DrawerBody",
     "DrawerFooter",
+    "createDrawerCloseGuard",
   ],
   polymorphic: false,
   stateFromTheSdk: true,

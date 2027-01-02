@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
+import { CloseGuardContext } from "#/src/close-guard-context.ts";
 import {
   createModalBase,
   modalLook,
@@ -72,7 +73,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
             carried: carrierOf("ModalRoot", props, theme, { passesUnstyled: true }),
           }}
         >
-          {props.children}
+          <CloseGuardContext value={base.closeGuard}>{props.children}</CloseGuardContext>
         </ModalContext>
       </div>
     </OptionalPortal>

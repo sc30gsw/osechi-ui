@@ -2,6 +2,8 @@ import { createEffect, createMemo, createUniqueId, latest, untrack, useContext }
 import type { JSX, ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { callEach } from "#/src/call-each.ts";
+import type { CloseGuardContextValue } from "#/src/close-guard-context.ts";
+import { createCloseGuards } from "#/src/close-guards.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -200,6 +202,7 @@ export type ModalBase = {
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
   readonly swipedAway: () => void;
+  readonly closeGuard: CloseGuardContextValue;
   readonly setContent: (element: HTMLElement) => void;
   readonly initialFocus: () => HTMLElement | "auto";
   readonly scrollArea: () => ValidComponent | undefined;
@@ -243,17 +246,23 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     return id !== undefined && stack?.isCovered(id) === true;
   };
   let content: HTMLElement | undefined;
+  const guards = createCloseGuards();
+  const requestClose = () => untrack(() => guards.ask(() => props.onClose?.()));
   const closeAsked = (reason: ModalCloseReason) => {
     const closeOnEscape = untrack(() => props.closeOnEscape);
-    if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
+    if (callsOnClose(reason, closeOnEscape)) requestClose();
   };
   const holdsFocus = () => content?.matches(":focus-within") === true;
   createEffect(opened, (isOpened) => {
     if (!isOpened) return;
-    return addOpenModal({
+    const leave = addOpenModal({
       takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
       escaped: () => closeAsked("escape-key"),
     });
+    return () => {
+      leave();
+      guards.forget();
+    };
   });
   const openSinceMount = createOpenSinceMount(opened);
   const contentTransitionWith = (part?: ModalPartTransitionProps) =>
@@ -295,6 +304,7 @@ export function createModalBase(props: ModalBaseInput, look: ModalLook): ModalBa
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     swipedAway: () => closeAsked("swipe"),
+    closeGuard: { guard: guards.add, requestClose },
     setContent: (element) => {
       content = element;
     },

@@ -54,6 +54,7 @@ export const modalReference = {
     "ModalBody",
     "ModalStack",
     "createModalsStack",
+    "createModalCloseGuard",
   ],
   polymorphic: false,
   stateFromTheSdk: true,

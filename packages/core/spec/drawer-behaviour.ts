@@ -1,4 +1,5 @@
 import { expect, vi } from "vite-plus/test";
+import { closeGuardOutside } from "#/spec/close-guard-behaviour.ts";
 import { drawer, pullOn } from "#/spec/drawer-actions.ts";
 import type { DrawerEntry } from "#/spec/drawer-reference.ts";
 import { atRest, drawnUntil, unbuilt } from "#/spec/fixtures.ts";
@@ -588,4 +589,5 @@ export const drawerBehaviour: readonly DrawerEntry[] = [
   ...swipes,
   ...snapPoints,
   ...dialog,
+  closeGuardOutside("Drawer"),
 ];

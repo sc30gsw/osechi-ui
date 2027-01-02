@@ -12,6 +12,7 @@ import {
 import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
 import { escape, focused, isOpen, plain, press, scrollLocked } from "#/spec/modal-actions.ts";
 import { modalMember as member, type ModalEntry } from "#/spec/modal-reference.ts";
+import { closeGuardOutside } from "#/spec/close-guard-behaviour.ts";
 import { modalStackApi, modalStacks } from "#/spec/modal-stack-behaviour.ts";
 
 const { salmon, olive } = testColours;
@@ -937,6 +938,7 @@ export const modalBehaviour: readonly ModalEntry[] = [
   ...focusEntries,
   ...modalStacks,
   ...modalStackApi,
+  closeGuardOutside("Modal"),
   ...looks,
   ...structure,
   ...accessibility,

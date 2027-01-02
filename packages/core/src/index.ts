@@ -269,6 +269,7 @@ export {
   type CheckboxVariant,
 } from "#/src/checkbox-types.ts";
 export { type ChipSize, type ChipValue, type ChipVariant } from "#/src/chip-types.ts";
+export { type CloseGuard } from "#/src/close-guards.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export { closeOnEscape, type CloseOnEscapeOptions, noop } from "#/src/close-on-escape.ts";
 export {
@@ -372,6 +373,7 @@ export {
   type DelayedHoverHandlers,
   type DelayedHoverOptions,
 } from "#/src/create-delayed-hover.ts";
+export { createDrawerCloseGuard, type DrawerCloseGuard } from "#/src/create-drawer-close-guard.ts";
 export {
   createEditable,
   type EditableController,
@@ -384,6 +386,7 @@ export {
   type ImageCropperControllerOptions,
 } from "#/src/create-image-cropper.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
+export { createModalCloseGuard, type ModalCloseGuard } from "#/src/create-modal-close-guard.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
   createMultiSelect,

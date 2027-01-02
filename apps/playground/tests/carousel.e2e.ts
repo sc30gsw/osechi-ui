@@ -47,7 +47,6 @@ describe("the Carousel section in a freshly hydrated page", () => {
       parts: [photos, next],
     });
 
-    await settled(playwrightPage(hydrated));
     await caption(browser, component, "最後の点を押す前：2 枚目が見えている。", {
       image: "press-a-dot",
       parts: [photos, last],
@@ -206,13 +205,7 @@ describe("the Carousel section in a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     if (browser.name === "chromium") {
       const session = await page.context().newCDPSession(page);
-      await session.send("Emulation.setDeviceMetricsOverride", {
-        ...(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))),
-        deviceScaleFactor: 1,
-        mobile: true,
-      });
       await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-      expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(true);
     }
     const next = inSection(page, carouselSectionId)
       .getByRole("region", { name: carouselNames.photos, exact: true })
@@ -225,6 +218,9 @@ describe("the Carousel section in a freshly hydrated page", () => {
       image: "press-on-a-touch-screen",
       parts: [next],
     });
+    if (browser.name === "chromium") {
+      expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(true);
+    }
     await next.hover();
     await page.mouse.down();
     await expect.poll(background).not.toBe(atRest);

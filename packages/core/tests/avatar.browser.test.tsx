@@ -1,7 +1,7 @@
 import { type ComponentProps, render } from "@solidjs/web";
 import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { settled } from "#/spec/fixtures.ts";
+import { loadedOrFailed } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 import {
   openSolidDiagnosticsGate,
@@ -131,7 +131,7 @@ test("an address given again as a new object after it failed keeps the initials"
       imageProps={{ onError: () => (failures += 1) }}
     />
   ));
-  await settled(page.host.querySelector("img"));
+  await loadedOrFailed(page.host.querySelector("img"));
   await expect.poll(page.shown).toBe("AL");
   setGiven({ address: broken });
   flush();
@@ -144,7 +144,7 @@ test("an address that onError changes is shown in place of the initials", async 
   using page = mounted(() => (
     <Avatar name="Ada Lovelace" src={src()} imageProps={{ onError: () => setSrc(photo) }} />
   ));
-  await settled(page.host.querySelector("img"));
+  await loadedOrFailed(page.host.querySelector("img"));
   await expect.poll(page.shown).toBe(photo);
 });
 

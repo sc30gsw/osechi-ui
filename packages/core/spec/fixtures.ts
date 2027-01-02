@@ -308,7 +308,7 @@ export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 
-export async function settled(image: Element | null | undefined): Promise<void> {
+export async function loadedOrFailed(image: Element | null | undefined): Promise<void> {
   await Promise.resolve();
   if (!(image instanceof HTMLImageElement) || image.complete) return;
   await new Promise((resolve) => {

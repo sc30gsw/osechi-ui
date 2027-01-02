@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import { action, createMemo, createOptimistic, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { settled } from "#/spec/fixtures.ts";
+import { loadedOrFailed } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 import { reloadIfFailedBeforeHydration } from "#/src/reload-if-failed-before-hydration.ts";
 import {
@@ -26,7 +26,7 @@ function mounted(view: () => unknown) {
   const image = host.querySelector("img");
   if (image === null) throw new Error("The page holds no image.");
   return {
-    settled: () => settled(image),
+    settled: () => loadedOrFailed(image),
     shown: () => ({
       src: image.getAttribute("src"),
       fallback: image.hasAttribute("data-fallback"),

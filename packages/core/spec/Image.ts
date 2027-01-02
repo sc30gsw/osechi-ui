@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, elementRoot, fixture, unbuilt, pixelsInRem, settled } from "#/spec/fixtures.ts";
+import {
+  computed,
+  elementRoot,
+  fixture,
+  unbuilt,
+  pixelsInRem,
+  loadedOrFailed,
+} from "#/spec/fixtures.ts";
 import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
@@ -40,12 +47,12 @@ const shown = (root: HTMLElement) => ({
 });
 
 const becomes = async (root: HTMLElement, src: string | null, fallback: boolean) => {
-  await settled(root);
+  await loadedOrFailed(root);
   await expect.poll(() => shown(root), { message: "the image shown" }).toEqual({ src, fallback });
 };
 
 const loaded = async (root: HTMLElement) => {
-  await settled(root);
+  await loadedOrFailed(root);
   expect(
     root instanceof HTMLImageElement && root.naturalWidth,
     "the width of the loaded image",
@@ -270,7 +277,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       about: "prop fallbackSrc",
       fixture: image({ src: broken, onError: noFallback.onError }),
       assert: async ({ root, update }) => {
-        await settled(root);
+        await loadedOrFailed(root);
         await expect.poll(() => noFallback.events.length, { message: "calls of onError" }).toBe(1);
         expect(shown(root), "no fallbackSrc").toEqual({ src: broken, fallback: false });
         update({ fallbackSrc: spare });
@@ -291,7 +298,7 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       }),
       assert: async ({ root }) => {
         await becomes(root, nextBroken, true);
-        await settled(root);
+        await loadedOrFailed(root);
         await expect
           .poll(() => failingFallback.events.length, { message: "calls of onError" })
           .toBe(2);

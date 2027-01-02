@@ -5,7 +5,7 @@ import {
   elementRoot,
   paletteNames,
   radiusLengths,
-  settled,
+  loadedOrFailed,
   staticOf,
   testColours,
 } from "#/spec/fixtures.ts";
@@ -102,7 +102,7 @@ const shown = ({ all }: Rendered) => {
 };
 
 const becomes = async (rendered: Rendered, expected: ReturnType<typeof shown>) => {
-  await settled(rendered.all(image)[0]);
+  await loadedOrFailed(rendered.all(image)[0]);
   await expect.poll(() => shown(rendered), { message: "what is shown" }).toEqual(expected);
 };
 

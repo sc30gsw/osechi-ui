@@ -179,6 +179,7 @@ export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
 export { PillsInputField, type PillsInputFieldProps } from "#/src/PillsInputField.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { PopoverScrollArea, type PopoverScrollAreaProps } from "#/src/PopoverScrollArea.tsx";
 export { Progress, type ProgressProps } from "#/src/Progress.tsx";
 export { ProgressLabel, type ProgressLabelProps } from "#/src/ProgressLabel.tsx";
 export { ProgressRoot, type ProgressRootProps } from "#/src/ProgressRoot.tsx";
@@ -533,6 +534,7 @@ export {
   type PopoverContextMenuChildProps,
   type PopoverContextMenuProps,
 } from "#/src/popover-context-menu.tsx";
+export { PopoverGroup, type PopoverGroupProps } from "#/src/popover-group.tsx";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

@@ -364,7 +364,7 @@ export function elementRoot(tag: "article" | "button" | "select") {
   };
 }
 
-export { drawnUntil } from "#/drawn-until.ts";
+export { drawnUntil, soon } from "#/drawn-until.ts";
 export { atRest, framesDrawn } from "#/tests/moments.ts";
 
 export const pickedText = {

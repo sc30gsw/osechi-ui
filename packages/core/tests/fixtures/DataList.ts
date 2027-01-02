@@ -9,6 +9,7 @@ export const dataListFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: undefined },
+    keptOff: { orientation: "vertical", withDivider: true },
     standalone: true,
   },
   DataListItem: {

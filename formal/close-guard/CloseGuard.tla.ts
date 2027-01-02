@@ -6,31 +6,38 @@ type Turn = "none" | "first" | "second";
 let opened = true;
 let turn: Turn = "none";
 let forgotten: Turn = "none";
+let left = false;
 let told = false;
 
 const isIdle = () => turn === "none";
 
 const answer = (from: Turn, allows: boolean) => {
   const isForTheRequest = from === turn;
-  const after = afterAnswer(isForTheRequest, allows, from === "first" ? 1 : 0);
+  const unasked = left ? 2 : from === "first" ? 1 : 0;
+  const after = afterAnswer(isForTheRequest, allows, unasked);
   told = after === "closes";
-  if (after === "asks-the-next") turn = "second";
+  if (after === "asks-the-next") turn = left ? "first" : "second";
   else if (after !== "nothing") turn = "none";
+  left = false;
 };
 
 export const askToClose = () => {
   if (!opened) return;
   told = false;
-  if (turn === "none") turn = "first";
+  if (turn !== "none" && !left) return;
+  if (left && forgotten !== "none") return;
+  if (left) forgotten = turn;
+  turn = "first";
+  left = false;
 };
 
 export const guardAllows = () => {
   if (turn === "none") return;
-  const wasSecond = turn === "second";
+  const wasLast = turn === "second" && !left;
+  const next: Turn = left ? "first" : wasLast ? "none" : "second";
   answer(turn, true);
-  if (told !== wasSecond) throw new Error("onlyTheLastGuardCloses");
-  const next: Turn = wasSecond ? "none" : "second";
-  if (turn !== next) throw new Error("theFirstPermissionAsksTheSecondGuard");
+  if (told !== wasLast) throw new Error("onlyTheLastGuardCloses");
+  if (turn !== next) throw new Error("aPermissionAsksTheNextGuard");
 };
 
 export const guardRefuses = () => {
@@ -53,10 +60,9 @@ export const forgottenGuardAllows = () => answersLate(true);
 export const forgottenGuardRefuses = () => answersLate(false);
 
 export const askedGuardLeaves = () => {
-  if (turn === "none" || forgotten !== "none") return;
+  if (turn === "none" || forgotten !== "none" || left) return;
   told = false;
-  forgotten = turn;
-  turn = "none";
+  left = true;
 };
 
 export const appCloses = () => {
@@ -65,6 +71,7 @@ export const appCloses = () => {
   told = false;
   forgotten = turn;
   turn = "none";
+  left = false;
 };
 
 export const appOpens = () => {
@@ -78,5 +85,6 @@ export const aClosedLayerAsksNoGuard = () => opened || turn === "none";
 export const theAppIsToldOnlyWhileOpen = () => !told || (opened && turn === "none");
 
 export const theAppIsToldOnlyAfterTheSecondGuard = TLA.always(
-  (before: { turn: Turn; told: boolean }) => !told || before.told || before.turn === "second",
+  (before: { turn: Turn; told: boolean; left: boolean }) =>
+    !told || before.told || (before.turn === "second" && !before.left),
 );

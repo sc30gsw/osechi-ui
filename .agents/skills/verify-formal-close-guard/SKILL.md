@@ -7,7 +7,7 @@ description: Model-checks with tla-ts, on a model in TypeScript that calls the k
 
 ## The promise
 
-When the user asks to close a Modal or a Drawer, its guards are asked one after the other. `onClose` runs once, and only after the last guard allows it. A refusal ends the request, so the next one asks from the first guard again. While a guard has not answered, asking again does nothing. An answer that comes after the app closed the layer does nothing, also when the layer is open again by then. Neither does the answer of a guard that left the page while it was asked. A closed layer asks no guard.
+When the user asks to close a Modal or a Drawer, its guards are asked one after the other. `onClose` runs once, and only after the last guard allows it. A refusal ends the request, so the next one asks from the first guard again. While a guard has not answered, asking again does nothing. An answer that comes after the app closed the layer does nothing, also when the layer is open again by then. A guard that leaves the page while it is asked no longer holds the layer: the user can ask again. Its answer still counts until they do. A closed layer asks no guard.
 
 `formal/close-guard/CloseGuard.tla.ts` is the model of that behaviour for two guards. Its steps call `afterAnswer`, the kernel through which `createCloseGuards` decides what an answer does, so tla-ts checks the model's rules on the code that ships. `packages/core/tests/close-guard-model.browser.test.tsx` ties the model to the built Modal and Drawer: it takes every step from every state, and compares the calls of `onClose` and the guards that wait for an answer.
 
@@ -35,16 +35,18 @@ When the kernel or the model changes, run `node scripts/check-model-guards.ts fo
 
 - Only the last guard's permission calls `onClose`, and only while the layer is open.
 - A refusal ends the request and calls nothing.
-- An answer to a request that ended, because the app closed the layer or the asked guard left the page, does nothing.
+- An answer to a request that ended, because the app closed the layer or the user asked again after the guard left the page, does nothing.
 - A closed layer waits for no guard.
 
 ## Assumptions
 
 - tla-ts, as the catalog in `pnpm-workspace.yaml` pins it and `scripts/formal/tlc.ts` runs it.
 - The app of the model leaves `opened` as it is when `onClose` runs. Closing is a step of its own.
+- When the asked guard leaves the page, the other one leaves too, and two new ones take their place at once, so a late permission asks the first of them. The replay also presses the button of the closed layer in the step `appCloses`, which must ask no guard.
 - At most one forgotten answer is still to come. The model takes no second one until the first has landed.
 
 ## What this does not check
 
 - Which presses and keys ask to close, which `verify-formal-modal`, `verify-formal-drawer` and `close-guard.browser.test.tsx` hold.
 - Three guards or more.
+- A guard that comes or leaves while another is asked, which `close-guard.browser.test.tsx` holds.

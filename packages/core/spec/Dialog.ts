@@ -123,7 +123,7 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, update }) => {
         update({ opened: true });
         await soon(() => expect(computed(root, "transition-duration")).toContain("0.2s"));
-        expect(root.style.getPropertyValue("transform-origin"), "origin").toBe("right top");
+        expect(computed(root, "transform-origin"), "origin").toBe(`${root.offsetWidth}px 0px`);
         await soon(() => expect(computed(root, "opacity"), "shown").toBe("1"));
         update({ opened: false });
         expect(computed(root, "display"), "as it starts to close").toBe("block");

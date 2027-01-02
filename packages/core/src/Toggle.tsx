@@ -12,7 +12,6 @@ import {
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createBehaviour, toggle } from "#/src/headless.ts";
 import { ifLoaded } from "#/src/if-loaded.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -25,120 +24,33 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
+import { toggleLook, type ToggleVariant, variantsOfToggle } from "#/src/toggle-look.ts";
 import { toggleVariables } from "#/src/Toggle.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--toggle-active-bg": variantColors.background,
     "--toggle-active-color": variantColors.color,
     "--toggle-active-hover": variantColors.hover,
     "--toggle-size": tokens["--osechi-control-height-sm"],
-    WebkitTapHighlightColor: "transparent",
-    WebkitUserSelect: "none",
-    alignItems: "center",
-    backgroundColor: {
-      default: tokens["--osechi-color-default"],
-      ":hover:not([data-disabled])": {
-        default: null,
-        "@media (hover: hover)": tokens["--osechi-color-default-hover"],
-      },
-      ":active:not([data-disabled])": tokens["--osechi-color-default-hover"],
-      "[data-active]": "var(--toggle-active-bg)",
-      "[data-active]:hover:not([data-disabled])": {
-        default: null,
-        "@media (hover: hover)": "var(--toggle-active-hover)",
-      },
-      "[data-active]:active:not([data-disabled])": "var(--toggle-active-hover)",
-    },
     borderRadius: `var(--toggle-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: {
-      default: tokens["--osechi-color-text"],
-      "[data-active]": "var(--toggle-active-color)",
-      "[data-active]:hover:not([data-disabled])": {
-        default: null,
-        "@media (hover: hover)": "var(--toggle-active-color)",
-      },
-      "[data-active]:active:not([data-disabled])": "var(--toggle-active-color)",
-    },
-    cursor: {
-      default: tokens["--osechi-cursor-type"],
-      "[data-disabled]": "not-allowed",
-    },
-    display: "inline-flex",
-    fontFamily: tokens["--osechi-font-family"],
-    fontSize: {
-      default: tokens["--osechi-font-size-sm"],
-      '[data-size="md"]': tokens["--osechi-font-size-md"],
-      '[data-size="lg"]': tokens["--osechi-font-size-lg"],
-      '[data-size="xl"]': tokens["--osechi-font-size-xl"],
-    },
-    fontWeight: tokens["--osechi-font-weight-medium"],
-    gap: tokens["--osechi-spacing-xs"],
-    height: "var(--toggle-size)",
-    justifyContent: "center",
-    lineHeight: 1,
     minHeight: `max(${targetSize.minimum}, var(--toggle-size))`,
     minWidth: `max(${targetSize.minimum}, var(--toggle-size))`,
-    opacity: {
-      default: null,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: {
-      default: "none",
-      ":focus-visible": "solid",
-    },
-    outlineWidth: focusRing.width,
-    paddingBlock: 0,
-    paddingInline: {
-      default: 0,
-      "[data-auto-width]": tokens["--osechi-control-padding-sm"],
-      '[data-auto-width][data-size="xs"]': tokens["--osechi-control-padding-xs"],
-      '[data-auto-width][data-size="md"]': tokens["--osechi-control-padding-md"],
-      '[data-auto-width][data-size="lg"]': tokens["--osechi-control-padding-lg"],
-      '[data-auto-width][data-size="xl"]': tokens["--osechi-control-padding-xl"],
-    },
-    position: "relative",
-    textDecorationLine: "none",
-    transform: {
-      default: null,
-      ":active:not([data-disabled])": shrinks.to97,
-      '[data-size="xs"]:active:not([data-disabled])': shrinks.to98,
-      '[data-size="md"]:active:not([data-disabled])': shrinks.to96,
-    },
-    "--osechic-press-x": "50%",
-    "--osechic-press-y": "50%",
-    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
-    transitionProperty: {
-      default: "transform, background-color, box-shadow",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
-    userSelect: "none",
-    whiteSpace: "nowrap",
-    width: {
-      default: "var(--toggle-size)",
-      "[data-auto-width]": "auto",
-    },
   },
 });
 
-const variantsOfToggle = ["light", "filled"] as const;
+const styles = withSharedLook(toggleLook, own);
 
 export type ToggleProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
-  ColorProps<(typeof variantsOfToggle)[number]> & {
+  ColorProps<ToggleVariant> & {
     /** Whether it is on. Giving it makes the Toggle controlled: it changes only when `active` does. Giving `undefined` again makes it uncontrolled, with the state it last had while uncontrolled, or `defaultActive`. The state is in `aria-pressed`, which only a button may carry, so give a root that is a link `role="button"`, and turn it over on Space yourself. */
     active?: boolean;
     defaultActive?: boolean;

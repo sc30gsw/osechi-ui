@@ -28,6 +28,12 @@ export const drawerFixtures = {
     polymorphic: false,
     elementProps: { children: true, label: true },
     props: { label: "Label", opened: true, withinPortal: false, children: "Content" },
+    keptOff: {
+      withOverlay: true,
+      overlayProps: { blur: 2 },
+      withCloseButton: true,
+      closeButtonProps: { icon: "x" },
+    },
     rendersWith: ["opened"],
     wraps: "DrawerRoot",
     keptStyle: drawerMotionStyle,
@@ -58,6 +64,7 @@ export const drawerFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { transitionProps: { duration: 100 } },
     carrier: "DrawerRoot",
     keptStyle: {
       "--drawer-length": "initial",
@@ -90,6 +97,7 @@ export const drawerFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { transitionProps: { duration: 100 } },
     carrier: "DrawerRoot",
     wraps: "Overlay",
     keptStyle: {

@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const miniCalendarFixtures = {
   MiniCalendar: {
+    outOfAnAgentsReach: "a date",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

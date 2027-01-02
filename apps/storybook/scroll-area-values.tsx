@@ -1,10 +1,9 @@
-import type { ScrollAreaProps } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { expect, userEvent, waitFor } from "storybook/test";
-import { viewportOf } from "#/scroll-area-plays.ts";
+import { type AreaProps, viewportOf } from "#/scroll-area-plays.ts";
 
-type Area = (props: ScrollAreaProps & { readonly "data-testid": string }) => JSX.Element;
+type Area = (props: AreaProps & { readonly "data-testid": string }) => JSX.Element;
 
 type Valued =
   | "type"
@@ -13,7 +12,7 @@ type Valued =
   | "scrollFade"
   | "verticalScrollbarPosition";
 
-type ValuesOf<Name extends Valued> = readonly NonNullable<ScrollAreaProps[Name]>[];
+type ValuesOf<Name extends Valued> = readonly NonNullable<AreaProps[Name]>[];
 
 const idOf = (value: unknown) => `with ${String(value)}`;
 
@@ -52,7 +51,7 @@ function eachValue<Name extends Valued>(
   check: (areaOf: (value: ValuesOf<Name>[number]) => HTMLElement) => Promise<void>,
 ) {
   return {
-    render: (args: ScrollAreaProps) => (
+    render: (args: AreaProps) => (
       <div style={{ display: "grid", gap: "16px" }}>
         <For each={values}>
           {(value) => (

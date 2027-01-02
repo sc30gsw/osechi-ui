@@ -9,6 +9,10 @@ export const avatarFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "AL" },
+    keptOff: {
+      allowedInitialsColors: ["blue"],
+      imageProps: { loading: "lazy" },
+    },
     partsMissingFromServerMarkup: ["image"],
     paintsAColor: true,
   },
@@ -19,6 +23,7 @@ export const avatarFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { max: 1, total: 3, renderOverflow: () => "more" },
     standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

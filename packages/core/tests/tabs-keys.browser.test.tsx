@@ -151,3 +151,23 @@ test("an arrow key past a disabled tab reaches an element of the app that stands
   expect(tab("A").ariaSelected).toBe("true");
   expect(errors).toEqual([]);
 });
+
+test("an arrow key moves through the Tabs of a modal dialog whose page around it is inert", () => {
+  const tab = mountTabs(() => (
+    <div inert>
+      <dialog>
+        <Tabs defaultValue="A">
+          <Tabs.List>
+            <Tabs.Tab value="A">A</Tabs.Tab>
+            <Tabs.Tab value="B">B</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+      </dialog>
+    </div>
+  ));
+  tab("A").closest("dialog")?.showModal();
+  tab("A").focus();
+  press(tab("A"), "ArrowRight");
+  flush();
+  expect([document.activeElement, tab("B").ariaSelected]).toEqual([tab("B"), "true"]);
+});

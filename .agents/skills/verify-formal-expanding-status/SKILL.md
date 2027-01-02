@@ -11,7 +11,7 @@ A press of the small status opens its card, and the next one closes it. While th
 
 When this breaks, a card cannot be put away, one Escape closes a dialog and the card at once, or the focus is lost in a card that no one sees.
 
-`formal/expanding-status/ExpandingStatus.tla.ts` is the model of that behaviour: who holds `opened`, the two settings, whether the card is open, what the app is asked for, and where the focus is. Its steps call the kernel in `packages/animated/src/internal-expanding-status-states.ts`, through which `ExpandingStatus` decides what each press and key asks for, so tla-ts checks the model's rules on the code that ships. `packages/animated/tests/expanding-status-model.browser.test.tsx` ties the model to the page: it takes every step from every state on a built `ExpandingStatus`, and reads `aria-expanded`, what `onOpenedChange` was given and the element with the focus.
+`formal/expanding-status/ExpandingStatus.tla.ts` is the model of that behaviour: who holds `opened`, the two settings, whether the card is open, what the app is asked for, and where the focus is. Its steps call the kernel in `packages/animated/src/internal-expanding-status-states.ts`, through which `ExpandingStatus` decides what each press and key asks for, so tla-ts checks the model's rules on the code that ships. `packages/animated/tests/expanding-status-model.browser.test.tsx` ties the model to the page: it takes every step from every state on a built `ExpandingStatus`, and reads `aria-expanded`, what `onChange` was given and the element with the focus.
 
 ## Covered code
 

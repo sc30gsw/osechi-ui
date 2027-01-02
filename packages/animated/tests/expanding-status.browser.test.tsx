@@ -188,12 +188,28 @@ test("Escape on another control of the page leaves the card open", async () => {
 });
 
 test("an app that holds opened is asked for each change, and two presses before it answers ask for both states", () => {
-  const onOpenedChange = vi.fn();
-  const { target } = mounted({ opened: false, onOpenedChange });
+  const onChange = vi.fn();
+  const { target } = mounted({ opened: false, onChange });
   target.click();
   target.click();
-  expect(onOpenedChange.mock.calls).toEqual([[true], [false]]);
+  expect(onChange.mock.calls).toEqual([[true], [false]]);
   expect(isOpen(target)).toBe(false);
+});
+
+test("onChange hears the status open, and not the change of a field in its card", async () => {
+  const onChange = vi.fn();
+  const host = drawn(() => (
+    <ExpandingStatus transitionDuration={40} onChange={onChange}>
+      <ExpandingStatus.Target>Call 0:12</ExpandingStatus.Target>
+      <ExpandingStatus.Details>
+        <input type="checkbox" aria-label="Mute" />
+      </ExpandingStatus.Details>
+    </ExpandingStatus>
+  ));
+  named(host, "target").click();
+  await userEvent.click(theOne(host, "input"));
+  expect(theOne(host, "input").matches(":checked")).toBe(true);
+  expect(onChange.mock.calls).toEqual([[true]]);
 });
 
 test("the closed card takes no focus, and the open one is a region with the name of the short content", async () => {
@@ -657,7 +673,7 @@ test("the ref an app gives to ExpandingStatus, its Target or its Details is call
     </ExpandingStatus>
   ));
   const partOf = (element: Element) =>
-    [...element.classList].find((name) => name.startsWith("osechi-")) ?? "";
+    [...element.classList].find((name) => name.startsWith("osechi-ExpandingStatus")) ?? "";
   expect(given.map(partOf).toSorted((one, other) => one.localeCompare(other))).toEqual([
     "osechi-ExpandingStatus-root",
     "osechi-ExpandingStatusDetails-root",

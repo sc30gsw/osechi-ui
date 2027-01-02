@@ -1,4 +1,5 @@
 import { expect } from "vite-plus/test";
+import { expansionEntries } from "#/spec/data-grid-expansion.ts";
 import { dataGridMembers, twoRowsSelected } from "#/spec/data-grid-members.ts";
 import { rowOrderEntries } from "#/spec/data-grid-row-order.ts";
 import {
@@ -28,6 +29,7 @@ const reference = {
     "columns",
     "data",
     "emptyState",
+    "expandOnRowClick",
     "getRowProps",
     "height",
     "highlightOnHover",
@@ -38,6 +40,7 @@ const reference = {
     "onRowClick",
     "onRowDoubleClick",
     "radius",
+    "renderExpandedRow",
     "scrollAreaProps",
     "selectOnRowClick",
     "selectionHitArea",
@@ -45,6 +48,8 @@ const reference = {
     "sortIndicator",
     "sortIndicatorPosition",
     "sortedIcon",
+    "stickyHeader",
+    "stickyHeaderOffset",
     "store",
     "striped",
     "stripedColor",
@@ -57,6 +62,8 @@ const reference = {
     "withRowBorders",
     "withScrollArea",
     "withTableBorder",
+    "withTintedExpandedRows",
+    "withTreeLines",
   ],
   parts: [
     "root",
@@ -78,6 +85,12 @@ const reference = {
     "selectionControl",
     "dragHandle",
     "rowNumber",
+    "expandIcon",
+    "expandedRow",
+    "treeIndent",
+    "treeGuide",
+    "treeToggle",
+    "treeLabel",
     "emptyState",
     "toolbar",
     "globalFilter",
@@ -99,6 +112,7 @@ const reference = {
     "--data-grid-min-height",
     "--data-grid-radius",
     "--data-grid-selection-hit-area",
+    "--data-grid-sticky-header-offset",
     "--data-grid-striped-color",
   ],
   exports: [],
@@ -986,6 +1000,45 @@ const layoutEntries: GridEntry[] = [
   },
 ];
 
+const stickyEntries: GridEntry[] = [
+  {
+    id: "DataGrid.sticky.header",
+    says: "stickyHeader keeps the header at the top of the grid while the rows scroll",
+    about: "prop stickyHeader",
+    fixture: grid({ height: 60, stickyHeader: true, withScrollArea: false }),
+    assert: (rendered) => {
+      const scroller = rendered.at({ part: "scrollContainer" });
+      const head = rendered.at({ part: "thead" });
+      const top = () => head.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop = 30;
+      expect(top()).toBe(0);
+      rendered.update({ stickyHeader: false });
+      expect(top()).toBe(-30);
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sticky.offset",
+    says: "stickyHeaderOffset is how far below the top of the grid the header stays, in rem for a number",
+    about: "prop stickyHeaderOffset",
+    fixture: grid({ stickyHeader: true, stickyHeaderOffset: 8 }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "thead" }), "top")).toBe("8px");
+    },
+    status: "holds",
+  },
+  {
+    id: "DataGrid.sticky.offset-variable",
+    says: "stickyHeaderOffset writes --data-grid-sticky-header-offset on the root",
+    about: "variable --data-grid-sticky-header-offset",
+    fixture: grid({ stickyHeader: true, stickyHeaderOffset: 8 }),
+    assert: ({ root }) => {
+      expect(computed(root, "--data-grid-sticky-header-offset")).toBe(pixelsInRem(8));
+    },
+    status: "holds",
+  },
+];
+
 const barEntries: GridEntry[] = [
   {
     id: "DataGrid.bars.children",
@@ -1080,6 +1133,12 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
         "resizeHandle",
         "resizeGuide",
         "dragHandle",
+        "expandIcon",
+        "expandedRow",
+        "treeIndent",
+        "treeGuide",
+        "treeToggle",
+        "treeLabel",
         "toolbar",
         "globalFilter",
         "rowCount",
@@ -1104,7 +1163,9 @@ export const dataGridSpec: FunctionSpec<typeof reference> = {
     ...sortEntries,
     ...selectionEntries,
     ...layoutEntries,
+    ...stickyEntries,
     ...resizeEntries,
+    ...expansionEntries,
     ...rowOrderEntries,
     ...barEntries,
     ...dataGridMembers,

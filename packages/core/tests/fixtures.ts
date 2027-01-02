@@ -38,9 +38,27 @@ type ElementValued<Props> = {
       : never;
 }[keyof Props];
 
+type HandlersTypedNever<Props> = {
+  [Key in keyof Props & `on${string}`]-?: [Exclude<Props[Key], undefined>] extends [never]
+    ? Key
+    : never;
+}[keyof Props & `on${string}`];
+
 type OtherPartOf<Props> = Props extends { classes?: infer Classes }
   ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
   : never;
+
+type OutOfAnAgentsReach =
+  | "told by its parent"
+  | "a button that the fixture writes"
+  | "a list that opens"
+  | "a date"
+  | "a text that turns into a field"
+  | "a slider"
+  | "a choice"
+  | "a file"
+  | "a password"
+  | "a button of the data grid";
 
 type Fixture<Component> = {
   tag: string;
@@ -69,10 +87,18 @@ type Fixture<Component> = {
   ownAttributes?: readonly (keyof PropsOf<Component>)[];
   controlPart?: string;
   rootTakesNoId?: true;
+  outOfAnAgentsReach?: OutOfAnAgentsReach;
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
+  takesAPressBeforeItHydrates?: true;
+  stateMarks?: readonly {
+    readonly props: Partial<PropsOf<Component>>;
+    readonly marks: readonly `data-${string}`[];
+  }[];
   wraps?: string;
   paintsAColor?: true;
+  handlersHeardOffItsRef?: readonly (`on${string}` & keyof PropsOf<Component>)[];
+  handlersNotTaken?: readonly HandlersTypedNever<PropsOf<Component>>[];
   containerInsideRoot?: true;
   besideTheRoot?: readonly string[];
   partsMissingFromServerMarkup?: readonly string[];

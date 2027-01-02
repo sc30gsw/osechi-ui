@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, flush, For, onSettled } from "solid-js";
 import { library, shown } from "#/tests/popover-pages.tsx";
 import type * as Library from "#/src/index.ts";
@@ -31,7 +32,7 @@ function settled() {
   return new Promise<void>((resolve) => setTimeout(resolve)).then(() => flush());
 }
 
-function pageOf(view: () => unknown, store: () => Library.TreeStore) {
+export function pageOf(view: () => unknown, store: () => Library.TreeStore) {
   const page = shown(view);
   const find = (value: string) =>
     page.host.querySelector<HTMLElement>(`[role="treeitem"][data-value="${value}"]`);
@@ -115,11 +116,13 @@ type FlatPageOptions = {
   readonly node?: Partial<Library.FlatTreeNodeProps>;
   readonly withFlatData?: boolean;
   readonly window?: number;
+  readonly row?: (element: JSX.Element) => JSX.Element;
 };
 
 export function flatPage(options: FlatPageOptions = {}) {
   const [node, setNode] = createSignal<Partial<Library.FlatTreeNodeProps>>(options.node ?? {});
   const { data = files, withFlatData = true, window: size = Number.POSITIVE_INFINITY } = options;
+  const { row: around = (element) => element } = options;
   let made: Library.TreeStore | undefined;
   const [first, setFirst] = createSignal(0);
   const scrolled: number[] = [];
@@ -132,18 +135,20 @@ export function flatPage(options: FlatPageOptions = {}) {
       return (
         <div role="tree" data-tree-root="" aria-label="Files">
           <For each={rows().slice(first(), first() + size)} keyed={(row) => row.node.value}>
-            {(row) => (
-              <FlatTreeNode
-                {...row()}
-                store={store}
-                {...(withFlatData ? { flatData: rows() } : {})}
-                onScrollToIndex={(index) => {
-                  scrolled.push(index);
-                  setFirst(Math.max(0, Math.min(index, rows().length - size)));
-                }}
-                {...node()}
-              />
-            )}
+            {(row) =>
+              around(
+                <FlatTreeNode
+                  {...row()}
+                  store={store}
+                  {...(withFlatData ? { flatData: rows() } : {})}
+                  onScrollToIndex={(index) => {
+                    scrolled.push(index);
+                    setFirst(Math.max(0, Math.min(index, rows().length - size)));
+                  }}
+                  {...node()}
+                />,
+              )
+            }
           </For>
         </div>
       );

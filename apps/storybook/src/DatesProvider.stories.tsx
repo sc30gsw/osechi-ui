@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
-import { configuratorOf } from "#/configurator-story.tsx";
+import { configuratorOf, opensUnchanged } from "#/configurator-story.tsx";
 import { headerNames } from "#/header-names.ts";
 
 function Weekdays() {
@@ -27,8 +27,8 @@ export default meta;
 type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = {
-  ...configuratorOf(meta),
-  args: { settings: { locale: "ja" }, children: "Inside the provider" },
+  ...configuratorOf(meta, { children: "Inside the provider" }),
+  play: opensUnchanged,
 };
 
 export const Locale: Story = {

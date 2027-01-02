@@ -2,13 +2,15 @@ import type { ScrollAreaProps } from "@osechi/core";
 import type { within } from "storybook/test";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+export type AreaProps = Omit<ScrollAreaProps, "classes" | "styles" | "vars">;
+
 type Playing = {
-  readonly args: ScrollAreaProps;
+  readonly args: AreaProps;
   readonly canvas: ReturnType<typeof within>;
 };
 
 type ScrollAreaStory = {
-  readonly args: Partial<ScrollAreaProps>;
+  readonly args: AreaProps;
   readonly play: (playing: Playing) => Promise<void>;
 };
 

@@ -1,8 +1,10 @@
+import { UnstyledButton } from "@osechi/core";
 import {
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
+  isUnstyled,
   modAttributes,
   stableClass,
   textId,
@@ -32,27 +34,18 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
     alignItems: "center",
-    appearance: "none",
-    backgroundColor: "transparent",
     borderRadius: "inherit",
-    borderStyle: "none",
-    borderWidth: 0,
-    boxSizing: "border-box",
-    color: "inherit",
     cursor: { default: tokens["--osechi-cursor-type"], ":disabled": "not-allowed" },
     display: "flex",
-    fontFamily: "inherit",
     fontSize: "inherit",
     fontWeight: tokens["--osechi-font-weight-medium"],
     inset: { default: null, [measured]: 0 },
     justifyContent: "center",
-    lineHeight: "inherit",
     margin: 0,
     opacity: { default: null, ":disabled": statuses.disabledOpacity },
     outlineStyle: "none",
-    padding: 0,
     position: { default: "relative", [measured]: "absolute" },
-    touchAction: "manipulation",
+    textAlign: "center",
     userSelect: "none",
     "::after": {
       content: { default: null, [finger]: '""' },
@@ -100,6 +93,7 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
   const props = withDefaults(defaults, rawProps);
   const status = useExpandingStatus("ExpandingStatus.Target");
   const id = status.target.add(() => textId(props.id));
+  const carried = status.carried({ root: "target", summary: "summary" });
   const { root, part } = status.behaviour.bind(
     createParts("ExpandingStatusTarget", styles, props, {
       keep: ["children"],
@@ -112,7 +106,8 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
       attributesOf: {
         summary: () => modAttributes([status.size(), { summary: status.measures.summary() }]),
       },
-      carried: status.carried({ root: "target", summary: "summary" }),
+      carried,
+      wraps: [],
     }),
     {
       root: {
@@ -124,11 +119,11 @@ export function ExpandingStatusTarget(rawProps: ExpandingStatusTargetProps) {
     },
   );
   return (
-    <button {...root}>
+    <UnstyledButton {...root} unstyled={isUnstyled(props, carried)}>
       <span {...part("summary")} ref={status.measures.setSummary}>
         {props.children}
       </span>
-    </button>
+    </UnstyledButton>
   );
 }
 

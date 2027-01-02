@@ -1,5 +1,5 @@
 import { docsCommitsChangingCode, madeUnderTheDocsRule } from "#/scripts/docs-commits.ts";
-import { fixesWithoutATest } from "#/scripts/fixes-carry-tests.ts";
+import { fixesWithoutATest, withoutRevertedFixes } from "#/scripts/fixes-carry-tests.ts";
 import { commitsBetween, isMerge } from "#/scripts/git.ts";
 
 const usage = "usage: check-fixes-carry-tests.ts <base commit> <head commit> [<default branch>]";
@@ -11,7 +11,7 @@ if (base === undefined || head === undefined || leftOut.length > 1) {
 }
 const commits = commitsBetween(base, head, ...leftOut).filter((commit) => !isMerge(commit));
 const problems = [
-  ...fixesWithoutATest(commits),
+  ...fixesWithoutATest(withoutRevertedFixes(commits)),
   ...docsCommitsChangingCode(
     commits
       .filter(madeUnderTheDocsRule)

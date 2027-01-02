@@ -23,6 +23,7 @@ export const datePickerInputFixtures = {
       nextIcon: "x",
       previousIcon: undefined,
       label: "Label",
+      placeholder: "Pick",
       withAsterisk: true,
       description: "Hint",
       error: "Err",

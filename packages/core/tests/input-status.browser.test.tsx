@@ -183,6 +183,7 @@ const fields = {
     createComponent(library.QuarterPickerInput, { ...named, error: "Wrong" }),
   Radio: () => createComponent(library.Radio, { ...named, error: "Wrong", value: "a" }),
   Select: () => createComponent(library.Select, { ...named, data: ["a"], error: "Wrong" }),
+  TagsInput: () => createComponent(library.TagsInput, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),

@@ -19,7 +19,8 @@ test("a group in which no label has the text is left out", () => {
 test("the chosen options are left out, those of a group from the group", () => {
   const fruit = { group: "Fruit", items: [option("a", "Apple"), option("b", "Banana")] };
   const carrot = option("c", "Carrot");
-  expect(withoutPicked([fruit, carrot, option("d", "Date")], ["a", "d"])).toEqual([
+  const isPicked = ({ value }: { value: string }) => ["a", "d"].includes(value);
+  expect(withoutPicked([fruit, carrot, option("d", "Date")], isPicked)).toEqual([
     { group: "Fruit", items: [option("b", "Banana")] },
     carrot,
   ]);

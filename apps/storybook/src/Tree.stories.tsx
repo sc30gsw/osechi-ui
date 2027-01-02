@@ -18,6 +18,7 @@ import { createSignal, Show, untrack } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil, isVisible } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import {
   FileRow,
@@ -507,7 +508,10 @@ export const DrivenFromOutside: Story = {
     await userEvent.click(button("Collapse all"));
     await expect(shownValues(canvasElement)).toHaveLength(3);
     await userEvent.click(button("Show the selected"));
-    await waitFor(() => expect(nodeOf(canvasElement, "src/components/Card.tsx")).toBeVisible());
+    await drawnUntil(
+      () => isVisible(nodeOf(canvasElement, "src/components/Card.tsx")),
+      "the selected node is still not visible",
+    );
   },
 };
 

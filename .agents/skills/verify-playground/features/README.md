@@ -16,7 +16,9 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.agents.config.ts`
 - `e2e.dev.config.ts`
 - `e2e.stylex.config.ts`
+- `packages/animated/src`
 - `packages/carousel/src`
+- `packages/colors-generator/src`
 - `packages/core/build-pipeline.ts`
 - `packages/core/src`
 - `packages/data-grid/src`

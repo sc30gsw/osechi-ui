@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, createRenderEffect } from "solid-js";
 
-function deepestFocusIn(region: HTMLElement): Element | null {
+export function deepestFocusIn(region: HTMLElement): Element | null {
   const { activeElement = null } = region.getRootNode() as Partial<DocumentOrShadowRoot>;
   let focused = region.contains(activeElement) ? activeElement : null;
   while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;

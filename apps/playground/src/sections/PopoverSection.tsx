@@ -1,4 +1,4 @@
-import { Button, type FloatingPosition, Mark, Popover, TextInput } from "@osechi/core";
+import { Button, type FloatingPosition, Mark, Modal, Popover, TextInput } from "@osechi/core";
 import { createDisclosure } from "@osechi/primitives";
 import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
@@ -264,6 +264,45 @@ function FilePopover() {
   );
 }
 
+function AlbumPopover() {
+  const [opened, { open, close }] = createDisclosure(false);
+  const [editing, setEditing] = createSignal(false);
+  return (
+    <div data-testid="popover-album" style={{ padding: "1rem" }}>
+      <Button onClick={open}>Open the album</Button>
+      <Modal
+        label="Album"
+        opened={opened()}
+        onClose={close}
+        portalProps={{ id: "popover-album-portal", reuseTargetNode: false }}
+      >
+        <div style={{ "padding-bottom": "9rem" }}>
+          <Popover position="bottom-start" width={240} withinPortal={false}>
+            <Popover.Target>
+              <Button>Details</Button>
+            </Popover.Target>
+            <Popover.Dropdown aria-label="Details of the album">
+              <Show
+                when={editing()}
+                fallback={<Button onClick={() => setEditing(true)}>Edit the name</Button>}
+              >
+                <TextInput
+                  label="Album name"
+                  name="popover-album-name"
+                  defaultValue="New Year"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setEditing(false);
+                  }}
+                />
+              </Show>
+            </Popover.Dropdown>
+          </Popover>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
@@ -277,6 +316,7 @@ export function PopoverSection() {
       <ToolbarPopovers />
       <CitiesPopover />
       <FilePopover />
+      <AlbumPopover />
     </section>
   );
 }

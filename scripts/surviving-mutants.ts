@@ -72,6 +72,19 @@ export function isMeasuredBy({ config, files }: MutationReport, survivor: string
   );
 }
 
+type Measure = { readonly mutate: readonly string[]; readonly ignoreStatic: boolean };
+
+export function notMeasuredIn(name: string, { mutate, ignoreStatic }: Measure): string[] {
+  const files = mutate
+    .filter((pattern) => pattern.startsWith("!"))
+    .map(
+      (pattern) =>
+        `${pattern.slice(1)}. No test of packages/${name} sees these files, and this job does not run the tests of other packages yet.`,
+    );
+  const whileLoading = `changes of packages/${name} that run only while a module loads.`;
+  return ignoreStatic ? [...files, whileLoading] : files;
+}
+
 const placeAmongAlike = / \(\d+ of (\d+)\)$/;
 
 const withoutPlace = (survivor: string) => survivor.replace(placeAmongAlike, "");

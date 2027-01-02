@@ -130,6 +130,25 @@ test("the colour of a drag stays under a pointer that rests on the root", async 
   await userEvent.unhover(root);
 });
 
+test("a theme's input surface stays the ground of a Dropzone under the pointer, a little nearer to the text", async () => {
+  const groundOf = async (theme: OsechiTheme, hovered: boolean) => {
+    const { root } = shown({}, theme);
+    root.style.transition = "none";
+    if (hovered) await userEvent.hover(root);
+    expect(root.matches(":hover")).toBe(hovered);
+    const { backgroundColor } = getComputedStyle(root);
+    if (hovered) await userEvent.unhover(root);
+    return backgroundColor;
+  };
+  const theme = { surfaces: { light: { input: "rgb(0, 200, 0)" } } };
+  const plain = await groundOf({}, true);
+  const rest = await groundOf(theme, false);
+  const under = await groundOf(theme, true);
+  expect(rest).toBe("rgb(0, 200, 0)");
+  expect(under).not.toBe(rest);
+  expect(under).not.toBe(plain);
+});
+
 test("a drag turns the dashed line off, and one that passes on the light variant draws a solid line in the accept colour", async () => {
   const lines = [];
   for (const variant of ["light", "filled"] as const) {

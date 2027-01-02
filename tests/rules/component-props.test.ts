@@ -16,7 +16,7 @@ const probe = `import type { JSX } from "@solidjs/web";
 
 type Responsive<V> = V | { base?: V; md?: V };
 
-type ProbeProps = {
+type ProbeProps<Several extends boolean> = {
   closed?: "start" | "end";
   suggested?: "start" | "end" | (string & {});
   scale?: "sm" | "md" | number | (string & {});
@@ -34,9 +34,10 @@ type ProbeProps = {
   partialHolder?: { size: string; methods?: { get: () => void } };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
+  picked?: Several extends true ? File[] : File | null;
 };
 
-function Probe(props: ProbeProps): JSX.Element {
+function Probe<Several extends boolean>(props: ProbeProps<Several>): JSX.Element {
   return <div>{String(props.closed)}</div>;
 }
 
@@ -70,6 +71,7 @@ test("a prop's control is a select only for a closed union of literals or litera
     partialHolder: { type: "object" },
     tag: select("div", "span"),
     handler: { type: false },
+    picked: { type: false },
   });
 
   const callable = Object.fromEntries(props.map(({ name, callable }) => [name, callable]));
@@ -132,6 +134,9 @@ type ProbeProps = ElementProps<
     closed?: "start" | "end";
     bag?: Omit<ComponentProps<"div">, "children"> & { children?: never };
     shape?: { width: number };
+    words?: { am: string; pm?: string | null; rule?: RegExp; sides?: readonly ("top" | number)[] };
+    rules?: Readonly<Record<string, RegExp>>;
+    kinds?: readonly string[] | Readonly<Record<string, boolean>>;
   }
 >;
 
@@ -186,6 +191,9 @@ test(
       closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
       bag: { literals: [], open: false },
       shape: { literals: [], open: false },
+      words: { literals: [], open: false },
+      rules: { literals: [], open: false },
+      kinds: { literals: [], open: false },
     });
     expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
       expect.arrayContaining([
@@ -232,6 +240,47 @@ test(
       expect(entriesOf("bag")).not.toHaveProperty(name);
     }
     expect(entriesOf("shape")).toBeUndefined();
+  },
+);
+
+test(
+  "an object prop of the library's own says what its type takes, at every depth, and leaves out what JSON cannot write",
+  { tags: ["rule:configurator-served-specof"] },
+  () => {
+    const { Probe } = componentPropsOf([virtualFile(factsProbe, ".tsx")]);
+    const shapeOf = (prop: string) => Probe.find(({ name }) => name === prop)?.shape;
+
+    expect(shapeOf("words")).toEqual({
+      kind: "object",
+      required: ["am"],
+      members: {
+        am: { kind: "text" },
+        pm: {
+          kind: "either",
+          shapes: [{ kind: "one-of", literals: [null] }, { kind: "text" }],
+        },
+        sides: {
+          kind: "list",
+          of: {
+            kind: "either",
+            shapes: [{ kind: "one-of", literals: ["top"] }, { kind: "number" }],
+          },
+        },
+      },
+    });
+    expect(shapeOf("rules")).toEqual({ kind: "object", required: [], members: {} });
+    expect(shapeOf("kinds")).toEqual({
+      kind: "either",
+      shapes: expect.arrayContaining([
+        { kind: "list", of: { kind: "text" } },
+        {
+          kind: "object",
+          required: [],
+          members: {},
+          rest: { kind: "one-of", literals: [false, true] },
+        },
+      ]),
+    });
   },
 );
 

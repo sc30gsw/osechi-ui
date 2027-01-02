@@ -1,14 +1,14 @@
 import { parseArgs } from "node:util";
 import { kernelModules } from "#/scripts/formal-verification.ts";
 import { guardedBy } from "#/scripts/formal/model-guards.ts";
-import { typeScriptModelSuffix } from "#/scripts/formal/tlc.ts";
+import { modelSuffix } from "#/scripts/formal/tlc.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
-const usage = `usage: check-model-guards.ts <model>${typeScriptModelSuffix}`;
+const usage = `usage: check-model-guards.ts <model>${modelSuffix}`;
 
 const { positionals } = parseArgs({ allowPositionals: true });
 const [model] = positionals;
-if (positionals.length !== 1 || !model.endsWith(typeScriptModelSuffix)) {
+if (positionals.length !== 1 || !model.endsWith(modelSuffix)) {
   console.error(usage);
   process.exit(2);
 }

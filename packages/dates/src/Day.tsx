@@ -14,12 +14,13 @@ import {
 import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
-import { statuses } from "@osechi/core/authoring/statuses.stylex";
+import { shrinks, statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dayVariables } from "#/src/Day.variables.ts";
 import { useMonthCarrier } from "#/src/internal-carrier-contexts.tsx";
+import { rangeColors } from "#/src/internal-range.stylex.ts";
 import { rangeMarks } from "#/src/internal-range-marks.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
@@ -27,7 +28,7 @@ import type { DateStringValue } from "#/src/types.ts";
 
 const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
 
-const inRangeOnly = "[data-in-range]:not([data-selected])";
+const inRangeOnly = "[data-in-range]:not([data-selected], [data-in-week])";
 const highlighted = "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range])";
 const plain = ":not([data-selected]):not([data-in-range]):not([data-highlight-today][data-today])";
 const coloured =
@@ -57,17 +58,21 @@ const styles = stylex.create({
         default: primaryColors["1"],
         ":hover:not(:disabled, [data-static], [data-disabled])": primaryColors["2"],
       },
-      [inRangeOnly]: primaryColors["1"],
+      [inRangeOnly]: rangeColors.between,
       "[data-selected]": {
         default: primaryColors["6"],
         ":hover:not(:disabled, [data-static])": primaryColors["7"],
+        "[data-week-hovered]": {
+          default: null,
+          "@media (hover: hover)": primaryColors["7"],
+        },
       },
       [`${plain}:hover:not(:disabled, [data-static], [data-disabled])`]:
         tokens["--osechi-color-default"],
     },
-    borderEndEndRadius: { default: cap, [endSquare]: 0 },
+    borderEndEndRadius: { default: cap, [endSquare]: "var(--day-end-end-corner, 0)" },
     borderEndStartRadius: { default: cap, [startSquare]: 0 },
-    borderStartEndRadius: { default: cap, [endSquare]: 0 },
+    borderStartEndRadius: { default: cap, [endSquare]: "var(--day-start-end-corner, 0)" },
     borderStartStartRadius: { default: cap, [startSquare]: 0 },
     borderStyle: "none",
     borderWidth: 0,
@@ -77,7 +82,10 @@ const styles = stylex.create({
       [highlighted]: primaryColors["9"],
       [`[data-outside]${coloured}`]: tokens["--osechi-color-muted"],
       "[data-selected]": primaryColors.contrast,
-      [`[data-weekend]${coloured}`]: tokens["--osechi-color-red-9"],
+      [`[data-weekend]${coloured}`]: {
+        default: tokens["--osechi-color-red-9"],
+        "[data-in-range]": tokens["--osechi-color-red-8"],
+      },
     },
     cursor: {
       default: tokens["--osechi-cursor-type"],
@@ -114,8 +122,10 @@ const styles = stylex.create({
     touchAction: "manipulation",
     transform: {
       default: null,
-      ":active:not(:disabled, [data-static], [data-disabled])": "scale(0.95)",
+      ":active:not(:disabled, [data-static], [data-disabled])": shrinks.to95,
     },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "transform",

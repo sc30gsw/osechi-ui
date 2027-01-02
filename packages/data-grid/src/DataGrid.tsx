@@ -1,5 +1,6 @@
 import type { OsechiColor, ScrollAreaProps } from "@osechi/core";
 import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -7,6 +8,7 @@ import {
   rendersSomething,
   sizeMod,
   stableClass,
+  useTheme,
   type VariableProp,
   withDefaults,
   withProps,
@@ -15,19 +17,30 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createMemo, For, Show } from "solid-js";
+import { children, createMemo, For, merge, Show } from "solid-js";
 import { autosizeColumns } from "#/src/autosize-columns.ts";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
+import { DataGridClearSelection } from "#/src/DataGridClearSelection.tsx";
+import { DataGridGlobalFilter } from "#/src/DataGridGlobalFilter.tsx";
+import { DataGridRowCount } from "#/src/DataGridRowCount.tsx";
+import { DataGridSelectionBar } from "#/src/DataGridSelectionBar.tsx";
+import { DataGridToolbar } from "#/src/DataGridToolbar.tsx";
 import { createColumnResize, resizableLeaves } from "#/src/internal-column-resize.ts";
 import { createGridAttributes, type GridFeatureProps } from "#/src/internal-attributes.ts";
 import { CellContent } from "#/src/internal-content.tsx";
+import type { DataGridSubPart } from "#/src/internal-data-grid-context.ts";
+import { createGridControls } from "#/src/internal-grid-controls.ts";
+import { FloatingPiece, GridPieces, InTheGrid } from "#/src/internal-grid-frame.tsx";
+import { labelOf, type WrittenLabel } from "#/src/internal-labels.ts";
 import { headerAttributes, headerKey } from "#/src/internal-header.ts";
 import { HeaderFiller, HeaderCell, type SortIcons } from "#/src/internal-header-cell.tsx";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
+import { isFiltered } from "#/src/internal-filtering.ts";
 import { createKeptFocus } from "#/src/internal-kept-focus.ts";
 import { MadeOnce } from "#/src/internal-made-once.tsx";
+import { createRowOrder } from "#/src/internal-row-order.ts";
 import { ResizeHandle } from "#/src/internal-resize-handle.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import { UtilityCell, UtilityHeader, type UtilityLook } from "#/src/internal-utility-cell.tsx";
@@ -47,8 +60,11 @@ declare module "@osechi/core" {
   }
 }
 
+const withNothingToOverhang = ":is(:last-child, :has(+ :is([data-resize-buffer], [data-utility])))";
 const canHover = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const touch = "@media (pointer: coarse)";
 const striped = "[data-striped]:not([data-selected])";
 const hovered = "[data-hover]:not([data-selected]):hover";
 const pressed = ":is([data-hover], [data-takes-press]):not([data-selected]):active";
@@ -75,6 +91,7 @@ const utilityCell = {
 const utilityWidth = {
   default: null,
   '[data-utility="select"]': "var(--data-grid-select-width)",
+  '[data-utility="reorder"]': "var(--data-grid-select-width)",
   [utilityCell.rowNumber]: "var(--data-grid-row-number-width)",
 } as const;
 
@@ -111,6 +128,9 @@ const selectionBox = {
   position: "absolute",
 } as const;
 
+const floatingBar = "[data-floating-bar]";
+const barInTheToolbarsPlace = "[data-selection-bar-visible]:not([data-floating-bar])";
+
 const styles = stylex.create({
   root: {
     "--data-grid-border-color": tokens["--osechi-color-separator"],
@@ -139,6 +159,7 @@ const styles = stylex.create({
       '[data-size="lg"]': "1.125rem",
       '[data-size="xl"]': "1.25rem",
     },
+    "--data-grid-frame-display": { default: "contents", [floatingBar]: "block" },
     "--data-grid-height": "auto",
     "--data-grid-header-end-direction": {
       default: "row",
@@ -167,6 +188,8 @@ const styles = stylex.create({
       '[data-size="lg"]': "2.75rem",
       '[data-size="xl"]': "3.25rem",
     },
+    "--data-grid-dock-gap": "calc(0.5rem + max(0.5rem, env(safe-area-inset-bottom, 0px)))",
+    "--data-grid-dock-height": "calc(var(--data-grid-toolbar-control-height) + 1rem)",
     "--data-grid-row-number-width": {
       default: "2.25rem",
       '[data-size="xs"]': "2rem",
@@ -184,28 +207,55 @@ const styles = stylex.create({
     "--data-grid-selection-hit-area": "0.5rem",
     "--data-grid-striped-color": tokens["--osechi-color-fill"],
     "--data-grid-text-overflow": { default: "ellipsis", '[data-text-overflow="clip"]': "clip" },
-    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": 0 },
+    "--data-grid-resize-area": {
+      default: "0.75rem",
+      [touch]: "calc(2 * var(--data-grid-cell-padding-x))",
+    },
+    "--data-grid-tick-size": { default: "1rem", "[data-with-column-borders]": "0px" },
     "--data-grid-utility-border-width": {
       default: "var(--data-grid-column-border-width)",
       '[data-with-column-borders="data"]': "0px",
     },
+    "--data-grid-toolbar-control-height": {
+      default: "calc(var(--data-grid-control-size) + 0.625rem)",
+      [touch]: "max(2.25rem, calc(var(--data-grid-control-size) + 0.625rem))",
+    },
+    "--data-grid-toolbar-display": { default: "flex", [barInTheToolbarsPlace]: "none" },
+    "--data-grid-toolbar-font-size": "max(0.6875rem, calc(var(--data-grid-font-size) - 0.0625rem))",
     "--data-grid-white-space": { default: "nowrap", '[data-text-overflow="wrap"]': "normal" },
-    backgroundColor: tokens["--osechi-color-surface-secondary"],
-    borderColor: "var(--data-grid-border-color)",
-    borderRadius: "var(--data-grid-radius)",
-    borderStyle: { default: "none", "[data-with-table-border]": "solid" },
-    borderWidth: "0.0625rem",
-    boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
-    fontSize: {
+    "--data-grid-border-style": { default: "none", "[data-with-table-border]": "solid" },
+    "--data-grid-font-size": {
       default: "0.8125rem",
       '[data-size="xs"]': "0.75rem",
       '[data-size="md"]': "0.875rem",
       '[data-size="lg"]': "0.9375rem",
       '[data-size="xl"]': "1rem",
     },
+    backgroundColor: {
+      default: tokens["--osechi-color-surface-secondary"],
+      [floatingBar]: "transparent",
+    },
+    borderColor: "var(--data-grid-border-color)",
+    borderRadius: "var(--data-grid-radius)",
+    borderStyle: { default: "var(--data-grid-border-style)", [floatingBar]: "none" },
+    borderWidth: "0.0625rem",
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    fontSize: "var(--data-grid-font-size)",
     fontVariantNumeric: { default: null, "[data-tabular-nums]": "tabular-nums" },
     lineHeight: 1.55,
+    overflow: { default: "clip", [floatingBar]: "visible" },
+    paddingBottom: { default: "0.25rem", [floatingBar]: 0 },
+    paddingInline: { default: "0.25rem", [floatingBar]: 0 },
+    position: "relative",
+  },
+  frame: {
+    backgroundColor: tokens["--osechi-color-surface-secondary"],
+    borderColor: "var(--data-grid-border-color)",
+    borderRadius: "var(--data-grid-radius)",
+    borderStyle: "var(--data-grid-border-style)",
+    borderWidth: "0.0625rem",
+    display: "var(--data-grid-frame-display, contents)",
     overflow: "clip",
     paddingBottom: "0.25rem",
     paddingInline: "0.25rem",
@@ -238,6 +288,18 @@ const styles = stylex.create({
     "--data-grid-line-width": {
       default: "var(--data-grid-row-border-width)",
       ":first-child": "0px",
+    },
+    position: { default: null, "[data-moving]": "relative" },
+    boxShadow: { default: null, "[data-moving]": tokens["--osechi-shadow-lg"] },
+    translate: {
+      default: null,
+      "[data-dragging]":
+        "0 clamp(var(--drag-min, 0px), var(--drag-y, 0px) + var(--drag-scrolled, 0px), var(--drag-max, 0px))",
+    },
+    zIndex: { default: null, "[data-moving]": 1 },
+    backgroundImage: {
+      default: null,
+      "[data-moving]": `linear-gradient(${tokens["--osechi-color-surface-secondary"]}, ${tokens["--osechi-color-surface-secondary"]})`,
     },
     backgroundColor: {
       default: null,
@@ -280,10 +342,13 @@ const styles = stylex.create({
       '[data-align="end"]': "var(--data-grid-header-end-direction)",
     },
     "--data-grid-header-justify": { default: "flex-start", '[data-align="center"]': "center" },
-    "--data-grid-resize-handle-opacity": {
-      default: 0,
-      ":has(+ th:hover)": { default: null, [canHover]: 1 },
-      ":hover": { default: null, [canHover]: 1 },
+    "--data-grid-resize-overhang": {
+      default: "calc(var(--data-grid-resize-area) / 2)",
+      [withNothingToOverhang]: "0rem",
+    },
+    "--data-grid-resize-width": {
+      default: "var(--data-grid-resize-area)",
+      [withNothingToOverhang]: "var(--data-grid-cell-padding-x)",
     },
     backgroundColor: tokens["--osechi-color-surface-secondary"],
     color: tokens["--osechi-color-muted"],
@@ -291,6 +356,7 @@ const styles = stylex.create({
     borderBlockEndStyle: "solid",
     borderBlockEndWidth: { default: 0, "[data-header-group]": "0.0625rem" },
     fontWeight: tokens["--osechi-font-weight-medium"],
+    overflow: { default: "visible", [utilityCell.rowNumber]: "clip" },
     paddingBlock: 0,
     paddingInlineEnd: { default: 0, [utilityCell.rowNumber]: "var(--data-grid-cell-padding-x)" },
     paddingInlineStart: 0,
@@ -299,7 +365,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     "::after": {
       backgroundColor: "var(--data-grid-border-color)",
-      content: { default: null, ":not(:first-child)": '""' },
+      content: { default: null, ":not(:first-child, [data-resize-buffer])": '""' },
       height: "var(--data-grid-tick-size)",
       insetInlineStart: 0,
       pointerEvents: "none",
@@ -338,6 +404,7 @@ const styles = stylex.create({
     height: { default: null, ":is(button)": "100%" },
     justifyContent: "var(--data-grid-header-justify)",
     minWidth: 0,
+    overflowX: "clip",
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -374,29 +441,39 @@ const styles = stylex.create({
   },
   resizeHandle: {
     "--data-grid-resize-bar-color": {
-      default: tokens["--osechi-color-separator"],
+      default: tokens["--osechi-color-muted"],
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
       "[data-resizing]": focusRing.color,
     },
+    "--data-grid-resize-bar-system-color": {
+      default: "CanvasText",
+      "[data-resizing]": "Highlight",
+    },
+    WebkitTapHighlightColor: "transparent",
     WebkitUserSelect: "none",
+    alignItems: "center",
     bottom: 0,
     cursor: "col-resize",
-    insetInlineEnd: 0,
-    opacity: { default: "var(--data-grid-resize-handle-opacity)", "[data-resizing]": 1 },
+    display: "flex",
+    insetInlineEnd: "calc(-1 * var(--data-grid-resize-overhang))",
+    justifyContent: "center",
     position: "absolute",
     top: 0,
     touchAction: "none",
     userSelect: "none",
-    width: "0.5rem",
-    zIndex: 1,
+    width: "var(--data-grid-resize-width)",
+    zIndex: 2,
     "::before": {
-      backgroundColor: "var(--data-grid-resize-bar-color)",
-      borderRadius: "0.125rem",
-      bottom: "0.5rem",
+      backgroundColor: {
+        default: "var(--data-grid-resize-bar-color)",
+        [forcedColors]: "var(--data-grid-resize-bar-system-color)",
+      },
       content: '""',
-      insetInlineEnd: "0.125rem",
-      position: "absolute",
-      top: "0.5rem",
-      width: "0.1875rem",
+      height: "max(var(--data-grid-tick-size), min(1.5rem, 50%))",
+      marginInlineStart: "0.0625rem",
+      transitionDuration: tokens["--osechi-duration-fast"],
+      transitionProperty: { default: "background-color", [reducedMotion]: "none" },
+      width: "0.0625rem",
     },
   },
   resizeGuide: {
@@ -417,7 +494,11 @@ const styles = stylex.create({
     borderBlockStartWidth: "var(--data-grid-line-width)",
     overflowWrap: "break-word",
     paddingBlock: "var(--data-grid-cell-padding-y)",
-    position: { default: null, '[data-utility="select"]': "relative" },
+    position: {
+      default: null,
+      '[data-utility="select"]': "relative",
+      '[data-utility="reorder"]': "relative",
+    },
     textOverflow: "var(--data-grid-text-overflow)",
     whiteSpace: "var(--data-grid-white-space)",
   },
@@ -431,6 +512,33 @@ const styles = stylex.create({
       insetInlineStart: "calc(-1 * var(--data-grid-selection-hit-area))",
       position: "absolute",
     },
+  },
+  dragHandle: {
+    WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
+    alignItems: "center",
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderRadius: ringRadius,
+    borderWidth: 0,
+    color: {
+      default: tokens["--osechi-color-muted"],
+      ":active": tokens["--osechi-color-text"],
+      ":hover": { default: null, [canHover]: tokens["--osechi-color-text"] },
+    },
+    cursor: { default: "grab", ":active": "grabbing" },
+    display: "flex",
+    font: "inherit",
+    inset: 0,
+    justifyContent: "center",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    padding: 0,
+    position: "absolute",
+    touchAction: "none",
+    userSelect: "none",
   },
   rowNumber: {
     fontVariantNumeric: "tabular-nums",
@@ -450,7 +558,8 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
   "div",
   typeof styles,
   {
-    children?: never;
+    /** `DataGrid.Toolbar` and `DataGrid.SelectionBar`, and what stands under the rows. */
+    children?: JSX.Element;
     /** The state to show, from `createDataGrid`. Without it the grid makes its own from `data` and `columns`. */
     store?: DataGridStore<Data> | undefined;
     /** The records, for a grid with no `store`. */
@@ -504,7 +613,8 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     /** The props of the ScrollArea, over the ones the grid gives it. */
     scrollAreaProps?: ScrollAreaProps;
   } & SortIcons &
-    GridFeatureProps<Data>
+    GridFeatureProps<Data>,
+  DataGridSubPart
 >;
 
 type FixedProps = Parameters<ReturnType<typeof withProps<DataGridProps>>>[0];
@@ -513,6 +623,11 @@ type FixedDataGrid = {
   <Data extends RowData>(props: DataGridProps<Data>): JSX.Element;
   extend: typeof extend<DataGridProps>;
   withProps: (fixed: FixedProps) => FixedDataGrid;
+  Toolbar: typeof DataGridToolbar;
+  GlobalFilter: typeof DataGridGlobalFilter;
+  RowCount: typeof DataGridRowCount;
+  SelectionBar: typeof DataGridSelectionBar;
+  ClearSelection: typeof DataGridClearSelection;
 };
 
 const defaults = defaultsOf<DataGridProps>(dataGridVariables)({
@@ -538,6 +653,7 @@ function isStriped(striped: DataGridProps["striped"], index: number): boolean {
 export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   const props = withDefaults(defaults, rawProps);
   const own = props as DataGridProps<Data>;
+  const theme = useTheme();
   const store = createMemo(
     () =>
       own.store ??
@@ -561,13 +677,14 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
   );
   const resizesLast = () =>
     isFixed() ? withLastColumnResizeBuffer() : Boolean(props.withLastColumnResizing);
-  const rows = () => table().getRowModel().rows;
+  let scroller: HTMLDivElement | undefined;
+  let region: HTMLTableElement | undefined;
+  const order = createRowOrder<Data>({ store, region: () => region, labels: () => props.labels });
+  const { rows } = order;
   const numberBefore = () => {
     const { pageIndex, pageSize } = store().pagination;
     return store().withPagination && Number.isFinite(pageSize) ? pageIndex * pageSize : 0;
   };
-  let scroller: HTMLDivElement | undefined;
-  let region: HTMLTableElement | undefined;
   createKeptFocus(() => region, rows);
   const resize = createColumnResize({ store, scroller: () => scroller });
   const fit = (header: DataGridHeader<Data>) => {
@@ -576,7 +693,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       columnIds: resizableLeaves(header).map((column) => column.id),
     });
   };
-  const attributes = createGridAttributes<Data>({ props: own, rows });
+  const attributes = createGridAttributes<Data>({ props: own, order, rows });
   const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
     if (hasRows()) return undefined;
@@ -584,12 +701,15 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     if (typeof given !== "function") return given;
     return given({
       rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
+      filteredRowCount: table().getFilteredRowModel().rows.length,
+      isFiltered: isFiltered(table()),
       table: table(),
     });
   });
   const { root, part } = createParts(dataGridVariables, styles, props, {
     keep: [
       "borderColor",
+      "children",
       "columns",
       "data",
       "emptyState",
@@ -656,167 +776,203 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
     },
   };
   const guide = part("resizeGuide");
+  const controls = createGridControls(store);
   return (
-    <div {...root}>
-      <div
-        ref={(element) => {
-          scroller = element;
-        }}
-        {...part("scrollContainer")}
-        data-native={props.withScrollArea ? undefined : ""}
-      >
-        <GridScroller
-          inScrollArea={props.withScrollArea}
-          limitsHeight={props.height !== undefined}
-          scrollAreaProps={props.scrollAreaProps}
-          unstyled={props.unstyled}
+    <InTheGrid
+      given={props.children}
+      value={merge(controls, {
+        label: (name: WrittenLabel) => labelOf(props.labels, name),
+        carried: carrierOf<DataGridSubPart>("DataGrid", props, theme, { passesUnstyled: true }),
+      })}
+    >
+      {(slots) => (
+        <div
+          {...root}
+          data-floating-bar={slots.floating}
+          data-selection-bar-visible={
+            slots.hasSelectionBar && controls.selectedCount > 0 ? "" : undefined
+          }
         >
-          <table
-            ref={(element) => {
-              region = element;
-            }}
-            {...part("table", () => ({
-              style: hasColumnWidths() ? { "min-width": widthOfAll(leaves()) } : undefined,
-            }))}
-            data-layout={props.tableLayout}
-          >
-            <Show when={hasColumnWidths()}>
-              <GridColumns
-                columns={leaves()}
-                fillLast={isFixed() && !withLastColumnResizeBuffer()}
-                withBuffer={withLastColumnResizeBuffer()}
-              />
-            </Show>
-            <thead {...part("thead")}>
-              <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
-                {(group) => (
-                  <tr>
-                    <For each={group().headers} keyed={headerKey}>
-                      {(header, index) => (
-                        <th
-                          {...part("th")}
-                          {...headerAttributes(header())}
-                          scope="col"
-                          colspan={header().colSpan}
-                        >
-                          <Show
-                            when={utilityOf(header().column)}
-                            fallback={<HeaderCell header={header()} icons={props} part={part} />}
-                          >
-                            {(name) => (
-                              <Show when={!header().isPlaceholder}>
-                                <UtilityHeader
-                                  {...utilityLook}
-                                  name={name()}
-                                  table={header().column.table}
-                                />
-                              </Show>
-                            )}
-                          </Show>
-                          <Show
-                            when={
-                              (index() < group().headers.length - 1 || resizesLast()) &&
-                              resizableLeaves(header()).length > 0
-                            }
-                          >
-                            <ResizeHandle
-                              header={header()}
-                              part={part}
-                              resize={resize}
-                              onFit={() => fit(header())}
-                            />
-                          </Show>
-                        </th>
-                      )}
-                    </For>
-                    <Show when={withLastColumnResizeBuffer()}>
-                      <HeaderFiller part={part} />
-                    </Show>
-                  </tr>
-                )}
-              </For>
-            </thead>
-            <tbody {...part("tbody")}>
-              <For
-                each={rows()}
-                keyed={(row) => row.id}
-                fallback={
-                  <Show when={rendersSomething(emptyState())}>
-                    <tr {...part("tr")} data-empty-row="">
-                      <td
-                        {...part("td")}
-                        colspan={leaves().length + (withLastColumnResizeBuffer() ? 1 : 0)}
-                      >
-                        <div {...part("emptyState")}>{emptyState()}</div>
-                      </td>
-                    </tr>
-                  </Show>
-                }
+          <div {...part("frame")}>
+            <GridPieces slots={slots}>
+              <div
+                ref={(element) => {
+                  scroller = element;
+                }}
+                {...part("scrollContainer")}
+                data-native={props.withScrollArea ? undefined : ""}
               >
-                {(row, index) => (
-                  <MadeOnce make={() => attributes.ofRow(row)}>
-                    {(ofRow) => (
-                      <tr
-                        {...part("tr", () => ({
-                          class: ofRow.given().class,
-                          style: ofRow.given().style,
-                        }))}
-                        {...ofRow.attributes}
-                        data-resize-buffer={withLastColumnResizeBuffer() ? "row" : undefined}
-                        data-row-id={row().id}
-                        data-row-index={index()}
-                        data-striped={isStriped(props.striped, index()) ? "" : undefined}
-                        data-hover={props.highlightOnHover ? "" : undefined}
-                      >
-                        <For each={row().getVisibleCells()} keyed={(cell) => cell.column.id}>
-                          {(cell) => (
-                            <MadeOnce
-                              make={() => ({
-                                attributes: attributes.ofCell(cell),
-                                utility: utilityOf(cell().column),
-                              })}
-                            >
-                              {(ofCell) => (
-                                <td
-                                  {...part("td")}
-                                  {...ofCell.attributes}
-                                  data-column-id={cell().column.id}
-                                  data-utility={ofCell.utility}
-                                  data-align={cell().column.columnDef.meta?.align}
+                <GridScroller
+                  inScrollArea={props.withScrollArea}
+                  limitsHeight={props.height !== undefined}
+                  scrollAreaProps={props.scrollAreaProps}
+                  unstyled={props.unstyled}
+                >
+                  <table
+                    ref={(element) => {
+                      region = element;
+                    }}
+                    {...part("table", () => ({
+                      style: hasColumnWidths() ? { "min-width": widthOfAll(leaves()) } : undefined,
+                    }))}
+                    data-layout={props.tableLayout}
+                  >
+                    <Show when={hasColumnWidths()}>
+                      <GridColumns
+                        columns={leaves()}
+                        fillLast={isFixed() && !withLastColumnResizeBuffer()}
+                        withBuffer={withLastColumnResizeBuffer()}
+                      />
+                    </Show>
+                    <thead {...part("thead")}>
+                      <For each={table().getHeaderGroups()} keyed={(group) => group.id}>
+                        {(group) => (
+                          <tr>
+                            <For each={group().headers} keyed={headerKey}>
+                              {(header, index) => (
+                                <th
+                                  {...part("th")}
+                                  {...headerAttributes(header())}
+                                  scope="col"
+                                  colspan={header().colSpan}
                                 >
-                                  {ofCell.utility ? (
-                                    <UtilityCell
-                                      {...utilityLook}
-                                      name={ofCell.utility}
-                                      row={row()}
-                                      number={numberBefore() + index() + 1}
+                                  <Show
+                                    when={utilityOf(header().column)}
+                                    fallback={
+                                      <HeaderCell header={header()} icons={props} part={part} />
+                                    }
+                                  >
+                                    {(name) => (
+                                      <Show when={!header().isPlaceholder}>
+                                        <UtilityHeader
+                                          {...utilityLook}
+                                          name={name()}
+                                          table={header().column.table}
+                                        />
+                                      </Show>
+                                    )}
+                                  </Show>
+                                  <Show
+                                    when={
+                                      (index() < group().headers.length - 1 || resizesLast()) &&
+                                      resizableLeaves(header()).length > 0
+                                    }
+                                  >
+                                    <ResizeHandle
+                                      header={header()}
+                                      part={part}
+                                      resize={resize}
+                                      onFit={() => fit(header())}
                                     />
-                                  ) : (
-                                    <CellContent cell={cell()} />
-                                  )}
-                                </td>
+                                  </Show>
+                                </th>
                               )}
-                            </MadeOnce>
-                          )}
-                        </For>
-                      </tr>
-                    )}
-                  </MadeOnce>
-                )}
-              </For>
-            </tbody>
-          </table>
-        </GridScroller>
-      </div>
-      <Show when={resize.held()}>
-        <div ref={resize.guideRef} {...guide} />
-      </Show>
-    </div>
+                            </For>
+                            <Show when={withLastColumnResizeBuffer()}>
+                              <HeaderFiller part={part} />
+                            </Show>
+                          </tr>
+                        )}
+                      </For>
+                    </thead>
+                    <tbody {...part("tbody")}>
+                      <For
+                        each={rows()}
+                        keyed={(row) => row.id}
+                        fallback={
+                          <Show when={rendersSomething(emptyState())}>
+                            <tr {...part("tr")} data-empty-row="">
+                              <td
+                                {...part("td")}
+                                colspan={leaves().length + (withLastColumnResizeBuffer() ? 1 : 0)}
+                              >
+                                <div {...part("emptyState")}>{emptyState()}</div>
+                              </td>
+                            </tr>
+                          </Show>
+                        }
+                      >
+                        {(row, index) => (
+                          <MadeOnce make={() => attributes.ofRow(row)}>
+                            {(ofRow) => (
+                              <tr
+                                {...part("tr", () => ({
+                                  class: ofRow.given().class,
+                                  style: ofRow.given().style,
+                                }))}
+                                {...ofRow.attributes}
+                                data-resize-buffer={
+                                  withLastColumnResizeBuffer() ? "row" : undefined
+                                }
+                                data-row-id={row().id}
+                                data-row-index={index()}
+                                data-striped={isStriped(props.striped, index()) ? "" : undefined}
+                                data-hover={props.highlightOnHover ? "" : undefined}
+                              >
+                                <For
+                                  each={row().getVisibleCells()}
+                                  keyed={(cell) => cell.column.id}
+                                >
+                                  {(cell) => (
+                                    <MadeOnce
+                                      make={() => ({
+                                        attributes: attributes.ofCell(cell),
+                                        utility: utilityOf(cell().column),
+                                      })}
+                                    >
+                                      {(ofCell) => (
+                                        <td
+                                          {...part("td")}
+                                          {...ofCell.attributes}
+                                          data-column-id={cell().column.id}
+                                          data-utility={ofCell.utility}
+                                          data-align={cell().column.columnDef.meta?.align}
+                                        >
+                                          {ofCell.utility ? (
+                                            <UtilityCell
+                                              {...utilityLook}
+                                              name={ofCell.utility}
+                                              order={order}
+                                              row={row()}
+                                              number={numberBefore() + index() + 1}
+                                            />
+                                          ) : (
+                                            <CellContent cell={cell()} />
+                                          )}
+                                        </td>
+                                      )}
+                                    </MadeOnce>
+                                  )}
+                                </For>
+                              </tr>
+                            )}
+                          </MadeOnce>
+                        )}
+                      </For>
+                    </tbody>
+                  </table>
+                </GridScroller>
+              </div>
+              <Show when={resize.held()}>
+                <div ref={resize.guideRef} {...guide} />
+              </Show>
+            </GridPieces>
+          </div>
+          <FloatingPiece slots={slots} unstyled={props.unstyled} />
+        </div>
+      )}
+    </InTheGrid>
   );
 }
 
+DataGrid.Toolbar = DataGridToolbar;
+DataGrid.GlobalFilter = DataGridGlobalFilter;
+DataGrid.RowCount = DataGridRowCount;
+DataGrid.SelectionBar = DataGridSelectionBar;
+DataGrid.ClearSelection = DataGridClearSelection;
 DataGrid.classes = {
   root: stableClass("DataGrid", "root"),
+  frame: stableClass("DataGrid", "frame"),
   scrollContainer: stableClass("DataGrid", "scrollContainer"),
   table: stableClass("DataGrid", "table"),
   thead: stableClass("DataGrid", "thead"),
@@ -832,8 +988,16 @@ DataGrid.classes = {
   selectAllCheckbox: stableClass("DataGrid", "selectAllCheckbox"),
   selectionCheckbox: stableClass("DataGrid", "selectionCheckbox"),
   selectionControl: stableClass("DataGrid", "selectionControl"),
+  dragHandle: stableClass("DataGrid", "dragHandle"),
   rowNumber: stableClass("DataGrid", "rowNumber"),
   emptyState: stableClass("DataGrid", "emptyState"),
+  toolbar: stableClass("DataGrid", "toolbar"),
+  globalFilter: stableClass("DataGrid", "globalFilter"),
+  rowCount: stableClass("DataGrid", "rowCount"),
+  selectionBar: stableClass("DataGrid", "selectionBar"),
+  selectionBarCount: stableClass("DataGrid", "selectionBarCount"),
+  selectionBarClose: stableClass("DataGrid", "selectionBarClose"),
+  clearSelection: stableClass("DataGrid", "clearSelection"),
 };
 DataGrid.extend = extend<DataGridProps>;
 DataGrid.withProps = withProps(DataGrid) as (fixed: FixedProps) => FixedDataGrid;

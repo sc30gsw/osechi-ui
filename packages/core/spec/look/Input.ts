@@ -1,5 +1,6 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
+import { raised } from "#/spec/look/button-family.ts";
 import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const input = (props: PropsOf<"Input"> = {}) =>
@@ -27,7 +28,37 @@ const successLines = schemes.flatMap((scheme) => [
   }),
 ]);
 
+const clearButton = (props: PropsOf<"InputClearButton"> = {}, text?: string) =>
+  fixture("Input.ClearButton", { "aria-label": "Clear", ...props }, text);
+
+const clearButtonLooks = schemes.flatMap((scheme) => {
+  const { foreground, muted, neutral, neutralForeground } = visualReference[scheme];
+  const hover = mix(neutral, 96, neutralForeground, 4);
+  const reached = ["hover", "pressed"] as const;
+  const surface = raised[scheme];
+  return [
+    looks(clearButton(), "background-color", "transparent", undefined, { scheme }),
+    looks(clearButton(), "color", muted, undefined, { scheme }),
+    ...reached.flatMap((state) => [
+      looks(clearButton(), "background-color", hover, undefined, { scheme, state }),
+      ...[clearButton({ disabled: true }), clearButton({ variant: "transparent" })].map((still) =>
+        looks(still, "background-color", "transparent", undefined, { scheme, state }),
+      ),
+    ]),
+    looks(clearButton({ variant: "transparent" }), "color", foreground, undefined, { scheme }),
+    looks(clearButton({}, "Clear"), "color", foreground, undefined, { scheme }),
+    looks(clearButton({ variant: "subtle" }), "background-color", surface.background, undefined, {
+      scheme,
+    }),
+    looks(clearButton({ variant: "subtle" }), "background-color", surface.hover, undefined, {
+      scheme,
+      state: "hover",
+    }),
+  ];
+});
+
 const at = { part: "input" };
+const asterisk = { of: "Input.Label", part: "required" } as const;
 const mouse = { at, state: "hover" } as const;
 
 const surfaces = schemes.flatMap((scheme) => {
@@ -56,22 +87,25 @@ const surfaces = schemes.flatMap((scheme) => {
       at: { of: "Input.Description", part: "root" },
       scheme,
     }),
-    ...(
-      [
-        [wrapper({ error: "Wrong" }), { of: "Input.Error", part: "root" }],
-        [wrapper({ label: "Mail", required: true }), { of: "Input.Label", part: "required" }],
-      ] as const
-    ).map(([shown, at]) =>
-      looks(shown, "color", mix(danger, softDanger[0], foreground, softDanger[1]), undefined, {
-        at,
-        scheme,
-      }),
+    looks(
+      wrapper({ error: "Wrong" }),
+      "color",
+      mix(danger, softDanger[0], foreground, softDanger[1]),
+      undefined,
+      { at: { of: "Input.Error", part: "root" }, scheme },
     ),
+    ...[
+      wrapper({ label: "Mail", required: true }),
+      wrapper({ error: "Wrong", label: "Mail", required: true }),
+    ].map((shown) => looks(shown, "color", danger, undefined, { at: asterisk, scheme })),
   ];
 });
 
 export const inputLook: LookSpec = [
   ...surfaces,
+  ...clearButtonLooks,
+  looks(clearButton(), "border-top-left-radius", "9999px"),
+  looks(clearButton(), "transform", "scale(0.93)", undefined, { state: "pressed" }),
   looks(input(), "border-top-left-radius", fieldReference.radius, undefined, { at }),
   looks(input({ variant: "filled" }), "box-shadow", "none", undefined, { at }),
   looks(input(), "outline-width", "0px", undefined, { at }),

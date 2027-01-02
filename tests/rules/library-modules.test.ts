@@ -109,6 +109,7 @@ const fixturesFile = "packages/core/tests/fixtures.ts";
 const collectedTableFolders = [
   "packages/core/tests/fixtures",
   "packages/core/tests/font-family",
+  "packages/core/tests/shown-value",
   "tests/rules/shown-defaults",
 ];
 const testDirectory = "tests";
@@ -119,6 +120,8 @@ const libraryTest = /^packages\/[^/]+\/tests\//;
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
   return libraryTest.test(file) && specifier === `${dependency}/testing`;
 }
+
+const typesOf = /^@types\//;
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -214,7 +217,7 @@ test(
           return (
             specifier !== undefined &&
             ts.isStringLiteralLikeNode(specifier) &&
-            loads(imported, specifier.text)
+            loads(imported.replace(typesOf, ""), specifier.text)
           );
         }),
         `${seam} imports ${imported}`,
@@ -254,11 +257,16 @@ test(
 
 const keyboardPatternTest = "packages/core/tests/keyboard-patterns.browser.test.tsx";
 const withoutAKeyboardPattern = {
+  "packages/animated/src/StatusIcon.tsx": "a progress bar takes no focus",
   "packages/carousel/src/Carousel.tsx":
     "its indicators are tabs whose slides have the role group, and the tabs pattern wants a tabpanel",
   "packages/core/src/Collapse.tsx": "it is the region alone, and the app gives the button",
   "packages/core/src/Divider.tsx": "a separator takes no focus",
   "packages/core/src/ProgressSection.tsx": "a progress bar takes no focus",
+  "packages/core/src/Rating.tsx":
+    "its arrow keys only show the next rating, and Space or Enter chooses it, while the radio pattern wants an arrow key to choose",
+  "packages/core/src/rating-radio.tsx": "it is a radio of Rating, whose arrow keys do not choose",
+  "packages/core/src/RingProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/ScrollArea.tsx": "the browser scrolls it, and the SDK has no pattern for it",
   "packages/core/src/SemiCircleProgress.tsx": "a progress bar takes no focus",
   "packages/core/src/TabsIndicator.tsx": "it is a mark beside the tabs, which Tabs checks",
@@ -266,6 +274,7 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
   "packages/core/src/tooltip-base.ts":
@@ -293,7 +302,7 @@ const patternRoles = [
   "tree",
 ];
 
-const [{ dependency: sdk }] = importedThroughASeam;
+const sdk = importedThroughASeam.find(({ seam }) => seam === headlessSeam)?.dependency;
 const sdkPrimitives = typedSource(join(repositoryRoot, headlessSeam)).statements.flatMap(
   (statement) =>
     ts.isExportDeclaration(statement) &&
@@ -483,6 +492,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/cascader-hover.ts",
+    reason:
+      "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
+  },
+  {
+    file: "packages/core/src/create-cropper-gesture.ts",
+    reason:
+      "it reads where the viewport is at each pinch and tap, so that the place under the fingers is the one on the page then",
+  },
+  {
     file: "packages/core/src/create-floating.ts",
     reason:
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
@@ -501,6 +520,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
+    file: "packages/core/src/create-pills-reorder.ts",
+    reason:
+      "it reads which half of a pill the pointer is over each time a dragged pill moves on it, and the way the text runs at a drag and at an arrow key",
   },
   {
     file: "packages/core/src/drawer-gesture-target.ts",
@@ -523,6 +547,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/overflow-list-sizes.ts",
+    reason:
+      "it reads the width of the list and of each item when a resize or a change of the items asks how many fit",
+  },
+  {
+    file: "packages/core/src/scroll-sideways.ts",
+    reason:
+      "it reads where a column stands once it is shown, to bring it into view in a list too narrow for it",
+  },
+  {
     file: "packages/core/src/tree-item.ts",
     reason:
       "it reads at each arrow key which way the tree runs, so that the key opens towards the text",
@@ -536,6 +570,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/popover-scroll-area-gutter.ts",
     reason:
       "it reads the padding around the area as the area comes to the page and each time the element that has it changes its size, so that the scrollbar lies over it",
+  },
+  {
+    file: "packages/core/src/press-origin.ts",
+    reason:
+      "it reads where the part is as a pointer presses it, so that the part shrinks towards the pointer and stays under it",
   },
   {
     file: "packages/core/src/radio-arrows.ts",
@@ -570,6 +609,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/TooltipFloating.tsx",
     reason:
       "it reads the size of the tooltip and of the page each time the pointer moves, to keep the tooltip in view",
+  },
+  {
+    file: "packages/core/src/reorder-items.ts",
+    reason:
+      "it reads where the items of a list are before and after each step of a move, to slide them, and as the page scrolls during a drag, to keep the item under the pointer",
   },
   {
     file: "packages/data-grid/src/autosize-columns.ts",
@@ -830,7 +874,10 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
 };
 
 const errorColor = 'tokens["--osechi-color-error"]';
-const statusColors = [errorColor, 'tokens["--osechi-color-teal-8"]'];
+const statusColors = [
+  errorColor,
+  '`var(--osechi-color-success, ${tokens["--osechi-color-teal-8"]})`',
+];
 
 function valuesByCondition(node: ts.Expression | undefined): Readonly<Record<string, string>> {
   if (node === undefined || !ts.isObjectLiteralExpression(node)) return {};
@@ -955,12 +1002,40 @@ type OtherOutline = {
 
 const otherwiseOutlined: readonly OtherOutline[] = [
   {
+    file: "packages/animated/src/DeviceFrame.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "what is in the screen would cover a ring on it",
+  },
+  {
+    file: "packages/animated/src/DeviceFrame.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>:focus-visible)":"solid"}',
+    alone: false,
+    reason: "the frame draws the ring while its screen holds the keyboard's focus",
+  },
+  {
     file: "packages/core/src/Chip.tsx",
     property: "outlineStyle",
     value: '"var(--chip-outline)"',
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the root has the focus and its thumb draws the ring, where the value is",
+  },
+  {
+    file: "packages/core/src/color-slider-look.ts",
+    property: "outlineStyle",
+    value: '"var(--color-slider-outline)"',
+    alone: false,
+    reason: "the thumb takes the ring while the root has the focus of the keyboard",
   },
   {
     file: "packages/core/src/PillsInputField.tsx",
@@ -978,6 +1053,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press. Forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
+    file: "packages/core/src/Rating.tsx",
+    property: "outlineStyle",
+    value: '"var(--rating-outline)"',
+    alone: false,
+    reason:
+      "its inputs lie unseen over the symbols, so the group of a symbol takes the ring while one of them has the focus of the keyboard",
+  },
+  {
     file: "packages/core/src/ScrollArea.tsx",
     property: "outlineStyle",
     value: '"none"',
@@ -990,6 +1073,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",":has(>:focus-visible)":"solid"}',
     alone: false,
     reason: "the root draws the ring while its viewport holds the keyboard's focus",
+  },
+  {
+    file: "packages/core/src/SegmentedControl.tsx",
+    property: "outlineStyle",
+    value: '"var(--sc-outline)"',
+    alone: false,
+    reason:
+      "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
     file: "packages/core/src/Slider.tsx",
@@ -1077,6 +1168,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "a tooltip takes no focus, and forced colours drop its shadow, so a line of the text colour is its only edge there",
   },
   {
+    file: "packages/data-grid/src/DataGridSelectionBar.tsx",
+    property: "outline",
+    value: '{default:null,[floats]:{default:null,[forcedColors]:"0.0625remsolidCanvasText"}}',
+    alone: true,
+    reason:
+      "the bar takes no focus, and forced colours drop the shadow of a floating one, so a line of the text colour is its only edge there",
+  },
+  {
     file: "packages/dates/src/TimePicker.tsx",
     property: "outline",
     value: '"none"',
@@ -1151,7 +1250,7 @@ const theDateFieldLine = `outlineColor: {
     [\`\${focusedDatetime}:not(:user-invalid, [data-error])\`]: focusRing.color,
     ":user-invalid": tokens["--osechi-color-error"],
     "[data-error]": tokens["--osechi-color-error"],
-    "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
+    "[data-success]:not(:user-invalid)": \`var(--osechi-color-success, \${tokens["--osechi-color-teal-8"]})\`,
   }, outlineOffset: {
     default: focusRing.overTheLine,
     "@media (forced-colors: active)": focusRing.flush,

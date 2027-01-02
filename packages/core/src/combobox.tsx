@@ -22,6 +22,7 @@ import { ComboboxOptions } from "#/src/ComboboxOptions.tsx";
 import { ComboboxSearch } from "#/src/ComboboxSearch.tsx";
 import { createCombobox } from "#/src/create-combobox.ts";
 import type { FloatingMiddlewares } from "#/src/floating-middlewares.ts";
+import type { InputContext } from "#/src/input-offsets.ts";
 import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { PopoverOwnProps } from "#/src/popover-base.ts";
@@ -63,7 +64,11 @@ type ComboboxOwnProps = Omit<PopoverOwnProps, DecidedByTheStore | "onClose"> & {
 /** @public */
 export type ComboboxProps = ComboboxOwnProps &
   Omit<
-    StylesApiProps<{ readonly [Part in ComboboxPart]: unknown }, ComboboxOwnProps>,
+    StylesApiProps<
+      { readonly [Part in ComboboxPart]: unknown },
+      ComboboxOwnProps,
+      InputContext | undefined
+    >,
     "mod" | "size"
   > & {
     /** The target and `Combobox.Dropdown`. */

@@ -211,7 +211,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     <div
       {...root}
       data-first-today={mark()}
-      ref={[focus.draw, untrack(() => root.ref) ?? []]}
+      ref={focus.draw}
       onFocusIn={(event) => {
         callHandler(props.onFocusIn, event);
         focus.enter();
@@ -264,6 +264,7 @@ Calendar.classes = {
   monthRow: stableClass("Calendar", "monthRow"),
   monthCell: stableClass("Calendar", "monthCell"),
   weekNumber: stableClass("Calendar", "weekNumber"),
+  weekControl: stableClass("Calendar", "weekControl"),
   day: stableClass("Calendar", "day"),
   monthsList: stableClass("Calendar", "monthsList"),
   monthsListRow: stableClass("Calendar", "monthsListRow"),

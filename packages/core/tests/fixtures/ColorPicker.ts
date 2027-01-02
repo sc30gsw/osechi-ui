@@ -10,6 +10,12 @@ export const colorPickerFixtures = {
     elementProps: {},
     placedFromTheLeft: ["thumb"],
     drawnBy: { preview: "ColorSwatch", swatch: "ColorSwatch" },
+    keptStylesOutsideParts: {
+      "osechi-ColorSwatch-colorOverlay": {
+        "--osechic-swatch-color": "rgba(255, 0, 255, 1)",
+        "background-color": "var(--osechic-swatch-color)",
+      },
+    },
     behaviourWrites: {
       saturationOverlay: ["--color-picker-hue"],
       sliderOverlay: [
@@ -21,7 +27,7 @@ export const colorPickerFixtures = {
       swatch: ["--color-picker-swatch", "--color-picker-tick"],
       thumb: ["--color-slider-at", "--color-slider-down", "background-color"],
     },
-    props: { format: "hexa", swatches: ["#ff00ff"], defaultValue: "#ff00ff" },
+    props: { format: "hexa", swatches: ["rgba(255, 0, 255, 1)"], defaultValue: "#ff00ff" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

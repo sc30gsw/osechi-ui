@@ -73,6 +73,7 @@ const refusedFields = {
   MaskInput: () => <library.MaskInput {...refused} mask="999" />,
   MultiSelect: () => <library.MultiSelect {...refused} data={["a"]} />,
   NativeSelect: () => <library.NativeSelect {...refused} data={["a"]} />,
+  PasswordInput: () => <library.PasswordInput {...refused} />,
   PillsInput: () => <library.PillsInput {...refused} />,
   Radio: () => <library.Radio {...refused} value="a" />,
   RadioGroup: () => (
@@ -107,11 +108,12 @@ const refusedFields = {
 };
 
 for (const [name, view] of Object.entries(refusedFields)) {
+  const said = name === "PasswordInput" ? "[redacted]" : "Not accepted";
   test(`an agent reads the error of a ${name} with the label of its field`, async () => {
     const probe = await mount(view);
     await expect
       .poll(probe.refusals)
-      .toMatchObject([{ value: "Field: Not accepted", errors: ["Not accepted"], actions: [] }]);
+      .toMatchObject([{ value: `Field: ${said}`, errors: [said], actions: [] }]);
   });
 }
 
@@ -180,6 +182,18 @@ const secretFields: readonly (readonly [string, () => JSX.Element])[] = [
       </Input.Wrapper>
     ),
   ],
+  ["a PasswordInput", () => <library.PasswordInput label="Secret" error="hunter2 is known" />],
+  [
+    "a PasswordInput that is shown from the start",
+    () => (
+      <library.PasswordInput
+        label="Secret"
+        autocomplete="off"
+        defaultVisible
+        error="hunter2 is known"
+      />
+    ),
+  ],
   [
     "a field marked as secret",
     () => (
@@ -203,6 +217,22 @@ for (const [name, view] of secretFields) {
     expect(said).not.toContain("hunter2");
   });
 }
+
+test("an agent fills a PasswordInput that is shown, and never reads what it holds", async () => {
+  const probe = await mount(() => (
+    <library.PasswordInput
+      label="Secret"
+      autocomplete="off"
+      defaultVisible
+      defaultValue="hunter2"
+    />
+  ));
+  expect(JSON.stringify(probe.snapshot())).not.toContain("hunter2");
+  const answer = await probe.fill("Secret", "other1");
+  expect(answer.ok).toBe(true);
+  expect(probe.host.querySelector("input")?.value).toBe("other1");
+  expect(JSON.stringify([answer, probe.snapshot()])).not.toContain("other1");
+});
 
 test("an error that stays while its field becomes a password is no longer read", async () => {
   const [type, setType] = createSignal("text");

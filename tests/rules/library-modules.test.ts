@@ -507,6 +507,11 @@ test.for([
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/animated/src/internal-expanding-status-place.ts",
+    reason:
+      "it reads the size of the screen and the width of the status before any zoom each time the observer tells where the status of an open card stands, so that the card stays inside the screen",
+  },
+  {
     file: "packages/core/src/app-shell-handle.tsx",
     reason:
       "it reads how large the section is, its scale and its writing direction at each press, move and key, and tells its size again at each change of the section's box",
@@ -1113,7 +1118,7 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen behind the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
-    file: "packages/core/src/Slider.tsx",
+    file: "packages/core/src/slider-look.ts",
     property: "outlineStyle",
     value: '"none"',
     alone: true,
@@ -1188,6 +1193,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '{default:"none",[dropInside]:"solid"}',
     alone: true,
     reason: "a theme shows no ring, but the node that a drop goes into keeps its mark",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatus.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",[focused]:"solid"}',
+    alone: false,
+    reason: "the surface grows around its target and takes the ring for it",
+  },
+  {
+    file: "packages/animated/src/ExpandingStatusTarget.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the surface around it, which clips what is in it as it moves, draws the ring",
   },
   {
     file: "packages/core/src/tooltip-look.ts",

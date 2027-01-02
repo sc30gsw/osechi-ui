@@ -71,6 +71,7 @@ export {
   selects,
 } from "@ui-sdk/core";
 export { usePrimitive };
+export { meter } from "@ui-sdk/core/meter";
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";

@@ -142,6 +142,7 @@ export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export { Meter, type MeterProps } from "#/src/Meter.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";

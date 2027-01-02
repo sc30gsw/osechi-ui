@@ -30,7 +30,7 @@ export type DataGridToggleFilterProps = ElementProps<
   typeof styles,
   Omit<FilterChipLook, "clearButtonProps" | "popoverProps"> & {
     /** What the column is filtered by while the chip is pressed, `true` unless given. */
-    value?: NonNullable<unknown>;
+    value?: bigint | boolean | number | object | string;
   },
   FilterChipPart
 >;

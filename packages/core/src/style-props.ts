@@ -194,7 +194,7 @@ function declare(
   value: string,
   property: string | undefined,
 ): void {
-  const keyword = cssWideKeywordOf(value);
+  const keyword = property === undefined ? undefined : cssWideKeywordOf(value);
   if (property !== undefined && keyword !== undefined && takesAClass(property, keyword)) {
     into.classes.push(keywordClass(className, keyword));
     return;

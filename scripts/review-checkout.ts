@@ -1,12 +1,22 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import semver from "semver";
 import { browserType, engineNames } from "#/scripts/browser-engines.ts";
-import { gitRun } from "#/scripts/git.ts";
+import { git, gitRun } from "#/scripts/git.ts";
+import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
+import {
+  executeIn,
+  failedOnBaseIn,
+  judged,
+  type Machine,
+} from "#/scripts/pull-request-check/execute.ts";
+import { problemsOf } from "#/scripts/pull-request-check/record.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { keepRulesPassed, rulesHavePassed } from "#/scripts/review-record.ts";
+import { changedSince } from "#/scripts/story-spec-affected.ts";
 
 export type ReviewCheckoutProbe = {
   readonly worktree: string;
@@ -58,6 +68,30 @@ export function formatReviewCheckoutReport(probe: ReviewCheckoutProbe): string {
   ].join("\n");
 }
 
+export async function rulesProblems(
+  worktree: string,
+  machine: Machine,
+  changed: readonly string[],
+): Promise<string[]> {
+  if (rulesHavePassed(worktree)) return [];
+  const files = globSync("tests/rules/**/*.test.ts", { cwd: worktree }).sort();
+  const { seen, known } = await judged({ id: "rules", files }, machine, changed);
+  const problems = problemsOf(seen, known);
+  if (problems.length === 0) keepRulesPassed(worktree);
+  return problems;
+}
+
+function rulesProblemsSinceMain(worktree: string): Promise<string[]> {
+  const main = baseNamed("main", "origin");
+  fetchBase(worktree, main);
+  const base = git(["merge-base", main.ref, "HEAD"], { cwd: worktree }).trim();
+  const machine = {
+    execute: executeIn(worktree, base),
+    failedOnBase: failedOnBaseIn(worktree, base),
+  };
+  return rulesProblems(worktree, machine, changedSince(base, worktree));
+}
+
 function requiredNodeRangeOf(root: string): string {
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
     engines?: { node?: string };
@@ -65,7 +99,7 @@ function requiredNodeRangeOf(root: string): string {
   return manifest.engines?.node ?? "*";
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const [head, target] = process.argv.slice(2);
   if (head === undefined || head === "") {
     console.error("Usage: node scripts/review-checkout.ts <head> [worktree-dir]");
@@ -101,10 +135,11 @@ function main(): void {
   };
   console.log(formatReviewCheckoutReport(probe));
   const problems = reviewCheckoutProblems(probe);
+  if (problems.length === 0) problems.push(...(await rulesProblemsSinceMain(worktree)));
   for (const problem of problems) console.error(problem);
   process.exit(problems.length === 0 ? 0 : 1);
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  await main();
 }

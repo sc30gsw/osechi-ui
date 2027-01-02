@@ -82,7 +82,7 @@ export function problemsOf(
     ...check.files
       .filter((file) => !ran.has(file))
       .map((file) => `${check.id}: ${file} did not run.`),
-    ...(exit !== 0 && allFailed.length === 0
+    ...(exit === undefined || (exit !== 0 && allFailed.length === 0)
       ? [`${check.id}: the command ended with ${exit}.`]
       : []),
     ...(tests.length > 0 &&
@@ -98,7 +98,8 @@ export function filesPassedIn({ check, exit, tests }: Seen): string[] {
   const erred = new Set(tests.flatMap(({ file, besideAnError }) => (besideAnError ? [file] : [])));
   const passed = new Set(tests.flatMap(({ file, state }) => (state === "passed" ? [file] : [])));
   const everyRedIsListed = [...failed].every((file) => check.files.includes(file));
-  return everyRedIsListed && (exit === 0 || failed.size > 0)
+  const redsExplainTheExit = exit === 0 || (exit !== undefined && failed.size > 0);
+  return everyRedIsListed && redsExplainTheExit
     ? check.files.filter((file) => passed.has(file) && !failed.has(file) && !erred.has(file))
     : [];
 }

@@ -13,6 +13,7 @@ import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
+import { reportOf } from "#/scripts/observed-tests-reporter.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
@@ -757,7 +758,11 @@ test(
   "a failed quick run says why it failed, names each test that failed and prints the end of its output",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
-    const observed = (name: string, state: string, messages: readonly string[]) => ({
+    const observed = (
+      name: string,
+      state: ObservedTest["state"],
+      messages: readonly string[],
+    ): ObservedTest => ({
       file: "tests/a.test.ts",
       name,
       state,
@@ -767,14 +772,12 @@ test(
     const addsFails = observed("a adds", "failed", [
       "AssertionError: expected 1 to be 2\n    at a.test.ts:3:5",
     ]);
-    const report = [
+    const report = reportOf([
       addsFails,
       addsFails,
       observed("a subtracts", "passed", []),
       observed("a divides", "failed", []),
-    ]
-      .map((each) => JSON.stringify(each))
-      .join("\n");
+    ]);
     const standIn = `#!/bin/sh
 if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
 if [ "$1" = test ]; then

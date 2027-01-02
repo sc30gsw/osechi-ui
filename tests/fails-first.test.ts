@@ -1256,7 +1256,7 @@ test(
 );
 
 test(
-  "a run that timed out at the commit, or on the parent before a test failed, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
+  "a run that timed out at the commit or on the parent with no test seen, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -1286,14 +1286,11 @@ test(
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("unjudged");
-    expect(parentFindingOf("a", plan, passed, { ...timedOut, tests: passed.tests }).kind).toBe(
-      "unjudged",
-    );
   },
 );
 
 test(
-  "a test that failed on the parent before a later test froze the run holds the fix",
+  "a test that failed on the parent before a later test froze or killed the run holds the fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -1319,6 +1316,12 @@ test(
       kind: "held",
       line: "a: tests/a.test.ts > fits passes at the commit and fails on its parent.",
     });
+    expect(
+      parentFindingOf("a", plan, atCommit, {
+        ...frozen([seen("fits", "failed")]),
+        end: { kind: "killed" },
+      }).kind,
+    ).toBe("held");
     expect(parentFindingOf("a", plan, atCommit, frozen([seen("fits", "passed")])).kind).toBe(
       "unjudged",
     );

@@ -258,7 +258,7 @@ test("never runs", () => undefined);
 `;
 
 test(
-  "a run that a test froze until its time was over still reports the tests that ended before",
+  "a run that a test froze until its time was over still reports a test that ended a second before the freeze",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     const files = { "package.json": fixturePackage, "tests/a.test.ts": freezesAfterAFailure };

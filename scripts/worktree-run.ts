@@ -372,7 +372,7 @@ export async function defaultExecute(
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "osechi-skill-report-"));
-  const reportFile = join(reportDirectory, "observed-tests.json");
+  const reportFile = join(reportDirectory, "observed-tests.jsonl");
   try {
     const args = ["test", "run", `--reporter=${observedTestsReporter}`];
     for (const project of run.projects ?? []) args.push("--project", project);

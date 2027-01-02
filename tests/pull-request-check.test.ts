@@ -1139,6 +1139,24 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a command that never ended is refused even when the base explains every red it reported, and the files that had passed run again",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/sample/src/shared.ts": "export const shared = 2;" });
+      const frozen: Execute = async (check) => ({
+        ...(await executing([everyPartTest]).execute(check)),
+        exit: check.id === "related tests" ? undefined : 0,
+      });
+      expect(await related("main", frozen, [everyPartTest])).toEqual([
+        "related tests: the command ended with undefined.",
+      ]);
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["related tests"]).toEqual([otherTest, everyPartTest]);
+    },
+  );
+
+  test(
     "a listed file that passed beside a red file outside the list is run again",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

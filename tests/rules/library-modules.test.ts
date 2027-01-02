@@ -117,8 +117,10 @@ const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
 const libraryTest = /^packages\/[^/]+\/tests\//;
 
+const testTools = ["testing", "observe"];
+
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
-  return libraryTest.test(file) && specifier === `${dependency}/testing`;
+  return libraryTest.test(file) && testTools.some((tool) => specifier === `${dependency}/${tool}`);
 }
 
 const typesOf = /^@types\//;
@@ -238,7 +240,7 @@ test(
       `const named = "${dependency}";`,
       `import { other } from "${dependency}-and-more";`,
     ]);
-    const testTool = `import { checkPattern } from "${dependency}/testing";`;
+    const fromTestTools = testTools.map((tool) => `import { tool } from "${dependency}/${tool}";`);
 
     for (const { dependency: imported, seam } of importedThroughASeam) {
       expect(
@@ -255,13 +257,13 @@ test(
     }
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", [testTool])).toEqual(["1"]);
+    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", fromTestTools)).toEqual(["1", "2"]);
     expect(
       linesFlaggedIn("packages/core/tests/elsewhere.browser.test.tsx", [
-        testTool,
+        ...fromTestTools,
         `import { tabs } from "${dependency}/tabs";`,
       ]),
-    ).toEqual(["2"]);
+    ).toEqual(["3"]);
   },
 );
 
@@ -610,6 +612,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/place-over-tab.ts",
     reason:
       "it reads where the tab that was selected stands as the selection leaves it, so that the mark starts to slide from there",
+  },
+  {
+    file: "packages/core/src/popover-scroll-area-gutter.ts",
+    reason:
+      "it reads the padding around the area as the area comes to the page and each time the element that has it changes its size, so that the scrollbar lies over it",
   },
   {
     file: "packages/core/src/press-origin.ts",

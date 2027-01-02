@@ -113,6 +113,7 @@ test(
       flush();
       await Promise.resolve();
       expect(dialog.matches(":popover-open"), "shown as it closes").toBe(false);
+      await Promise.resolve();
       expect(ends, "as it closes").toEqual(["enter", "exit"]);
     } finally {
       await commands.emulateReducedMotion(false);

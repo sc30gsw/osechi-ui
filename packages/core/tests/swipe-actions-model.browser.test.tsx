@@ -64,6 +64,10 @@ function modelledRows(refuses: boolean) {
   let isKept = false;
   const takesOut = (row: string) =>
     void setThere((rows) => rows.filter(({ name }) => name !== row));
+  const isGone = (row: string) => {
+    heard = "gone";
+    if (!isKept) takesOut(row);
+  };
   const page = shown(() => (
     <SwipeActions
       data-testid="list"
@@ -78,14 +82,7 @@ function modelledRows(refuses: boolean) {
     >
       <For each={there()}>
         {({ name: row }) => (
-          <SwipeActions.Row
-            value={row}
-            data-testid={`row ${row}`}
-            onFullSwipe={() => {
-              heard = "full pull";
-              if (!isKept) takesOut(row);
-            }}
-          >
+          <SwipeActions.Row value={row} data-testid={`row ${row}`} onFullSwipe={() => isGone(row)}>
             <SwipeActions.Content data-testid={`content ${row}`}>
               <button
                 type="button"
@@ -98,7 +95,10 @@ function modelledRows(refuses: boolean) {
               </button>
             </SwipeActions.Content>
             <SwipeActions.Actions side="end" data-testid={`actions ${row}`}>
-              <SwipeActions.Action data-testid={`action ${row}`}>Delete</SwipeActions.Action>
+              <SwipeActions.Action data-testid={`action ${row}`}>Mute</SwipeActions.Action>
+              <SwipeActions.Action data-testid={`remove ${row}`} onRowLeave={() => isGone(row)}>
+                Delete
+              </SwipeActions.Action>
             </SwipeActions.Actions>
           </SwipeActions.Row>
         )}
@@ -127,14 +127,15 @@ function modelledRows(refuses: boolean) {
       pullOn(get(`content ${row}`)).letGo();
       clicks(`button ${row}`);
     },
-    pullOpen: (row) => pulls(row, isOpen(row) ? -20 : -60),
-    pullShut: (row) => pulls(row, 60),
+    pullOpen: (row) => pulls(row, isOpen(row) ? -20 : -100),
+    pullShut: (row) => pulls(row, 100),
     pullAllTheWay: (row) => pulls(row, -350),
     gapCloses: (row, kept) => {
       isKept = booleanIn(kept, where);
       for (const animation of get(`row ${row}`).getAnimations()) animation.finish();
     },
     pressAction: (row) => void clicks(`action ${row}`),
+    pressActionThatRemoves: (row) => void clicks(`remove ${row}`),
     arrowTowardTheActions: (row) => presses(isOpen(row) ? "ArrowRight" : "ArrowLeft"),
     escape: () => presses("Escape"),
     focusRow: (row) => get(`row ${row}`).focus(),

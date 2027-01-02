@@ -12,7 +12,6 @@ import {
   type OpenRow,
   stableClass,
   swipeRows,
-  type SwipeSide,
   useTheme,
   withDefaults,
   withProps,
@@ -88,7 +87,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const rows = new Set<JoinedRow>();
-  const unfinished = new Map<string, SwipeSide>();
+  const unfinished = new Map<string, (row: JoinedRow) => void>();
   let list: HTMLUListElement | undefined;
   const rowOf = (key: string) => [...rows].find((row) => row.key() === key);
   const [opened, setOpened] = createHeldValue<SwipeActionsOpened | null>({
@@ -101,15 +100,16 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     setOpened(named(next));
     flush();
   };
+  const leaves = (key: string, run: (row: JoinedRow) => void) => {
+    unfinished.set(key, run);
+    flush();
+    finishes(key);
+  };
   const behaviour = createBehaviour(swipeRows, () => ({
     ask,
     isOff: (key) => rowOf(key)?.isOff() ?? true,
     takesFullSwipe: (key) => rowOf(key)?.takesFullSwipe() ?? false,
-    onLeave: (key, side) => {
-      unfinished.set(key, side);
-      flush();
-      finishes(key);
-    },
+    onLeave: (key, side) => leaves(key, (row) => row.runFullSwipe(side)),
     regainFocus: (key) => {
       const row = rowOf(key);
       if (row) takeFocus([row.element(), ...othersAfter(row)]);
@@ -142,8 +142,8 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
   const finishes = (key: string) => {
     const row = rowOf(key);
     afterTransitions(row?.element(), () => {
-      const side = unfinished.get(key);
-      if (side === undefined) return;
+      const run = unfinished.get(key);
+      if (run === undefined) return;
       const now = rowOf(key);
       const isMadeAgain = now !== undefined && row !== undefined && !rows.has(row);
       if (isMadeAgain) {
@@ -151,7 +151,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
         return;
       }
       unfinished.delete(key);
-      if (now === row) row?.runFullSwipe(side);
+      if (now !== undefined && now === row) run(now);
       flush();
       comesBack(key);
     });
@@ -186,6 +186,10 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
           behaviour,
           description: () => props.rowDescription,
           close,
+          leave: (key, away, run) => {
+            behaviour.api.leave(key, away);
+            leaves(key, run);
+          },
           settle,
           join,
           carried: carrierOf<SwipeActionsCarriedPart>("SwipeActions", props, theme, {

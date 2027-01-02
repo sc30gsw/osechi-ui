@@ -1,5 +1,5 @@
 import { SwipeActions } from "@osechi/animated";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -39,6 +39,20 @@ export const Default: Story = {
     await showsItsActions(action, true);
     await userEvent.click(action);
     await expect(args.onClick).toHaveBeenCalledOnce();
+    await showsItsActions(action, false);
+  },
+};
+
+export const RemovesTheRow: Story = {
+  args: { onRowLeave: fn() },
+  play: async ({ args, canvas }) => {
+    const action = canvas.getByRole("button", { name: "Delete" });
+    await showsItsActions(action, true);
+    await userEvent.click(action);
+    await expect(canvas.getByRole("listitem")).toHaveAttribute("data-leaving");
+    await expect(args.onRowLeave).not.toHaveBeenCalled();
+    await waitFor(() => expect(args.onRowLeave).toHaveBeenCalledOnce());
+    await waitFor(() => expect(canvas.getByRole("listitem")).not.toHaveAttribute("data-leaving"));
     await showsItsActions(action, false);
   },
 };

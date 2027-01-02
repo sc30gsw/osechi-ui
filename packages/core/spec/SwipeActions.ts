@@ -24,6 +24,7 @@ const reference = {
     "disabled",
     "side",
     "leftSection",
+    "onRowLeave",
     "color",
   ],
   parts: ["root", "row", "content", "actions", "action"],
@@ -540,6 +541,65 @@ const entries: readonly Entry[] = [
       clicks(mute);
       expect(areOpen(rendered)).toEqual([false, false]);
       expect(presses).toHaveBeenCalledTimes(2);
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.row-leave",
+    says: "a press on an action with onRowLeave takes the row out of the list, then calls it, and a row the app keeps comes back",
+    about: "prop onRowLeave",
+    fixture: inbox(
+      { defaultOpened: opensOn("Ann"), onChange: asks },
+      { SwipeActionsAction: { onRowLeave: runs, onClick: presses } },
+    ),
+    assert: async (rendered) => {
+      const first = nth(rendered, "SwipeActionsRow", 0);
+      const mute = nth(rendered, "SwipeActionsAction", 0);
+      const height = first.offsetHeight;
+      const heights: number[] = [];
+      presses.mockImplementationOnce((event: Event) => event.preventDefault());
+      clicks(mute);
+      expect(first.hasAttribute("data-leaving"), "prevented").toBe(false);
+      runs.mockImplementation(() => heights.push(first.offsetHeight));
+      clicks(mute);
+      expect(first.hasAttribute("data-leaving"), "pressed").toBe(true);
+      expect(asks.mock.calls).toEqual([[null]]);
+      expect(runs, "while the row leaves").not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(heights, "when it is called").toEqual([0]));
+      await vi.waitFor(() => expect(first.offsetHeight).toBe(height));
+      expect(areOpen(rendered)).toEqual([false, false]);
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.row-leave-side",
+    says: "the row leaves toward the side away from the pressed action, also when it reads right to left, and only the main action covers the others",
+    about: "prop onRowLeave",
+    fixture: inbox({ defaultOpened: opensOn("Ann") }, { SwipeActionsAction: { onRowLeave: runs } }),
+    assert: async (rendered) => {
+      const content = nth(rendered, "SwipeActionsContent", 0);
+      const actions = nth(rendered, "SwipeActionsActions", 0);
+      const way = () => content.style.getPropertyValue("--swipe-x");
+      clicks(nth(rendered, "SwipeActionsAction", 0));
+      expect(way()).toBe("-100%");
+      expect(actions.hasAttribute("data-full")).toBe(false);
+      await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(1));
+      rendered.root.dir = "rtl";
+      rendered.update({ opened: null });
+      rendered.update({ opened: undefined });
+      keys("ArrowRight", nth(rendered, "SwipeActionsRow", 0));
+      clicks(nth(rendered, "SwipeActionsAction", 0));
+      expect(way(), "right to left").toBe("100%");
+      await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(2));
+    },
+  }),
+  entry({
+    id: "SwipeActions.action.row-leave-reduced-motion",
+    says: "with reduced motion a press on an action with onRowLeave calls it at once",
+    about: "prop onRowLeave",
+    fixture: inbox({ defaultOpened: opensOn("Ann") }, { SwipeActionsAction: { onRowLeave: runs } }),
+    media: { reducedMotion: true },
+    assert: (rendered) => {
+      clicks(nth(rendered, "SwipeActionsAction", 0));
+      expect(runs).toHaveBeenCalledTimes(1);
     },
   }),
   entry({

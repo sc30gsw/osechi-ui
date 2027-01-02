@@ -21,9 +21,9 @@ let placeA: Place = "here";
 let placeB: Place = "here";
 let focus: Focus = "page";
 let asked: "nothing" | Held = "nothing";
-let heard: "nothing" | "press" | "full pull" = "nothing";
+let heard: "nothing" | "press" | "gone" = "nothing";
 
-const away = { side: "end", toTheRight: false } as const;
+const away = { side: "end", toTheRight: false, isCovered: true } as const;
 
 const placeOf = (row: Row) => (row === "a" ? placeA : placeB);
 
@@ -107,21 +107,25 @@ export const pullShut = (row: Row) => {
   ask("none");
 };
 
+const leavesNow = (row: Row) => {
+  const wasShown = shown() === row;
+  put(row, "leaving");
+  if (wasShown) ask("none");
+  if (!isLeaving(rows(), row)) throw new Error("aRowThatIsToldToLeaveLeaves");
+};
+
 export const pullAllTheWay = (row: Row) => {
   if (!isThere(row)) return;
   begin();
   pressesOutside(row);
-  const wasShown = shown() === row;
-  put(row, "leaving");
-  if (wasShown) ask("none");
-  if (!isLeaving(rows(), row)) throw new Error("aFullPullTakesTheRowAway");
+  leavesNow(row);
   if (awayOf(rows(), row)?.side !== away.side) throw new Error("aRowThatLeavesKeepsItsSide");
 };
 
 export const gapCloses = (row: Row, isKept: boolean) => {
   if (placeOf(row) !== "leaving") return;
   begin();
-  heard = "full pull";
+  heard = "gone";
   if (isKept) {
     put(row, Object.hasOwn(returns(rows(), row), row) ? "leaving" : "here");
     if (!isThere(row)) throw new Error("aRowThatTheAppKeepsComesBack");
@@ -132,6 +136,12 @@ export const pressAction = (row: Row) => {
   if (!isThere(row) || shown() !== row) return;
   begin();
   ask("none");
+};
+
+export const pressActionThatRemoves = (row: Row) => {
+  if (!isThere(row) || shown() !== row) return;
+  begin();
+  leavesNow(row);
 };
 
 export const arrowTowardTheActions = (row: Row) => {
@@ -183,7 +193,7 @@ export const appRemakes = (row: Row) => {
   if (placeOf(row) === "gone") return;
   begin();
   if (placeOf(row) === "leaving") {
-    heard = "full pull";
+    heard = "gone";
     put(row, "here");
   }
   if (isIn(row)) focus = `row ${row}`;
@@ -201,5 +211,5 @@ export const aRowThatLeavesShowsNoActions = () =>
 export const anAppThatTakesEachRequestHoldsIt = () =>
   refuses || asked === "nothing" || held === asked;
 
-export const aFullPullOpensNothing = () =>
-  heard !== "full pull" || asked === "nothing" || asked === "none";
+export const aRowThatIsGoneOpensNothing = () =>
+  heard !== "gone" || asked === "nothing" || asked === "none";

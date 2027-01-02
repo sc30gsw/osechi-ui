@@ -1,5 +1,6 @@
 import { createSwipeActions, definePrimitive } from "#/src/headless.ts";
 import {
+  type SwipeAway,
   awayOf,
   isLeaving,
   leaves,
@@ -89,6 +90,14 @@ export const swipeRows = definePrimitive({
         }
       },
     };
+    const leave = (key: string, away: SwipeAway) => {
+      const wasOpen = store.get().open?.key === key;
+      store.set({ leaving: leaves(store.get(), key, away) });
+      if (wasOpen) {
+        place(null);
+        options().ask(null);
+      }
+    };
     const swipe = createSwipeActions<State>(
       { store: asks, onDestroy: context.onDestroy },
       {
@@ -99,12 +108,7 @@ export const swipeRows = definePrimitive({
           if (pressed === undefined || !options().takesFullSwipe(pressed)) return undefined;
           return (key: string, side: SwipeSide) => {
             const toTheRight = (store.get().swiping?.x ?? 0) > 0;
-            const wasOpen = store.get().open?.key === key;
-            store.set({ leaving: leaves(store.get(), key, { side, toTheRight }) });
-            if (wasOpen) {
-              place(null);
-              options().ask(null);
-            }
+            leave(key, { side, toTheRight, isCovered: true });
             options().onLeave(key, side);
             return true;
           };
@@ -143,6 +147,7 @@ export const swipeRows = definePrimitive({
           unbind();
         };
       },
+      leave,
       comesBack: (key: string) => {
         store.set({ leaving: returns(store.get(), key) });
       },
@@ -184,7 +189,7 @@ export const swipeRows = definePrimitive({
           ...api.swipe.actionsAttrs(state, row, side),
           "data-shown": mark(shown === side),
           "data-swiping": moved["data-swiping"],
-          "data-full": mark(shown === side && (away !== undefined || moved["data-full"] === "")),
+          "data-full": mark(shown === side && (away?.isCovered ?? moved["data-full"] === "")),
         };
       },
       bind: (element, { api, props: { row, side } }) => api.bindActions(element, row, side),

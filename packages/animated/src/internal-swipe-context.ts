@@ -3,6 +3,7 @@ import {
   type Carrier,
   requiredContext,
   type swipeRows,
+  type SwipeAway,
   type SwipeSide,
 } from "@osechi/core/authoring";
 import { type Accessor, createContext } from "solid-js";
@@ -21,6 +22,7 @@ type SwipeActionsContextValue = {
   readonly behaviour: Behaviour<typeof swipeRows>;
   readonly description: Accessor<string>;
   readonly close: () => void;
+  readonly leave: (key: string, away: SwipeAway, run: () => void) => void;
   readonly settle: () => void;
   readonly join: (row: JoinedRow) => () => void;
   readonly carried: Carrier<SwipeActionsCarriedPart>;

@@ -191,11 +191,24 @@ describe("SwipeActions in a freshly hydrated page", () => {
       still("keyboard", row("Ann"), button("Mute")),
     );
     await page.keyboard.press("ArrowRight");
+    await caption(
+      browser,
+      component,
+      "「Delete」を押す前：三つの行が並んでいます。",
+      still("press-removes", row("Ann"), row("Cem")),
+    );
     await page.keyboard.press("Enter");
+    await expect.poll(() => row("Ann").getAttribute("data-leaving")).toBe("");
     await expect.poll(names).toEqual(only("Cem", "Dee"));
     await expect
       .poll(() => row("Cem").evaluate((each) => each === document.activeElement))
       .toBe(true);
+    await caption(
+      browser,
+      component,
+      "「Delete」を押した後：行が横へ出ていき、下の行が詰まりました。",
+      still("press-removes", row("Cem"), section.getByText("Deleted Ann", { exact: true })),
+    );
 
     await caption(
       browser,

@@ -7,6 +7,7 @@ A `SwipeActions` is a list whose rows show actions when they are pulled to a sid
 - `swipe-actions-pull`: a pull to the left shows `Mute` and `Delete`, and a pull to the right shows `Save`.
 - `swipe-actions-press`: a press on the `⋯` button of an open row closes the row and opens no menu, and the row's link works once it is closed.
 - `swipe-actions-full`: past most of the row `Delete` covers the other action, a pull back undoes that, and letting go takes the row out.
+- `swipe-actions-press-removes`: a press on `Delete` takes the row out with the same motion as a full pull.
 - `swipe-actions-keys`: on a row the left arrow shows the actions and focuses the first, and the focus goes to the next row after `Delete`.
 - `swipe-actions-menu`: the `⋯` button of each row opens a menu with the same actions.
 - `swipe-actions-disabled`: `Lock the first` keeps the first row closed.

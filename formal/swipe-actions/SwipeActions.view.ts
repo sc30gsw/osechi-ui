@@ -30,6 +30,7 @@ const steps: Readonly<Record<string, string>> = {
   pullAllTheWay: "a pull past most of the row",
   gapCloses: "the gap of a row that left closes",
   pressAction: "a press on an action",
+  pressActionThatRemoves: "a press on an action that removes the row",
   arrowTowardTheActions: "the arrow that shows the actions",
   escape: "Escape",
   focusRow: "a row takes the focus",
@@ -44,7 +45,7 @@ export function step(label: string, _: Vars, to: Vars): string {
   const told = stepWords(steps, label, where);
   const asked = stringIn(to.asked, where);
   const heard = stringIn(to.heard, where);
-  const ran = heard === "full pull" ? ", and the app runs the main action" : "";
+  const ran = heard === "gone" ? ", and the app hears that the row is gone" : "";
   if (asked === "nothing") return `${told}${ran}`;
   const request = asked === "none" ? "close it" : "open a row";
   return `${told}${ran}, and the app is asked to ${request}`;

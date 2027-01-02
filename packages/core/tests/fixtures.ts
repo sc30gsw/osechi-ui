@@ -50,6 +50,7 @@ type OutOfAnAgentsReach =
   | "a text that turns into a field"
   | "a choice"
   | "a file"
+  | "a password"
   | "a button of the data grid";
 
 type Fixture<Component> = {

@@ -51,7 +51,7 @@ const defaults = defaultsOf<PillsInputProps>(
 export function PillsInput(rawProps: PillsInputProps) {
   const props = withDefaults(defaults, rawProps);
   const error = children(() => props.error);
-  const fields = new Set<HTMLInputElement>();
+  const fields = new WeakSet<HTMLInputElement>();
   const offer = useContext(TargetOfferContext);
   const focusTheField = ({
     currentTarget,
@@ -108,7 +108,6 @@ export function PillsInput(rawProps: PillsInputProps) {
             isLoading: () => props.loading === true,
             registerField: (field) => {
               fields.add(field);
-              return () => fields.delete(field);
             },
           }}
         >

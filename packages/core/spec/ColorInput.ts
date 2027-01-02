@@ -66,6 +66,11 @@ type Entry = FunctionEntry<typeof reference>;
 const holds = (entry: Omit<Entry, "status">): Entry => ({ ...entry, status: "holds" });
 
 const labels = { saturationLabel: "Shade", hueLabel: "Hue", alphaLabel: "Opacity" };
+const labelled = [
+  ["saturationLabel", "the area"],
+  ["hueLabel", "the slider of the hue"],
+  ["alphaLabel", "the slider of the opacity"],
+] as const;
 const ink = (props: Props = {}) =>
   unbuilt("ColorInput", {
     "aria-label": "Ink",
@@ -102,6 +107,11 @@ function types(rendered: Pick<Rendered, "at">, text: string) {
   field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
 }
 
+const slidersOf = (rendered: Pick<Rendered, "all" | "at">) => [
+  rendered.at({ part: "saturation" }),
+  ...rendered.all({ part: "slider" }),
+];
+
 const presses = (rendered: Pick<Rendered, "all">, at: number) =>
   rendered.all({ part: "swatch" })[at]?.click();
 
@@ -135,6 +145,18 @@ const valueEntries: readonly Entry[] = [
       const fields = rendered.container.querySelectorAll<HTMLInputElement>('[aria-label="Ink"]');
       expect(fields[1]?.value, "none").toBe("");
       beside.unmount();
+    },
+  }),
+  holds({
+    id: "ColorInput.value.told-of-a-text",
+    says: "onChange hears each text that is typed, a colour or not",
+    about: "prop onChange",
+    fixture: ink({ onChange: hears.onChange }),
+    assert: (rendered) => {
+      heard.length = 0;
+      types(rendered, "#00");
+      types(rendered, "#00f");
+      expect(heard).toEqual(["change #00", "change #00f"]);
     },
   }),
   holds({
@@ -278,20 +300,41 @@ const dropdownEntries: readonly Entry[] = [
       await soon(() => expect(area.getAttribute("aria-valuetext")).toBe("rgba(0, 0, 255, 1)"));
     },
   }),
+  ...labelled.map(([prop, named], at) =>
+    holds({
+      id: `ColorInput.picker.${prop}`,
+      says: `${prop} names ${named}`,
+      about: `prop ${prop}`,
+      fixture: ink({ format: "rgba", [prop]: "Named" }),
+      assert: async (rendered) => {
+        await opened(rendered);
+        expect(slidersOf(rendered).map((slider) => slider.getAttribute("aria-label"))).toEqual(
+          Object.values(labels).with(at, "Named"),
+        );
+      },
+    }),
+  ),
   holds({
-    id: "ColorInput.picker.named",
-    says: "saturationLabel, hueLabel and alphaLabel name the area and the sliders, which Tab skips",
-    about: "prop saturationLabel",
+    id: "ColorInput.picker.tab",
+    says: "Tab skips the area and the sliders",
+    about: "part slider",
     fixture: ink({ format: "rgba" }),
     assert: async (rendered) => {
       await opened(rendered);
-      const sliders = [rendered.at({ part: "saturation" }), ...rendered.all({ part: "slider" })];
-      expect(sliders.map((slider) => slider.getAttribute("aria-label"))).toEqual([
-        "Shade",
-        "Hue",
-        "Opacity",
-      ]);
+      const sliders = slidersOf(rendered);
       expect(sliders.map((slider) => slider.getAttribute("tabindex"))).toEqual(["-1", "-1", "-1"]);
+    },
+  }),
+  holds({
+    id: "ColorInput.swatches.shown",
+    says: "the dropdown shows a swatch of each colour of swatches, in their order",
+    about: "prop swatches",
+    fixture: ink({ swatches: ["#ff0000", "#00ff00"] }),
+    assert: async (rendered) => {
+      await opened(rendered);
+      expect(
+        rendered.all({ part: "swatch" }).map((swatch) => swatch.getAttribute("aria-label")),
+      ).toEqual(["#ff0000", "#00ff00"]);
     },
   }),
   holds({
@@ -571,6 +614,34 @@ function withEyeDropper(open: () => Promise<{ sRGBHex: string }>) {
 
 const page = unbuilt("Box", {}, "Page");
 
+const widthOf = (element: Element | null) => element && computed(element, "width");
+
+const droppered = ({
+  props,
+  assert,
+  ...entry
+}: Pick<Entry, "id" | "says" | "about"> & {
+  props: Props;
+  assert: (find: (part: string) => HTMLElement | null) => void;
+}): Entry =>
+  holds({
+    ...entry,
+    fixture: page,
+    assert: async (rendered) => {
+      const restore = withEyeDropper(() => Promise.resolve({ sRGBHex: "#00ff00" }));
+      const beside = rendered.beside(ink(props));
+      const find = (part: string) =>
+        rendered.container.querySelector<HTMLElement>(`.osechi-ColorInput-${part}`);
+      try {
+        await soon(() => expect(find("eyeDropperButton")).not.toBeNull());
+        assert(find);
+      } finally {
+        beside.unmount();
+        restore();
+      }
+    },
+  });
+
 const eyeDropperEntries: readonly Entry[] = [
   holds({
     id: "ColorInput.eye-dropper.picks",
@@ -614,45 +685,48 @@ const eyeDropperEntries: readonly Entry[] = [
       }
     },
   }),
-  holds({
-    id: "ColorInput.eye-dropper.look",
-    says: "eyeDropperButtonProps name the button and hear its press, eyeDropperIcon replaces its icon, and the variables size both",
+  droppered({
+    id: "ColorInput.eye-dropper.button-props",
+    says: "eyeDropperButtonProps name the button and hear its press",
     about: "prop eyeDropperButtonProps",
-    fixture: page,
-    assert: async (rendered) => {
-      const restore = withEyeDropper(() => Promise.resolve({ sRGBHex: "#00ff00" }));
-      const pressed: string[] = [];
-      const beside = rendered.beside(
-        ink({
-          style: { "--ci-button-size": "33px", "--ci-eye-dropper-icon-size": "13px" },
-          eyeDropperButtonProps: {
-            "aria-label": "Screen",
-            class: "given",
-            onClick: () => void pressed.push("pressed"),
-          },
-        }),
-      );
-      try {
-        const find = (selector: string) =>
-          rendered.container.querySelector<HTMLElement>(`.osechi-ColorInput-${selector}`);
-        await soon(() => expect(find("eyeDropperButton")).not.toBeNull());
-        const button = find("eyeDropperButton");
-        const icon = find("eyeDropperIcon");
-        if (button === null || icon === null) throw new Error("The button has no icon.");
-        expect([button.getAttribute("aria-label"), button.classList.contains("given")]).toEqual([
-          "Screen",
-          true,
-        ]);
-        expect([computed(button, "width"), computed(icon, "width")]).toEqual(["33px", "13px"]);
-        button.click();
-        expect(pressed).toEqual(["pressed"]);
-        beside.update({ eyeDropperIcon: "+" });
-        expect([find("eyeDropperIcon"), button.textContent]).toEqual([null, "+"]);
-      } finally {
-        beside.unmount();
-        restore();
-      }
+    props: {
+      eyeDropperButtonProps: {
+        "aria-label": "Screen",
+        class: "given",
+        onClick: () => void heard.push("pressed"),
+      },
     },
+    assert: (find) => {
+      const button = find("eyeDropperButton");
+      expect(button?.getAttribute("aria-label")).toBe("Screen");
+      expect(button?.classList.contains("given"), "its class").toBe(true);
+      heard.length = 0;
+      button?.click();
+      expect(heard).toEqual(["pressed"]);
+    },
+  }),
+  droppered({
+    id: "ColorInput.eye-dropper.icon",
+    says: "eyeDropperIcon replaces the icon of the button",
+    about: "prop eyeDropperIcon",
+    props: { eyeDropperIcon: "+" },
+    assert: (find) => {
+      expect([find("eyeDropperIcon"), find("eyeDropperButton")?.textContent]).toEqual([null, "+"]);
+    },
+  }),
+  droppered({
+    id: "ColorInput.variable.button-size",
+    says: "--ci-button-size sets the size of the button of the eye dropper",
+    about: "variable --ci-button-size",
+    props: { style: { "--ci-button-size": "33px" } },
+    assert: (find) => expect(widthOf(find("eyeDropperButton"))).toBe("33px"),
+  }),
+  droppered({
+    id: "ColorInput.variable.eye-dropper-icon-size",
+    says: "--ci-eye-dropper-icon-size sets the size of the icon of the eye dropper",
+    about: "variable --ci-eye-dropper-icon-size",
+    props: { style: { "--ci-eye-dropper-icon-size": "13px" } },
+    assert: (find) => expect(widthOf(find("eyeDropperIcon"))).toBe("13px"),
   }),
   holds({
     id: "ColorInput.eye-dropper.right-section",

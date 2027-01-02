@@ -9,6 +9,7 @@ export const affixFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { withinPortal: false, children: "Content" },
+    keptOff: { position: { top: 1 }, portalProps: { reuseTargetNode: true }, withSafeArea: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

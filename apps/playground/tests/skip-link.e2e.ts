@@ -32,7 +32,8 @@ describe("a page with a menu before its orders", () => {
     const address = await page.evaluate(() => window.location.href);
 
     await toTheStart();
-    const steps = { image: "skips", parts: [link, orders] };
+    const shownLink = section.locator('[class*="SkipLink-root"]:focus');
+    const steps = { image: "skips", parts: [shownLink, orders] };
     await caption(browser, component, "Tab を押す前：上の端に、リンクはまだ見えない。", steps);
     expect(await isInSight()).toBe(false);
 
@@ -99,7 +100,8 @@ describe("a page with a menu before its orders", () => {
     const link = section.getByRole("link", { name: "Skip to the orders", exact: true });
     const orders = section.getByRole("region", { name: "Orders", exact: true });
 
-    const press = { image: "mouse", parts: [link, orders] };
+    const shownLink = section.locator('[class*="SkipLink-root"]:focus');
+    const press = { image: "mouse", parts: [shownLink, orders] };
     await section.getByTestId("skip-link-start").evaluate((start) => start.focus());
     await hydrated.keyboard.press("Tab");
     await expect

@@ -420,6 +420,14 @@ test(
         const undone = git("rev-parse", "HEAD").trim();
         expect(check(base, undone)).toMatchObject({ status: 0, held: [], flagged: [] });
 
+        const retyped = commit("refactor: a", {
+          "src/a.ts": long("above", ...middle, "fixed\n"),
+          "src/c.ts": "c\n",
+          ...provesNothing,
+        });
+        expect(check(base, retyped)).toMatchObject({ status: 0, held: [], flagged: [] });
+
+        git("reset", "--quiet", "--hard", undone);
         const again = commit("fix: a again", { "src/c.ts": "c\n", ...provesNothing });
         expect(check(base, again)).toMatchObject({ status: 1, flagged: ["fix: a again"] });
       },

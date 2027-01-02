@@ -83,21 +83,26 @@ function contentOfDiff(from: string, to: string): string | undefined {
 const isBefore = (sha: string, later: string) =>
   gitRun(["merge-base", "--is-ancestor", sha, later]).status === 0;
 
+const revertSubject = /^(?:revert|reapply)\b/i;
+
 export function withoutRevertedFixes(newestFirst: readonly Commit[]): Commit[] {
   const standing: { sha: string; undoes: string | undefined }[] = [];
-  return newestFirst.filter((commit) => {
-    if (isMerge(commit)) return true;
-    const made = contentOfDiff(`${commit.sha}^`, commit.sha);
+  const undone = new Set<Commit>();
+  for (const commit of newestFirst) {
+    const isRevert = revertSubject.test(commit.subject);
+    if (isMerge(commit) || (!isRevert && !isFix(commit.subject))) continue;
+    const made = standing.length === 0 ? undefined : contentOfDiff(`${commit.sha}^`, commit.sha);
     const undoneBy = standing.findIndex(
       ({ sha, undoes }) => made !== undefined && undoes === made && isBefore(commit.sha, sha),
     );
-    if (undoneBy === -1) {
+    if (undoneBy !== -1) {
+      standing.splice(undoneBy, 1);
+      undone.add(commit);
+    } else if (isRevert) {
       standing.push({ sha: commit.sha, undoes: contentOfDiff(commit.sha, `${commit.sha}^`) });
-      return true;
     }
-    standing.splice(undoneBy, 1);
-    return !isFix(commit.subject);
-  });
+  }
+  return newestFirst.filter((commit) => !undone.has(commit) || !isFix(commit.subject));
 }
 
 export function fixesWithoutATest(

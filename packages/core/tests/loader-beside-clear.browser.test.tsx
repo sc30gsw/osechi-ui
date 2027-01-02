@@ -1,0 +1,126 @@
+import { type JSX, render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+
+const { Autocomplete, Cascader, FileInput, MultiSelect, Select } =
+  (await import("#/dist/index.js")) as typeof Library;
+
+beforeAll(linkLibraryStylesheets);
+
+const cleanups: (() => void)[] = [];
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+type Given = {
+  readonly loading: boolean;
+  readonly loadingPosition?: "left" | "right";
+  readonly clearSectionMode?: Library.ClearSectionMode;
+};
+
+const field = { label: "Tea", clearable: true } as const;
+const teas = ["Sencha", "Matcha"];
+const tree = [{ value: "sencha", label: "Sencha" }];
+const file = new File(["a"], "sencha.png", { type: "image/png" });
+
+function mounted(view: (given: Given) => JSX.Element, first: Given) {
+  const host = document.body.appendChild(document.createElement("div"));
+  host.style.width = "20rem";
+  const [given, setGiven] = createSignal(first);
+  const dispose = render(
+    () =>
+      view({
+        get loading() {
+          return given().loading;
+        },
+        get loadingPosition() {
+          return given().loadingPosition;
+        },
+        get clearSectionMode() {
+          return given().clearSectionMode;
+        },
+      }),
+    host,
+  );
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const all = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)];
+  return {
+    give: (next: Given) => {
+      setGiven(next);
+      flush();
+    },
+    clear: () => all(".osechi-InputClearButton-root, [aria-label='Clear']")[0],
+    loaders: () => all(".osechi-Loader-root"),
+    right: () => all('[data-position="right"]')[0],
+    busy: () => all("[aria-busy='true']").length,
+  };
+}
+
+function clearsWhileItLoads(name: string, view: (given: Given) => JSX.Element) {
+  test(`${name} keeps its clear button beside a loader at the right`, async () => {
+    const { busy, clear, give, loaders, right } = mounted(view, { loading: false });
+    const button = clear();
+    expect(button).toBeDefined();
+    give({ loading: true });
+    expect(clear(), "the same button").toBe(button);
+    expect(loaders()).toHaveLength(1);
+    expect(busy(), "one busy control").toBe(1);
+    const [pressed, turning, section] = [button, loaders()[0], right()].map((each) =>
+      (each as HTMLElement).getBoundingClientRect(),
+    ) as [DOMRect, DOMRect, DOMRect];
+    expect(turning.left).toBeGreaterThanOrEqual(pressed.right - 1);
+    expect(pressed.left).toBeGreaterThanOrEqual(section.left);
+    expect(turning.right).toBeLessThanOrEqual(section.right);
+
+    await userEvent.click(button as HTMLElement);
+    await expect.poll(clear).toBeUndefined();
+    expect(loaders(), "the loader stays after the clear").toHaveLength(1);
+    expect(busy()).toBe(1);
+  });
+
+  test(`clearSectionMode and the left side decide what ${name} shows`, () => {
+    const { busy, clear, give, loaders } = mounted(view, {
+      loading: true,
+      clearSectionMode: "clear",
+    });
+    const shown = () => {
+      const button = clear();
+      return { clear: button !== undefined, loaders: loaders().length, busy: busy() };
+    };
+    expect(shown(), "clear").toEqual({ clear: true, loaders: 0, busy: 1 });
+    give({ loading: true, clearSectionMode: "rightSection" });
+    expect(shown(), "rightSection").toEqual({ clear: false, loaders: 1, busy: 1 });
+    give({ loading: true, loadingPosition: "left" });
+    expect(shown(), "left").toEqual({ clear: true, loaders: 1, busy: 1 });
+    give({ loading: false });
+    expect(shown(), "loaded").toEqual({ clear: true, loaders: 0, busy: 0 });
+  });
+}
+
+clearsWhileItLoads("a select", (given) => (
+  <Select {...field} {...given} data={teas} defaultValue="Sencha" />
+));
+
+clearsWhileItLoads("a select of several values", (given) => (
+  <MultiSelect {...field} {...given} data={teas} defaultValue={["Sencha"]} />
+));
+
+clearsWhileItLoads("a text field with suggestions", (given) => (
+  <Autocomplete {...field} {...given} data={teas} defaultValue="Sencha" />
+));
+
+clearsWhileItLoads("a field that chooses in a tree", (given) => (
+  <Cascader {...field} {...given} data={tree} defaultValue={["sencha"]} />
+));
+
+clearsWhileItLoads("a field that takes files", (given) => (
+  <FileInput {...field} {...given} defaultValue={file} />
+));

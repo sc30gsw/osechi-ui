@@ -1,5 +1,5 @@
 import type { InputProps } from "@osechi/core";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 type Canvas = ReturnType<typeof within>;
 
@@ -353,4 +353,27 @@ export function pointerEventsOf(
       await expect(givenInlineBy(canvas.getByLabelText(name), variable)).toBe(value);
     },
   };
+}
+
+/** What a field that loads does with its clear button: the button stands before the loader, inside the right section, and empties the field while the loader stays. */
+export async function clearsBesideALoader({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}): Promise<void> {
+  const one = (selector: string) => canvasElement.querySelector<HTMLElement>(selector);
+  const button = () => one('[data-position="right"] .osechi-InputClearButton-root');
+  const loader = () => one('[data-position="right"] .osechi-Loader-root');
+  const [section, pressed, turning] = [one('[data-position="right"]'), button(), loader()].map(
+    (each) => {
+      if (each === null) throw new Error("The loader took the place of the clear button.");
+      return each.getBoundingClientRect();
+    },
+  ) as [DOMRect, DOMRect, DOMRect];
+  await expect(pressed.left).toBeGreaterThanOrEqual(section.left);
+  await expect(turning.left).toBeGreaterThanOrEqual(pressed.right - 1);
+  await expect(turning.right).toBeLessThanOrEqual(section.right);
+  await userEvent.click(button() as HTMLElement);
+  await waitFor(() => expect(button()).toBeNull());
+  await expect(loader()).toBeVisible();
 }

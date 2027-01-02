@@ -11,6 +11,7 @@ import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles, filesOf } from "#/src/held-files.ts";
 import { madeInInput } from "#/src/input-context.ts";
+import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
@@ -138,7 +139,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
     const given = rightSection();
     return given === undefined;
   };
-  const loadsAtTheRight = () => props.loading && props.loadingPosition !== "left";
+  const besideClear = createLoaderBesideClear(props, () => Boolean(isClearable()));
   const { root, part } = createParts("FileInput", styles, props, {
     drawnByComponents: ["placeholder"],
     keep: [
@@ -204,6 +205,8 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   return (
     <InputBase<"button">
       {...root}
+      {...besideClear.input}
+      {...besideClear.control}
       component={props.component as "button"}
       inputContainer={inTheFileButton}
       multiline
@@ -229,13 +232,18 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
           clearable={isClearable()}
           clearButton={clearButton()}
           given={showsTheGiven() ? rightSection() : undefined}
+          loader={besideClear.loader()}
           mode={props.clearSectionMode}
           unstyled={props.unstyled}
         />
       }
       rightSectionWidth={
         props.rightSectionWidth ??
-        (isClearable() && showsTheGiven() && !loadsAtTheRight() ? widthOfBoth : undefined)
+        (isClearable() &&
+        props.clearSectionMode === "both" &&
+        (besideClear.isDrawn() || showsTheGiven())
+          ? widthOfBoth
+          : undefined)
       }
       size={props.size}
       variant={props.variant}

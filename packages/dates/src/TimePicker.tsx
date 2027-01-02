@@ -12,6 +12,7 @@ import {
   agentRef,
   answerEscape,
   callHandler,
+  createLoaderBesideClear,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -493,6 +494,12 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     undefined,
     undefined,
   );
+  const showsClear = () =>
+    Boolean(props.clearable) &&
+    !isFixed() &&
+    time().hasValue() &&
+    props.clearSectionMode !== "rightSection";
+  const besideClear = createLoaderBesideClear(props, showsClear);
   const clearButton = () => (
     <InputClearButton
       size={props.size}
@@ -523,6 +530,8 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
           <InputBase<"div">
             {...target}
             {...root}
+            {...besideClear.input}
+            {...besideClear.control}
             component="div"
             data-field-box=""
             id={id()}
@@ -534,10 +543,17 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             rightSection={
               <ClearSection
                 mode={props.clearSectionMode}
-                clears={Boolean(props.clearable) && !isFixed() && time().hasValue()}
+                clears={showsClear()}
+                loader={besideClear.loader()}
                 button={clearButton()}
                 rightSection={props.rightSection}
               />
+            }
+            rightSectionWidth={
+              props.rightSectionWidth ??
+              (besideClear.isDrawn() && props.clearSectionMode === "both"
+                ? "calc(var(--input-height) * 2)"
+                : undefined)
             }
             ref={untrack(() => [target.ref, tellAgent, props.ref])}
             onClick={(event) => {

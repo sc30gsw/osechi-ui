@@ -27,6 +27,7 @@ import {
 import type { InputBaseProps } from "#/src/InputBase.tsx";
 import { madeInInput } from "#/src/input-context.ts";
 import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 import { createMarkOnceChanged, createMarkOnOpening } from "#/src/option-marks.ts";
 import { type OptionLook, OptionsDropdown, type DropdownBody } from "#/src/options-dropdown.tsx";
 import {
@@ -216,9 +217,14 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   const error = children(() => of.error);
   const ownSection = madeInInput({ size: () => of.size }, () => children(() => of.rightSection));
   const clears = () => of.clearable === true && setup.hasValue() && canInteract();
+  const besideClear = createLoaderBesideClear(
+    of,
+    () => clears() && of.clearSectionMode !== "rightSection",
+  );
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
-    const isBesideAnother = setup.withChevron || rendersSomething(ownSection());
+    const isBesideAnother =
+      setup.withChevron || besideClear.isDrawn() || rendersSomething(ownSection());
     if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
     return scaled(
       `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
@@ -234,6 +240,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     children(() => (
       <FieldRightSection
         given={ownSection()}
+        loader={besideClear.loader()}
         clearable={clears()}
         mode={of.clearSectionMode}
         unstyled={of.unstyled}
@@ -281,6 +288,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     get pointer() {
       return !setup.takesText();
     },
+    get loading() {
+      return besideClear.input.loading;
+    },
     get rightSectionWidth() {
       return rightSectionWidth();
     },
@@ -293,6 +303,9 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     },
   };
   const control = {
+    get "aria-busy"() {
+      return besideClear.control["aria-busy"];
+    },
     get pointer() {
       return !setup.takesText();
     },

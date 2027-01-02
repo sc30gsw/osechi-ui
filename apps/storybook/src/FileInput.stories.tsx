@@ -1,7 +1,12 @@
 import { FileInput } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
-import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import {
+  clearsBesideALoader,
+  fieldStoriesOf,
+  inputStories,
+  pointerEventsOf,
+} from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -276,6 +281,11 @@ export const UnstyledVariant: Story = {
 export const LoadingOnTheRight: Story = {
   ...input.LoadingOnTheRight,
   play: input.LoadingOnTheRight.play,
+};
+
+export const LoadingBesideTheClearButton: Story = {
+  args: { clearable: true, defaultValue: tea, loading: true },
+  play: clearsBesideALoader,
 };
 
 export const LoadingOnTheLeft: Story = {

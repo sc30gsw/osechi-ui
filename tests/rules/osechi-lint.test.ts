@@ -291,6 +291,19 @@ test("a cursor that is a pointer or the cursor token in any condition is found u
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
+test("a button element is found in the sources of the animated parts, and one of the library's buttons and another package are not", async () => {
+  const rule = "no-raw-button";
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([4, 5]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  expect(
+    await filesRefused(rule, [
+      "packages/animated/src/Target.tsx",
+      "packages/animated/tests/target.browser.test.tsx",
+      "packages/core/src/Target.tsx",
+    ]),
+  ).toEqual(["packages/animated/src/Target.tsx"]);
+});
+
 test("each file that waits for its touch look still breaks one of the two touch rules, so a finished file leaves the list", async () => {
   const lintConfig = {
     jsPlugins: [{ name: "osechi", specifier: pluginFile }],

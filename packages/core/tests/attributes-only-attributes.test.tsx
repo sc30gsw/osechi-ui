@@ -1,11 +1,11 @@
 import { expect, test } from "vite-plus/test";
 import {
-  type Around,
   builtStableClass,
   renderBuilt,
   renderBuiltUnder,
   renderBuiltWithin,
 } from "#/tests/built-library.ts";
+import { aroundOf } from "#/tests/fixture-markup.ts";
 import { components, fixtures } from "#/tests/fixtures.ts";
 import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
@@ -65,11 +65,6 @@ const propsOf = (name: string) => fixtures[name as keyof typeof fixtures].props;
 const propsToDraw = (name: string, part: string) => {
   const drawnWith: Readonly<Record<string, object>> = fixturesByName.get(name)?.drawnWith ?? {};
   return { ...propsOf(name), ...drawnWith[part] };
-};
-
-const aroundOf = (name: string): Around | undefined => {
-  const { within, carrier = within, carrierProps = {} } = fixturesByName.get(name) ?? {};
-  return carrier === undefined ? undefined : { carrier, props: carrierProps };
 };
 
 const renderedToDraw = (name: string, part: string, given: Record<string, unknown> = {}) => {
@@ -171,8 +166,8 @@ test.each([...partsDrawnByAComponent, tableScroller])(
   },
 );
 
-const wrappers = components.flatMap(([name, { wraps, carrier }]) =>
-  wraps === undefined || carrier !== undefined ? [] : [{ name, drawer: wraps }],
+const wrappers = components.flatMap(([name, { wraps }]) =>
+  wraps === undefined ? [] : [{ name, drawer: wraps }],
 );
 const themeGiving = (drawer: string, root: object = { "data-theme": "v" }) => ({
   components: { [drawer]: { defaultProps: { attributes: { root } } } },
@@ -181,7 +176,7 @@ const themeGiving = (drawer: string, root: object = { "data-theme": "v" }) => ({
 test.each(wrappers)(
   "the attributes the theme gives $drawer reach the $name that is drawn by it",
   ({ name, drawer }) => {
-    const html = renderBuiltUnder(themeGiving(drawer), name, propsOf(name), undefined);
+    const html = renderBuiltUnder(themeGiving(drawer), name, propsOf(name), aroundOf(name));
     expect(html).toContain('data-theme="v"');
   },
 );
@@ -191,7 +186,7 @@ const givenBesideTheTheme = (name: string, drawer: string) =>
     themeGiving(drawer),
     name,
     { ...propsOf(name), attributes: { root: { "data-own": "v" } } },
-    undefined,
+    aroundOf(name),
   );
 
 test.each(wrappers)(

@@ -1,6 +1,6 @@
 export const ColorInput = {
   label: "Ink",
-  defaultValue: "#1d4ed8",
+  defaultValue: "#228be6",
   saturationLabel: "Shade",
   hueLabel: "Hue",
   alphaLabel: "Opacity",

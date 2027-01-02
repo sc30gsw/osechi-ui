@@ -10,6 +10,7 @@ import { createMemo, createSignal, For } from "solid-js";
 import {
   themeColoursHeading,
   themeColoursId,
+  themeColoursInnerScope,
   themeColoursNames,
   themeColoursSamples,
   themeColoursScope,
@@ -18,13 +19,31 @@ import {
 } from "#/src/sections/theme-colours-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
-const { accent, black, sunset, white } = themeColoursValues;
+const { accent, action, black, link, otherAccent, sunset, swappedGrape, swappedTeal, white } =
+  themeColoursValues;
+
+const innerThemes = {
+  none: createTheme({}),
+  other: createTheme({ colors: { accent: virtualColor(otherAccent) } }),
+  swapped: createTheme({
+    colors: { teal: virtualColor(swappedTeal), grape: virtualColor(swappedGrape) },
+  }),
+};
 
 export function ThemeColoursSection() {
   const [autoContrast, setAutoContrast] = createSignal(true);
+  const [inner, setInner] = createSignal<keyof typeof innerThemes>("none");
+  const toggleInner = (to: keyof typeof innerThemes) =>
+    setInner((current) => (current === to ? "none" : to));
+  const accentNow = () => (inner() === "other" ? otherAccent : accent);
   const theme = createMemo(() =>
     createTheme({
-      colors: { sunset, accent: virtualColor(accent) },
+      colors: {
+        sunset,
+        accent: virtualColor(accent),
+        link: virtualColor(link),
+        action: virtualColor(action),
+      },
       white,
       black,
       autoContrast: autoContrast(),
@@ -41,6 +60,18 @@ export function ThemeColoursSection() {
         onClick={() => setAutoContrast((current) => !current)}
       >
         {themeColoursNames.autoContrast}
+      </Button>{" "}
+      <Button
+        aria-pressed={inner() === "other" ? "true" : "false"}
+        onClick={() => toggleInner("other")}
+      >
+        {themeColoursNames.otherAccent}
+      </Button>{" "}
+      <Button
+        aria-pressed={inner() === "swapped" ? "true" : "false"}
+        onClick={() => toggleInner("swapped")}
+      >
+        {themeColoursNames.swap}
       </Button>
       <OsechiProvider theme={theme()} cssVariablesSelector={`#${themeColoursScope}`}>
         <div id={themeColoursScope}>
@@ -59,20 +90,34 @@ export function ThemeColoursSection() {
               )}
             </For>
           </ul>
-          <For each={["light", "dark"] as const}>
-            {(scheme) => (
-              <div
-                role="group"
-                aria-label={themeColoursNames.island(scheme)}
-                data-osechi-color-scheme={scheme}
-              >
-                <Button color={themeColoursSamples.virtual}>
-                  {themeColoursNames.accentIn(scheme)}
-                </Button>{" "}
-                <Button color={accent[scheme]}>{themeColoursNames.paletteIn(scheme)}</Button>
-              </div>
-            )}
-          </For>
+          <OsechiProvider
+            theme={innerThemes[inner()]}
+            cssVariablesSelector={`#${themeColoursInnerScope}`}
+          >
+            <div id={themeColoursInnerScope}>
+              <Button color={themeColoursSamples.virtual}>{themeColoursNames.accentInside}</Button>{" "}
+              <Button color={themeColoursSamples.layered}>{themeColoursNames.actionInside}</Button>
+              <For each={["light", "dark"] as const}>
+                {(scheme) => (
+                  <div
+                    role="group"
+                    aria-label={themeColoursNames.island(scheme)}
+                    data-osechi-color-scheme={scheme}
+                  >
+                    <Button color={themeColoursSamples.virtual}>
+                      {themeColoursNames.accentIn(scheme)}
+                    </Button>{" "}
+                    <Button color={themeColoursSamples.layered}>
+                      {themeColoursNames.actionIn(scheme)}
+                    </Button>{" "}
+                    <Button color={accentNow()[scheme]}>
+                      {themeColoursNames.paletteIn(scheme)}
+                    </Button>
+                  </div>
+                )}
+              </For>
+            </div>
+          </OsechiProvider>
         </div>
       </OsechiProvider>
     </section>

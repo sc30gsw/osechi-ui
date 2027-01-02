@@ -616,6 +616,36 @@ export const colorThemeSpec: FunctionSpec<typeof reference> = {
       },
     }),
     functionEntry({
+      id: "ColorTheme.virtualColor.layers",
+      says: "the contrast functions read a virtual colour over another as the palette at the end in the scheme, with a shade given too",
+      about: "export virtualColor",
+      assert: ({ exports }) => {
+        const virtualColor = exportedFunction(exports, "virtualColor");
+        const getContrastColor = exportedFunction(exports, "getContrastColor");
+        const getVirtualColorContrast = exportedFunction(exports, "getVirtualColorContrast");
+        const shadesOf = (color: string) => brandShades.map(() => color);
+        const theme = {
+          colors: {
+            pale: shadesOf("#eeeeee"),
+            deep: shadesOf("#111111"),
+            pair: virtualColor({ name: "pair", light: "pale", dark: "deep" }),
+            top: virtualColor({ name: "top", light: "pair", dark: "pair" }),
+          },
+        };
+        const top = { light: "top", dark: "top" };
+        for (const [colorScheme, lit] of [
+          ["light", "#fff"],
+          ["dark", "#000"],
+        ] as const) {
+          const expected = getContrastColor({ color: lit, theme });
+          expect(getContrastColor({ color: "top.3", theme, colorScheme }), colorScheme).toBe(
+            expected,
+          );
+          expect(getVirtualColorContrast(top, theme, colorScheme, 3), colorScheme).toBe(expected);
+        }
+      },
+    }),
+    functionEntry({
       id: "ColorTheme.virtualColor.detect",
       says: "isVirtualColor tells a virtual colour from a list of shades",
       about: "export isVirtualColor",

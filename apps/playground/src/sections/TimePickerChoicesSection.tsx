@@ -1,9 +1,10 @@
-import { Button, Group, IconButton, SimpleGrid, Stack } from "@osechi/core";
+import { Button, Group, IconButton, Modal, SimpleGrid, Stack } from "@osechi/core";
 import { createTimePicker, getTimeRange, TimePicker, type TimePickerProps } from "@osechi/dates";
 import { createSignal } from "solid-js";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
   timePickerActions,
+  timePickerBooking,
   timePickerChoices,
   timePickerChoicesPortal,
   timePickerChoicesSectionId,
@@ -112,6 +113,31 @@ function PickerSetFromOutside() {
         {time.getValue() || timePickerActions.none}
       </output>
     </Stack>
+  );
+}
+
+function PickerInAModal() {
+  const [opened, setOpened] = createSignal(false);
+  return (
+    <div>
+      <Button size="xs" onClick={() => setOpened(true)}>
+        {timePickerBooking.open}
+      </Button>
+      <Modal
+        opened={opened()}
+        onClose={() => setOpened(false)}
+        label={timePickerBooking.title}
+        portalProps={portalProps}
+        closeButtonProps={{ "aria-label": timePickerBooking.closeButton }}
+      >
+        <TimePicker
+          {...fieldNames}
+          label={timePickerBooking.time}
+          withDropdown
+          popoverProps={{ portalProps }}
+        />
+      </Modal>
+    </div>
   );
 }
 
@@ -231,6 +257,7 @@ export function TimePickerChoicesSection() {
         />
         <ReachedPicker />
         <PickerSetFromOutside />
+        <PickerInAModal />
       </SimpleGrid>
     </section>
   );

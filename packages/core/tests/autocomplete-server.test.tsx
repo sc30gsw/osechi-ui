@@ -24,5 +24,5 @@ test("the server renders the text a store keeps", () => {
 test("two options of one value are refused, also when a filter of the app hides them", () => {
   expect(() =>
     renderToString(() => <Autocomplete data={["Tokyo", "Tokyo"]} filter={() => []} />),
-  ).toThrow("Tokyo");
+  ).toThrow('Two options of `data` have the value "Tokyo"');
 });

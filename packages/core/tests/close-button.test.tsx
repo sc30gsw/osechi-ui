@@ -1,7 +1,7 @@
 import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { CloseButton, CloseIcon, OsechiProvider } from "#/dist/index.js";
-import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { classesOf, elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 test("CloseButton keeps default type=button when given explicit type={undefined}", () => {
   const html = renderToString(() => <CloseButton aria-label="Close" type={undefined} />);
@@ -34,9 +34,7 @@ test("a theme's activeClassName is on a CloseButton, and on no disabled one", ()
       <CloseButton aria-label="Off" disabled />
     </OsechiProvider>
   ));
-  const pressable = elementsOf(html).filter((element) =>
-    valuesOf(element, "class").some((given) => String(given).split(" ").includes("own-active")),
-  );
+  const pressable = elementsOf(html).filter((element) => classesOf(element).includes("own-active"));
   expect(pressable.flatMap((element) => valuesOf(element, "aria-label"))).toEqual(["Close"]);
 });
 

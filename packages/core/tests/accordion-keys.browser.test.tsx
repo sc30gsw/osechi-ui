@@ -259,17 +259,19 @@ test("an arrow key on a control that the app draws outside its Accordion moves n
     ),
     host,
   );
-  flush();
   window.addEventListener("error", caught);
+  onTestFinished(() => {
+    window.removeEventListener("error", caught);
+    dispose();
+    host.remove();
+    elsewhere.remove();
+  });
+  flush();
   const control = elsewhere.querySelector("button") as HTMLButtonElement;
   control.focus();
   press(control, "ArrowDown");
-  window.removeEventListener("error", caught);
   expect(thrown).toEqual([]);
   expect(document.activeElement).toBe(control);
-  dispose();
-  host.remove();
-  elsewhere.remove();
 });
 
 test("an arrow key with a modifier moves nothing between the controls of an Accordion", () => {

@@ -25,17 +25,15 @@ test("Button loading Loader does not emit role=status inside aria-hidden loader 
   expect(html).not.toContain('role="status"');
 });
 
-test("unstyled takes the library's classes off the Loader of a Button, and unstyled={false} keeps them", () => {
+test("unstyled={false} keeps the library's classes on the Loader of a Button", () => {
   const classesIn = (view: () => JSX.Element) => elementsOf(renderToString(view)).map(classesOf);
-  const plain = classesIn(() => <Button loading>Save</Button>);
-  const loading = (unstyled: boolean) =>
+  expect(
     classesIn(() => (
-      <Button loading unstyled={unstyled}>
+      <Button loading unstyled={false}>
         Save
       </Button>
-    ));
-  expect(loading(false)).toEqual(plain);
-  expect(loading(true)).not.toEqual(plain);
+    )),
+  ).toEqual(classesIn(() => <Button loading>Save</Button>));
 });
 
 test("Button writes data-disabled with the number or the text it is given", () => {

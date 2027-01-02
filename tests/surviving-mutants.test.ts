@@ -151,11 +151,13 @@ test("a package without browser tests is measured against the tests in core that
   const isKept = (file: string) => dates.ignorePatterns.includes(`!packages/core/tests/${file}`);
 
   expect(dates.mutate).toEqual(["packages/dates/src/**/*.{ts,tsx}"]);
-  expect(
-    ["week-picker.browser.test.tsx", "component-spec.browser.test.ts"].filter(isKept),
-  ).toHaveLength(2);
+  for (const drawing of ["week-picker.browser.test.tsx", "component-spec.browser.test.ts"]) {
+    expect(isKept(drawing), drawing).toBe(true);
+  }
   expect(isKept("tooltip.browser.test.tsx")).toBe(false);
   const unreached = process.env.OSECHI_UNREACHED_COMPONENTS?.split(" ");
   expect(unreached).toContain("Tooltip");
-  expect(unreached).not.toContain("WeekPicker");
+  for (const component of ["WeekPicker", "HiddenDatesInput"]) {
+    expect(unreached).not.toContain(component);
+  }
 });

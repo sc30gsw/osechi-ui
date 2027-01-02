@@ -17,13 +17,16 @@ if (inThisPart.length === 0) {
 }
 const componentSpecTest = "packages/core/tests/component-spec.browser.test.ts";
 const hasBrowserTests = globSync(`${mutated}/tests/**/*.browser.test.{ts,tsx}`).length > 0;
-const components = globSync(`${mutated}/src/[A-Z]*.tsx`).map((file) => basename(file, ".tsx"));
+const components = globSync(`${mutated}/src/*.tsx`).map((file) =>
+  basename(file, ".tsx").replaceAll(/(?:^|-)[a-z]/g, (start) => start.slice(-1).toUpperCase()),
+);
 const namesAComponent = new RegExp(String.raw`\b(?:${components.join("|")})\b`);
-const testsInCore = hasBrowserTests
-  ? []
-  : globSync("packages/core/tests/*.test.{ts,tsx}").filter(
-      (file) => file === componentSpecTest || namesAComponent.test(readFileSync(file, "utf8")),
-    );
+const testsInCore =
+  hasBrowserTests || components.length === 0
+    ? []
+    : globSync("packages/core/tests/*.test.{ts,tsx}").filter(
+        (file) => file === componentSpecTest || namesAComponent.test(readFileSync(file, "utf8")),
+      );
 if (testsInCore.length > 0) {
   process.env[unreachedComponentsVariable] = globSync("packages/core/spec/registry/*.ts")
     .map((file) => basename(file, ".ts"))

@@ -312,7 +312,6 @@ packages/dates/src/TimePicker.tsx: transitionProps={{ duration: 0 }} | { duratio
 packages/dates/src/TimePicker.tsx: variables: { "control-font-size": "size" }, | "size" => ""
 packages/dates/src/TimePicker.tsx: variables: { "control-font-size": "size" }, | { "control-font-size": "size" } => {}
 packages/dates/src/WeekdaysRow.tsx: "cellComponent", | "cellComponent" => ""
-packages/dates/src/WeekdaysRow.tsx: "children", | "children" => ""
 packages/dates/src/WeekdaysRow.tsx: "firstDayOfWeek", | "firstDayOfWeek" => ""
 packages/dates/src/WeekdaysRow.tsx: "locale", | "locale" => ""
 packages/dates/src/WeekdaysRow.tsx: "size", | "size" => ""
@@ -348,29 +347,7 @@ packages/dates/src/create-week-picker-input.ts: ): PickerInputController { | { �
 packages/dates/src/create-week-picker-input.ts: return createPickerInput(options, "month"); | "month" => ""
 packages/dates/src/create-year-picker-input.ts: ): PickerInputController { | { … => {}
 packages/dates/src/create-year-picker-input.ts: return createPickerInput(options, "decade"); | "decade" => ""
-packages/dates/src/dates-provider.tsx: getLabelSeparator: (given) => given ?? context.labelSeparator, | (given) => given ?? context.labelSeparator => () => undefined
 packages/dates/src/dates-provider.tsx: getSubmitButtonLabel: (given) => given ?? context.submitButtonLabel, | (given) => given ?? context.submitButtonLabel => () => undefined
-packages/dates/src/dates-provider.tsx: labelSeparator: createMemo(() => props.settings.labelSeparator), | () => props.settings.labelSeparator => () => undefined
-packages/dates/src/dates-provider.tsx: submitButtonLabel: createMemo(() => props.settings.submitButtonLabel), | () => props.settings.submitButtonLabel => () => undefined
-packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | "" => "Stryker was here!"
-packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}` => ``
-packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd() => `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimStart()
-packages/dates/src/hidden-dates-input.tsx: : `${selected.value[0]} – ${selected.value[1] ?? ""}`.trimEnd(); | selected.value[1] ?? "" => selected.value[1] && ""
-packages/dates/src/hidden-dates-input.tsx: ? "" | "" => "Stryker was here!"
-packages/dates/src/hidden-dates-input.tsx: case "default": | "default" => ""
-packages/dates/src/hidden-dates-input.tsx: case "default": | case "default": … => case "default":
-packages/dates/src/hidden-dates-input.tsx: case "multiple": | "multiple" => ""
-packages/dates/src/hidden-dates-input.tsx: case "multiple": | case "multiple": … => case "multiple":
-packages/dates/src/hidden-dates-input.tsx: case "range": | "range" => ""
-packages/dates/src/hidden-dates-input.tsx: case "range": | case "range": … => case "range":
-packages/dates/src/hidden-dates-input.tsx: export function HiddenDatesInput(props: HiddenDatesInputProps): JSX.Element { | { … => {}
-packages/dates/src/hidden-dates-input.tsx: function sentText(props: HiddenDatesInputProps): string { | { … => {}
-packages/dates/src/hidden-dates-input.tsx: return selected.value ?? ""; | "" => "Stryker was here!"
-packages/dates/src/hidden-dates-input.tsx: return selected.value ?? ""; | selected.value ?? "" => selected.value && ""
-packages/dates/src/hidden-dates-input.tsx: return selected.value.join(", "); | ", " => ""
-packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => false
-packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => selected.value[0] !== null
-packages/dates/src/hidden-dates-input.tsx: return selected.value[0] === null | selected.value[0] === null => true
 packages/dates/src/internal-arrows.ts: default: | default: … => default:
 packages/dates/src/internal-arrows.ts: target !== undefined && "isContentEditable" in target; | target !== undefined && "isContentEditable" in target => target !== undefined || "isContentEditable" in target
 packages/dates/src/internal-arrows.ts: target !== undefined && "isContentEditable" in target; | target !== undefined && "isContentEditable" in target => true
@@ -401,22 +378,16 @@ packages/dates/src/internal-calendar-pages.tsx: <Match when={props.level !== "mo
 packages/dates/src/internal-calendar-pages.tsx: [`${nameOfLevel()}Level`]: true, | `${nameOfLevel()}Level` => ``
 packages/dates/src/internal-calendar-pages.tsx: [`${nameOfLevel()}Level`]: true, | true => false
 packages/dates/src/internal-calendar-pages.tsx: awaitFocus: (awaited) => calendar?.awaitFocus(awaited), | calendar?.awaitFocus => calendar.awaitFocus
-packages/dates/src/internal-calendar-pages.tsx: calendar?.show({ | calendar?.show => calendar.show
 packages/dates/src/internal-calendar-pages.tsx: columnsToScroll: calendar?.columnsToScroll(), | calendar?.columnsToScroll => calendar.columnsToScroll
 packages/dates/src/internal-calendar-pages.tsx: const nameOfLevel = () => | () => … => () => undefined
 packages/dates/src/internal-calendar-pages.tsx: if (jump !== undefined) return calendar?.hasYearKeys() ? jump : undefined; | calendar?.hasYearKeys => calendar.hasYearKeys
-packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | "weeks" => ""
-packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" && weekControls => false
 packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" && weekControls => on === "weeks" || weekControls
-packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" => on !== "weeks"
 packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | on === "weeks" => true
-packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks" && weekControls) { | { … => {}
 packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks") return weekCommandOf(event.key); | "weeks" => ""
 packages/dates/src/internal-calendar-pages.tsx: if (on === "weeks") return weekCommandOf(event.key); | on === "weeks" => false
 packages/dates/src/internal-calendar-pages.tsx: isShift: event.shiftKey && calendar?.hasYearKeys() === true, | calendar?.hasYearKeys => calendar.hasYearKeys
 packages/dates/src/internal-calendar-pages.tsx: locale: () => props.settings.locale, | () => props.settings.locale => () => undefined
 packages/dates/src/internal-calendar-pages.tsx: nextDisabled={isTurnOff("next")} | "next" => ""
-packages/dates/src/internal-calendar-pages.tsx: period: keys("days").turnedPeriod?.(command) ?? props.level, | "days" => ""
 packages/dates/src/internal-calendar-pages.tsx: pick: (date) => calendar?.pick(date), | calendar?.pick => calendar.pick
 packages/dates/src/internal-calendar-pages.tsx: point: (event, date) => calendar?.point(event, date), | calendar?.point => calendar.point
 packages/dates/src/internal-calendar-pages.tsx: props.level === "year" ? (listOfAYear?.period ?? props.level) : props.level; | "year" => ""
@@ -566,7 +537,6 @@ packages/dates/src/internal-periods.ts: const { year, month } = readDateTime(dat
 packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => false
 packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => selected && undefined
 packages/dates/src/internal-picked-weeks.ts: "data-autofocus": selected || undefined, | selected || undefined => true
-packages/dates/src/internal-picked-weeks.ts: pick: (date) => weeks.pick(weekStart(date)), | (date) => weeks.pick(weekStart(date)) => () => undefined
 packages/dates/src/internal-picker-input-controller.ts: if (!opened.latest()) return; | !opened.latest() => false
 packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | !showsTheValue => false
 packages/dates/src/internal-picker-input-controller.ts: if (!showsTheValue) untrack(goToTheValue); | !showsTheValue => showsTheValue
@@ -657,7 +627,6 @@ packages/dates/src/internal-redraw.ts: const serverDrewOtherDates = marked?.data
 packages/dates/src/internal-redraw.ts: if (serverDrewOtherDates) setDrawing({}); | serverDrewOtherDates => false
 packages/dates/src/internal-redraw.ts: if (serverDrewOtherDates) setDrawing({}); | setDrawing({}); => ;
 packages/dates/src/internal-redraw.ts: onSettled(() => { | { … => {}
-packages/dates/src/internal-selected-dates.ts: case "multiple": | case "multiple": … => case "multiple": (2 of 2)
 packages/dates/src/internal-selected-dates.ts: return selectedDates({ type, value: isSeveral(value) ? value : [] }, write); | [] => ["Stryker was here"]
 packages/dates/src/internal-selected-dates.ts: value: (given.value ?? []).flatMap((date) => writtenDate(date, write) ?? []), | [] => ["Stryker was here"] (1 of 2)
 packages/dates/src/internal-selected-dates.ts: { type, value: isSeveral(value) ? [value[0] ?? null, value[1] ?? null] : [null, null] }, | [null, null] => []

@@ -89,6 +89,17 @@ const read = (root: Element) =>
     root.getAttribute(name),
   );
 
+const drawingOf = (root: Element, name: Shape) =>
+  moving(root, name)
+    .find(({ transitionProperty }) => transitionProperty === "stroke-dashoffset")
+    ?.effect?.getTiming();
+
+const ownColour = { "--status-icon-color": olive };
+
+const bounceOf = (root: Element) => root.querySelector("svg")?.getAnimations()[0];
+
+const settlingOf = (root: Element) => bounceOf(root)?.effect?.getTiming();
+
 async function becomes({ update }: Rendered, props: Props): Promise<void> {
   update(props);
   await atRest();
@@ -106,7 +117,7 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("StatusIcon", icon),
     {
       id: "StatusIcon.status.shapes",
-      says: "each status draws shapes of its own in one colour: a ring, an arc, a disc with a check, a disc with an exclamation mark, and a dashed ring with a cross",
+      says: "each status draws shapes of its own, so that none is told by its colour alone: a ring, an arc, a disc with a check, a disc with an exclamation mark, and a dashed ring with a cross",
       about: "prop status",
       fixture: icon({ status: "waiting" }),
       assert: async (rendered) => {
@@ -157,13 +168,15 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
         expect(opacityOf(root, "turningArc"), "the arc still shows").toBe(1);
         expect(opacityOf(root, "check"), "the check waits").toBe(0);
         expect(movedProperties(root, "turningArc"), "the arc").toContain("stroke-dasharray");
-        const drawing = moving(root, "check").find(
-          ({ transitionProperty }) => transitionProperty === "stroke-dashoffset",
+        expect(drawingOf(root, "check"), "the check").toMatchObject({ delay: 250, duration: 250 });
+        const showing = moving(root, "check").find(
+          ({ transitionProperty }) => transitionProperty === "stroke-opacity",
         );
-        expect(drawing?.effect?.getTiming(), "the check").toMatchObject({
+        expect(showing?.effect?.getTiming(), "the check is not faint").toMatchObject({
           delay: 250,
-          duration: 250,
+          duration: 0,
         });
+        expect(settlingOf(root), "the bounce").toMatchObject({ delay: 500, duration: 250 });
         await atRest();
         expect(shownIn(root), "done").toEqual(["disc", "check"]);
         expect(firstDash(root, "turningArc"), "closed").toBe(100);
@@ -190,7 +203,7 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "StatusIcon.status.fades",
-      says: "every other change is a fade of 100 milliseconds, and a check that no running came before is not drawn",
+      says: "every other change fades its shapes in 100 milliseconds",
       about: "prop status",
       fixture: icon({ status: "waiting" }),
       assert: async (rendered) => {
@@ -206,10 +219,6 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
           expect(moves.length, status).toBeGreaterThan(0);
           for (const { effect } of moves)
             expect(effect?.getTiming(), status).toMatchObject({ delay: 0, duration: 100 });
-          if (status === "done") {
-            const offset = computed(shapeOf(root, "check"), "stroke-dashoffset");
-            expect(offset, "the whole check").toBe("0px");
-          }
           await atRest();
         }
         for (const status of ["running", "done"]) {
@@ -218,6 +227,47 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
         }
         update({ status: "running" });
         expect(firstDash(root, "turningArc"), "the arc of a retry").toBe(30);
+      },
+      status: "holds",
+    },
+    {
+      id: "StatusIcon.status.draws",
+      says: "a change to done, failed or cancelled draws its symbol, then the icon bounces once and keeps its size",
+      about: "part symbol",
+      fixture: icon({ status: "waiting" }),
+      assert: async (rendered) => {
+        const { root, at, update } = rendered;
+        await framesDrawn();
+        expect(settlingOf(root), "at first").toBeUndefined();
+        for (const [status, symbol] of [
+          ["failed", "mark"],
+          ["cancelled", "cross"],
+          ["done", "check"],
+          ["failed", "mark"],
+        ] as const) {
+          update({ status });
+          expect(drawingOf(root, symbol), status).toMatchObject({ delay: 0, duration: 250 });
+          expect(settlingOf(root), `${status} settles`).toMatchObject({
+            delay: 250,
+            duration: 250,
+            iterations: 1,
+          });
+          expect(root.getBoundingClientRect().width, `${status} keeps its place`).toBe(24);
+          await atRest();
+          expect(at({ part: "svg" }).getBoundingClientRect().width, `${status} at rest`).toBe(24);
+          expect(computed(shapeOf(root, symbol), "stroke-dashoffset"), "whole").toBe("0px");
+        }
+        bounceOf(root)?.finish();
+        await framesDrawn();
+        root.style.display = "none";
+        await framesDrawn();
+        root.style.display = "";
+        await framesDrawn();
+        expect(settlingOf(root), "hidden and shown again").toBeUndefined();
+        for (const status of ["running", "waiting"]) {
+          update({ status });
+          expect(settlingOf(root), status).toBeUndefined();
+        }
       },
       status: "holds",
     },
@@ -445,7 +495,7 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "StatusIcon.color.value",
-      says: "color paints the shapes of every status: a palette, one of its shades or any CSS colour, the primary palette unless given",
+      says: "color paints the shapes of every status: a palette, one of its shades or any CSS colour",
       about: "prop color",
       fixture: icon({ status: "waiting" }),
       assert: async (rendered) => {
@@ -462,24 +512,73 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
           expect(new Set(others), `one colour for ${String(color)}`).toEqual(new Set([first]));
           return first;
         };
-        const unset = await paint(undefined);
         const colours = new Map<string, string | undefined>();
         for (const name of paletteNames) colours.set(name, await paint(name));
         expect(new Set(colours.values()).size, "palettes").toBe(paletteNames.length);
-        expect(colours.get("blue"), "the primary palette").toBe(unset);
+        for (const [props] of drawnFor) {
+          await becomes(rendered, { value: undefined, ...props });
+          expect(await paint("blue"), props.status).toBe(colours.get("blue"));
+        }
         expect(await paint("red.2"), "red.2").not.toBe(colours.get("red"));
         expect(await paint(salmon), "a CSS colour").toBe(salmon);
       },
       status: "holds",
     },
+    ...(
+      [
+        ["status", "without color", {}],
+        ["primary-shade", "under a theme's primaryShade", { primaryShade: 9 }],
+        ["white-text", "under a theme without autoContrast", { autoContrast: false }],
+      ] as const
+    ).map(([id, when, theme]) => ({
+      id: `StatusIcon.color.${id}` as const,
+      says: `${when}, done is as color="green", failed as color="red", running has the primary palette, and waiting and cancelled share one colour of their own`,
+      about: "prop color" as const,
+      fixture: { ...icon({ status: "waiting" }), provider: { props: { theme } } },
+      assert: async (rendered: Rendered) => {
+        const { root } = rendered;
+        const painted = async (props: Props) => {
+          await becomes(rendered, props);
+          return {
+            disc: computed(shapeOf(root, "disc"), "fill"),
+            symbol: computed(shapeOf(root, "check"), "stroke"),
+          };
+        };
+        const grey = await painted({ status: "waiting", color: undefined });
+        expect(await painted({ status: "cancelled" }), "cancelled").toEqual(grey);
+        for (const [status, color] of [
+          ["running", "blue"],
+          ["done", "green"],
+          ["failed", "red"],
+        ] as const) {
+          const unset = await painted({ status, color: undefined });
+          expect(unset, status).toEqual(await painted({ status, color }));
+          expect(unset.disc, `${status} is not grey`).not.toBe(grey.disc);
+        }
+      },
+      status: "holds" as const,
+    })),
     {
       id: "StatusIcon.color.variable",
-      says: "--status-icon-color paints the shapes",
+      says: "--status-icon-color paints the shapes of every status, from the icon's style or from a page's own class",
       about: "variable --status-icon-color",
-      fixture: icon({ style: { "--status-icon-color": olive } }),
-      assert: ({ root }) => {
-        expect(computed(shapeOf(root, "turningArc"), "stroke"), "the arc").toBe(olive);
-        expect(computed(shapeOf(root, "disc"), "fill"), "the disc").toBe(olive);
+      fixture: icon({ style: ownColour }),
+      assert: async (rendered) => {
+        const { root } = rendered;
+        const sheet = document.createElement("style");
+        sheet.textContent = `.spec-own-colour{--status-icon-color:${salmon}}`;
+        document.head.append(sheet);
+        try {
+          for (const [props] of drawnFor) {
+            await becomes(rendered, { class: undefined, style: ownColour, ...props });
+            expect(computed(shapeOf(root, "turningArc"), "stroke"), props.status).toBe(olive);
+            expect(computed(shapeOf(root, "disc"), "fill"), props.status).toBe(olive);
+            await becomes(rendered, { class: "spec-own-colour", style: undefined });
+            expect(computed(shapeOf(root, "disc"), "fill"), props.status).toBe(salmon);
+          }
+        } finally {
+          sheet.remove();
+        }
       },
       status: "holds",
     },
@@ -533,6 +632,10 @@ export const statusIconSpec: FunctionSpec<typeof reference> = {
           expect(root.getAnimations({ subtree: true }), JSON.stringify(props)).toEqual([]);
         }
         expect(computed(shapeOf(root, "disc"), "fill"), "color").toBe(salmon);
+        for (const [props] of drawnFor) {
+          update({ color: undefined, value: undefined, ...props });
+          expect(computed(shapeOf(root, "disc"), "fill"), "no color").toBe(computed(root, "color"));
+        }
       },
       status: "holds",
     },

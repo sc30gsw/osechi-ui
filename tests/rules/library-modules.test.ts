@@ -117,11 +117,18 @@ const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
 const libraryTest = /^packages\/[^/]+\/tests\//;
 
+const testTools = ["testing", "observe"];
+
 function isTestToolInATest(file: string, dependency: string, specifier: string): boolean {
-  return libraryTest.test(file) && specifier === `${dependency}/testing`;
+  return libraryTest.test(file) && testTools.some((tool) => specifier === `${dependency}/${tool}`);
 }
 
 const typesOf = /^@types\//;
+
+type Loader = { seam: string; handedOnBy?: string };
+
+const mayLoad = (file: string, { seam, handedOnBy }: Loader) =>
+  file === seam || file === handedOnBy;
 
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
@@ -129,10 +136,10 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
       .filter(
-        ({ dependency, seam }) =>
-          loads(dependency, specifier.text) &&
-          file !== seam &&
-          !isTestToolInATest(file, dependency, specifier.text),
+        (entry) =>
+          loads(entry.dependency, specifier.text) &&
+          !mayLoad(file, entry) &&
+          !isTestToolInATest(file, entry.dependency, specifier.text),
       )
       .map(
         ({ dependency, seam }) =>
@@ -168,10 +175,18 @@ function resolvesOutsideTheSeam(file: string): string[] {
       ];
     }
     const resolvedFile = realpathSync(fileOf(resolved));
+    const entryForApps = importedThroughASeam.find(
+      ({ handedOnBy }) => handedOnBy === relativePath(resolvedFile),
+    );
+    if (entryForApps !== undefined) {
+      return [
+        `${where(node)} loads the entry that hands ${entryForApps.dependency} to apps. Take what you need from ${entryForApps.seam}.`,
+      ];
+    }
     return seamDependencies
       .filter(
-        ({ directory, seam }) =>
-          resolvedFile.startsWith(`${directory}/`) && relativePath(file) !== seam,
+        (entry) =>
+          resolvedFile.startsWith(`${entry.directory}/`) && !mayLoad(relativePath(file), entry),
       )
       .map(
         ({ dependency, seam, directory }) =>
@@ -182,6 +197,23 @@ function resolvesOutsideTheSeam(file: string): string[] {
 
 test("every module a source of a library loads resolves to a file, no source but its seam loads one that resolves inside a runtime dependency the allow-list names with one, however the specifier is spelt, and no source of a library loads a module it names at run time", () => {
   expect(librarySourceFiles.flatMap(resolvesOutsideTheSeam)).toEqual([]);
+});
+
+test("a module that hands a runtime dependency to apps holds nothing but exports of other modules", () => {
+  const handedOn = importedThroughASeam.flatMap(({ handedOnBy }) => handedOnBy ?? []);
+  const own = handedOn.flatMap((file) =>
+    parse(join(repositoryRoot, file))
+      .statements.filter(
+        (statement) => !ts.isExportDeclaration(statement) || !statement.moduleSpecifier,
+      )
+      .map(
+        (statement) =>
+          `${file}: ${firstLine(statement)} is code of its own. Write it in the seam, and export it from here.`,
+      ),
+  );
+
+  expect(handedOn).not.toEqual([]);
+  expect(own).toEqual([]);
 });
 
 test(
@@ -208,7 +240,7 @@ test(
       `const named = "${dependency}";`,
       `import { other } from "${dependency}-and-more";`,
     ]);
-    const testTool = `import { checkPattern } from "${dependency}/testing";`;
+    const fromTestTools = testTools.map((tool) => `import { tool } from "${dependency}/${tool}";`);
 
     for (const { dependency: imported, seam } of importedThroughASeam) {
       expect(
@@ -225,13 +257,13 @@ test(
     }
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", [testTool])).toEqual(["1"]);
+    expect(linesFlaggedIn("packages/core/src/Elsewhere.tsx", fromTestTools)).toEqual(["1", "2"]);
     expect(
       linesFlaggedIn("packages/core/tests/elsewhere.browser.test.tsx", [
-        testTool,
+        ...fromTestTools,
         `import { tabs } from "${dependency}/tabs";`,
       ]),
-    ).toEqual(["2"]);
+    ).toEqual(["3"]);
   },
 );
 

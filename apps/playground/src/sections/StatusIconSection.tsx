@@ -25,7 +25,7 @@ export function StatusIconSection() {
             label={has("Text tells it") ? undefined : `Upload ${status()}`}
             value={has("At 60%") ? 60 : undefined}
             size={has("Large") ? 64 : "xl"}
-            color={has("Own colour") ? "red" : undefined}
+            color={has("Own colour") ? "violet" : undefined}
           />
           <Text>{`The upload is ${status()}.`}</Text>
         </Group>

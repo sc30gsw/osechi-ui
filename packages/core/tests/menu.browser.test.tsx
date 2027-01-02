@@ -275,6 +275,36 @@ test("closeMenuOnClick of an item comes before the menu's closeOnItemClick", asy
   expect(isOpen()).toBe(false);
 });
 
+for (const openDelay of [0, 30]) {
+  test(`onOpen of a controlled menu that hovers sees it open, with openDelay ${openDelay}`, async () => {
+    const [opened, setOpened] = createSignal(false);
+    const seen: boolean[] = [];
+    using _ = shown(() => (
+      <Menu
+        trigger="hover"
+        openDelay={openDelay}
+        transitionProps={still}
+        opened={opened()}
+        onChange={(next) => setOpened(next)}
+        onOpen={() => seen.push(opened())}
+      >
+        <Menu.Target>
+          <button data-testid="target" type="button">
+            Fruit
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>Apple</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    ));
+    await userEvent.hover(target());
+    await expect.poll(() => seen).toEqual([true]);
+    await userEvent.unhover(target());
+    await atRest();
+  });
+}
+
 test("the pointer opens and closes the menu with trigger hover", async () => {
   const { page, said } = fruits({ trigger: "hover", closeDelay: 60 });
   using _ = page;
@@ -401,6 +431,39 @@ for (const [where, runs] of Object.entries(scripts)) {
     await expect.poll(isOpen).toBe(true);
   });
 }
+
+test("an agent asked from onSettled opens the menu", async () => {
+  const { createAgent } = await import("#/dist/headless.js");
+  const agent = await createAgent();
+  const Asks = () => {
+    onSettled(() => {
+      const entry = agent.snapshot().find(({ component }) => component === "popover");
+      if (entry === undefined) throw new Error("the agent's snapshot has no popover.");
+      void agent.act({ steps: [{ ref: entry.ref, action: "open" }] });
+    });
+    return null;
+  };
+  const [asks, setAsks] = createSignal(false);
+  using _ = shown(() => (
+    <>
+      <Menu transitionProps={still}>
+        <Menu.Target>
+          <button type="button">Fruit</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>Apple</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <Show when={asks()}>
+        <Asks />
+      </Show>
+    </>
+  ));
+  await atRest();
+  expect(isOpen()).toBe(false);
+  setAsks(true);
+  await expect.poll(isOpen).toBe(true);
+});
 
 test("a panel that focuses its field as it appears closes a menu that takes focusin as a press outside", async () => {
   const [panel, setPanel] = createSignal(false);

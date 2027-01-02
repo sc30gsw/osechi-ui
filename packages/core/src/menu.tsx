@@ -3,7 +3,12 @@ import { flush, latest, omit, onCleanup, Show, untrack } from "solid-js";
 import { carrierOf } from "#/src/carried-styling.ts";
 import { createDelayedHover } from "#/src/create-delayed-hover.ts";
 import { isGiven } from "#/src/is-given.ts";
-import { MenuContext, type MenuPart, type MenuVariant } from "#/src/menu-context.ts";
+import {
+  MenuContext,
+  type MenuLabelAlignment,
+  type MenuPart,
+  type MenuVariant,
+} from "#/src/menu-context.ts";
 import {
   menuAfterDelay,
   type MenuAnswer,
@@ -12,10 +17,14 @@ import {
   type MenuTrigger,
 } from "#/src/menu-states.ts";
 import { MenuTarget } from "#/src/menu-target.tsx";
+import { MenuCheckboxGroup } from "#/src/menu-checkbox-group.tsx";
+import { MenuCheckboxItem } from "#/src/MenuCheckboxItem.tsx";
 import { MenuDivider } from "#/src/MenuDivider.tsx";
 import { MenuDropdown } from "#/src/MenuDropdown.tsx";
 import { MenuItem } from "#/src/MenuItem.tsx";
 import { MenuLabel } from "#/src/MenuLabel.tsx";
+import { MenuRadioGroup } from "#/src/menu-radio-group.tsx";
+import { MenuRadioItem } from "#/src/MenuRadioItem.tsx";
 import { createOptionsOnceLoaded } from "#/src/options-once-loaded.ts";
 import { givenPartStyles } from "#/src/part-sources.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
@@ -56,12 +65,16 @@ type MenuOwnProps = Omit<
   withInitialFocusPlaceholder?: boolean;
   /** Moves focus into the open dropdown and keeps Tab inside, unless `keepMounted` is on. */
   trapFocus?: boolean;
-  /** Gives focus back when the dropdown closes, if it is still inside or on nothing: to the target after a press on an item, and otherwise to where it was. */
+  /** Gives focus back when the dropdown closes, if it is still inside or on nothing: to the target after a press on an item inside, and otherwise to where it was. Escape gives it back with `false` too. */
   returnFocus?: boolean;
   /** The events that count as a press outside, `mousedown`, `touchstart` and `keydown` unless given. */
   clickOutsideEvents?: readonly (keyof DocumentEventMap)[];
   /** The ground of the item under the pointer or with the focus: with `default` grey, or a tint of the item's `color`, and with `filled` that `color` or the primary one. */
   variant?: MenuVariant;
+  /** Which items leave room for a check mark before their label, so that the labels line up: every item with `all`, the checkbox and radio items with `with-indicators`, and only a checked item with `none`. */
+  alignItemsLabels?: MenuLabelAlignment;
+  /** Drawn in every checked item in place of the tick or the dot, unless the item has a `checkIcon`: text, a number, or a function called for each item. `null` and `false` draw nothing. */
+  checkIcon?: string | number | false | null | (() => JSX.Element);
 };
 
 /** @public */
@@ -75,6 +88,7 @@ export type MenuProps = MenuOwnProps &
   };
 
 const menuDefaults = {
+  alignItemsLabels: "with-indicators",
   closeDelay: 100,
   closeOnItemClick: true,
   disabled: false,
@@ -94,7 +108,9 @@ const outsideEvents = ["mousedown", "touchstart", "keydown"] as const;
 const defaults = defaultsOf<MenuProps>("Menu")(menuDefaults);
 
 const ownKeys = [
+  "alignItemsLabels",
   "attributes",
+  "checkIcon",
   "children",
   "classes",
   "closeDelay",
@@ -116,11 +132,12 @@ const ownKeys = [
 
 type LoadedMenuProps = WithDefaults<MenuProps, typeof menuDefaults>;
 
-const isMadeByCode = ({ isTrusted, type }: Event) => !isTrusted || /^(?:focus|blur)/.test(type);
+const mayComeDuringAnUpdate = ({ isTrusted, type }: Event) =>
+  !isTrusted || /^(?:focus|blur)/.test(type);
 
-function landUnlessCodeAsks(): void {
+function landUnlessUpdating(): void {
   if (isFlushing()) return;
-  if (window.event === undefined || !isMadeByCode(window.event)) flush();
+  if (window.event === undefined || !mayComeDuringAnUpdate(window.event)) flush();
 }
 
 function createMenuState(props: LoadedMenuProps) {
@@ -150,10 +167,10 @@ function createMenuState(props: LoadedMenuProps) {
       asks: props.onChange,
       told: next ? props.onOpen : props.onClose,
     }));
-    landUnlessCodeAsks();
+    landUnlessUpdating();
     if (disposed) asks?.(next);
     else setOpened(next);
-    landUnlessCodeAsks();
+    landUnlessUpdating();
     told?.();
   };
   function follow(answer: MenuAnswer): void {
@@ -170,7 +187,6 @@ function createMenuState(props: LoadedMenuProps) {
 
 function Provided(props: {
   readonly menu: LoadedMenuProps;
-  readonly opened: () => boolean;
   readonly ask: (what: MenuAsk) => void;
 }): JSX.Element {
   const theme = useTheme();
@@ -184,7 +200,6 @@ function Provided(props: {
   return (
     <MenuContext
       value={{
-        opened: () => props.opened(),
         ask: (what) => {
           if (what === "item-press") untrack(focusTheTarget);
           props.ask(what);
@@ -192,6 +207,11 @@ function Provided(props: {
         variant: () => given().variant,
         loop: () => given().loop,
         closeOnItemClick: () => given().closeOnItemClick,
+        alignItemsLabels: () => given().alignItemsLabels,
+        checkIcon: () => {
+          const { checkIcon } = given();
+          return typeof checkIcon === "function" ? checkIcon() : checkIcon;
+        },
         itemTabIndex: () => given().menuItemTabIndex,
         isSized: () => isGiven(given().width),
         focusesTheDropdown: () => given().withInitialFocusPlaceholder,
@@ -219,7 +239,7 @@ function LoadedMenu(props: LoadedMenuProps): JSX.Element {
       trapFocus={props.trapFocus && !props.keepMounted}
       onChange={(next) => ask(next ? "agent-open" : "dismissal")}
     >
-      <Provided menu={props} opened={opened} ask={ask} />
+      <Provided menu={props} ask={ask} />
     </Popover>
   );
 }
@@ -238,6 +258,10 @@ export function Menu(rawProps: MenuProps): JSX.Element {
 Menu.Target = MenuTarget;
 Menu.Dropdown = MenuDropdown;
 Menu.Item = MenuItem;
+Menu.CheckboxItem = MenuCheckboxItem;
+Menu.CheckboxGroup = MenuCheckboxGroup;
+Menu.RadioItem = MenuRadioItem;
+Menu.RadioGroup = MenuRadioGroup;
 Menu.Label = MenuLabel;
 Menu.Divider = MenuDivider;
 Menu.classes = {
@@ -248,6 +272,7 @@ Menu.classes = {
   itemLabel: stableClass("Menu", "itemLabel"),
   itemBody: stableClass("Menu", "itemBody"),
   itemDescription: stableClass("Menu", "itemDescription"),
+  itemIndicator: stableClass("Menu", "itemIndicator"),
   itemSection: stableClass("Menu", "itemSection"),
   label: stableClass("Menu", "label"),
   divider: stableClass("Menu", "divider"),

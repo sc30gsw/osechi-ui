@@ -138,10 +138,12 @@ export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.t
 export { Mark, type MarkProps } from "#/src/Mark.tsx";
 export { Marquee, type MarqueeProps } from "#/src/Marquee.tsx";
 export { MaskInput, type MaskInputProps } from "#/src/MaskInput.tsx";
+export { MenuCheckboxItem, type MenuCheckboxItemProps } from "#/src/MenuCheckboxItem.tsx";
 export { MenuDivider, type MenuDividerProps } from "#/src/MenuDivider.tsx";
 export { MenuDropdown, type MenuDropdownProps } from "#/src/MenuDropdown.tsx";
 export { MenuItem, type MenuItemProps } from "#/src/MenuItem.tsx";
 export { MenuLabel, type MenuLabelProps } from "#/src/MenuLabel.tsx";
+export { MenuRadioItem, type MenuRadioItemProps } from "#/src/MenuRadioItem.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
@@ -515,6 +517,8 @@ export {
   type MaskInputTokens,
 } from "#/src/mask-types.ts";
 export { Menu, type MenuProps } from "#/src/menu.tsx";
+export { MenuCheckboxGroup, type MenuCheckboxGroupProps } from "#/src/menu-checkbox-group.tsx";
+export { MenuRadioGroup, type MenuRadioGroupProps } from "#/src/menu-radio-group.tsx";
 export { MenuTarget, type MenuTargetChildProps, type MenuTargetProps } from "#/src/menu-target.tsx";
 export { mergeThemes } from "#/src/merge-themes.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";

@@ -38,6 +38,7 @@ export type ElementKey =
   | "before"
   | "bottomSection"
   | "bullet"
+  | "checkIcon"
   | "children"
   | "completedIcon"
   | "progressIcon"
@@ -87,6 +88,7 @@ const unfilled = {
   before: true,
   bottomSection: true,
   bullet: true,
+  checkIcon: true,
   children: true,
   completedIcon: true,
   progressIcon: true,

@@ -26,11 +26,18 @@ type HoverCardKeysInput = {
 
 export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKeysInput): void {
   let cameFrom: HTMLElement | undefined;
+  let passedOver: HTMLElement | undefined;
+
+  const letTabIn = () => {
+    if (passedOver !== undefined) passedOver.inert = false;
+    passedOver = undefined;
+  };
 
   const passOverInThisPress = (card: HTMLElement) => {
+    passedOver = card;
     card.inert = true;
     setTimeout(() => {
-      if (untrack(shown)) card.inert = false;
+      if (untrack(shown)) letTabIn();
     });
   };
 
@@ -70,6 +77,9 @@ export function createHoverCardKeys({ floating, shown, trapsFocus }: HoverCardKe
     }
   };
 
+  createEffect(shown, (isShown) => {
+    if (isShown) letTabIn();
+  });
   createEffect(floating.target, (target) => {
     if (target === undefined) return;
     const heard = new AbortController();

@@ -245,6 +245,29 @@ test("Escape closes the card that opened last, also once closeOnEscape of the ot
   await team.closes();
 });
 
+test.for([
+  ["a kept card that Tab left", { keepMounted: true }],
+  [
+    "a card on its way out after Tab",
+    { transitionProps: { duration: 0, exitDuration: endsByHand } },
+  ],
+] as const)("%s takes the focus again once it is open again", async ([, given]) => {
+  using page = pageWith(() => cardOf({ name: "hana", ...given, holds: () => button("follow") }));
+  const { opens, closes } = page.card("hana");
+  page.focus("hana");
+  await opens();
+  await pressTab();
+  await pressTab();
+  expect(page.focused()).toBe("after");
+  await closes();
+  await framesDrawn();
+  page.focus("hana");
+  await opens();
+  await atRest();
+  await pressTab();
+  expect(page.focused()).toBe("follow");
+});
+
 test("a card that Tab left takes no press on its way out and stays closed", async () => {
   using page = pageWith(() =>
     cardOf({

@@ -3,8 +3,10 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = "formal/menubar/Menubar.tla.ts";
 const kernel = "packages/core/src/menubar-states.ts";
 const page = "packages/core/tests/menubar-model.browser.test.tsx";
-const onThePage = (trigger: string, owned: boolean) =>
-  `every step the Menubar model takes with trigger ${trigger} and an app that holds openIndex ${owned} shows the open menu, what opened it, the target Tab reaches and where the focus is as the model says`;
+const casesOf = (loop: boolean, owned: boolean) =>
+  `loop ${loop} and an app that holds openIndex ${owned}`;
+const onThePage = (trigger: string) =>
+  `every step the Menubar model takes with trigger ${trigger}, ${casesOf(true, true)} shows the open menu, what opened it, the target Tab reaches and where the focus is as the model says`;
 
 const pageBreak = (
   name: string,
@@ -41,7 +43,12 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: ["tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page] },
+    ...[true, false].flatMap((loop) =>
+      [true, false].map(
+        (owned) =>
+          ({ tool: "vitest", files: [page], testNamePattern: casesOf(loop, owned) }) as const,
+      ),
+    ),
   ],
   breaks: [
     kernelBreak(
@@ -92,7 +99,7 @@ export default skillChecks({
       "packages/core/src/create-menubar-state.ts",
       "return before === open() ? before : null;",
       "return before;",
-      onThePage("hover", true),
+      onThePage("hover"),
     ),
     pageBreak(
       "a menu that the app closes keeps the focus in its hidden items",
@@ -100,7 +107,7 @@ export default skillChecks({
       "packages/core/src/menubar-menu.tsx",
       "if (heldTheFocus && isStillThere)",
       "if (heldTheFocus && !isStillThere)",
-      onThePage("click", true),
+      onThePage("click"),
     ),
     modelBreak(
       "the model's owned menu opens by itself",

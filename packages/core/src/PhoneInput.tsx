@@ -28,6 +28,7 @@ import type { PhoneInputCountryData } from "#/src/phone-countries.ts";
 import { PhoneCountryButton, WithCountries } from "#/src/phone-country.tsx";
 import type { PhoneInputChangeDetails } from "#/src/phone-value.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { scaled } from "#/src/scale.ts";
 import { landUserPress } from "#/src/shown-value.ts";
 import { stableClass, stableClassesLike } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -106,7 +107,7 @@ const styles = stylex.create({
     display: "flex",
   },
   countryButtonCode: {
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
   },
   dropdown: {},
   search: {},
@@ -276,7 +277,9 @@ export function PhoneInput(rawProps: PhoneInputProps) {
   );
   const withButton = () => !rendersSomething(ownSection());
   const buttonWidth = () =>
-    props.withChevron ? "calc(var(--phi-section-width) + 1rem)" : "var(--phi-section-width)";
+    props.withChevron
+      ? scaled("calc(var(--phi-section-width) + 1rem)")
+      : "var(--phi-section-width)";
   const isFixed = () => props.disabled === true || props.readonly === true;
   const labelOf = (country: PhoneInputCountryData | null) =>
     country === null

@@ -24,6 +24,7 @@ import { compiledClass } from "#/src/part-sources.ts";
 import { type PhoneInputCountryData, searchedCountries } from "#/src/phone-countries.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { scaled } from "#/src/scale.ts";
 import type { Style } from "#/src/styles-api.ts";
 import { SoleTarget } from "#/src/sole-target.tsx";
 
@@ -116,7 +117,7 @@ export function PhoneCountryButton(props: CountryButtonProps) {
         <span {...props.part("countryButtonCode")}>{code()}</span>
       </Show>
       <Show when={props.withChevron}>
-        <ComboboxChevron size="0.75rem" unstyled={props.unstyled} />
+        <ComboboxChevron size={scaled("0.75rem")} unstyled={props.unstyled} />
       </Show>
     </button>
   );

@@ -373,6 +373,7 @@ test(
       [
         "set -e",
         "pushed=$(cat)",
+        `printf '%s\\n' "$pushed" | node scripts/check-push-to-main.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-push-fast-forward.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-pushed-fixes.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-push-merged-branch.ts "$2"`,

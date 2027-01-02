@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
@@ -7,7 +7,6 @@ import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const script = join(repositoryRoot, "scripts/check-push-to-main.ts");
-const hookFile = join(repositoryRoot, ".vite-hooks/pre-push");
 const tags = ["rule:only-the-owner-changes-main"];
 let scratch = "";
 let clone = "";
@@ -17,7 +16,8 @@ const tipOf = (branch: string) =>
   gitInScratchRepository(scratch, ["--git-dir", "remote.git", "rev-parse", branch]).trim();
 
 function run(command: string, claude: boolean) {
-  const { CLAUDECODE: _, ...env } = process.env;
+  const { CLAUDECODE: _, ...inherited } = process.env;
+  const env = { ...inherited, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   return spawnSync("sh", ["-c", command], {
     cwd: clone,
     encoding: "utf8",
@@ -71,8 +71,4 @@ describe("the pre-push hook, run by git itself", () => {
     expect(run("git push origin work:main", false).status).toBe(0);
     expect(tipOf("main")).toBe(git("rev-parse", "work").trim());
   });
-});
-
-test("the pre-push hook file runs the check the tests run", { tags }, () => {
-  expect(readFileSync(hookFile, "utf8")).toContain("node scripts/check-push-to-main.ts");
 });

@@ -178,15 +178,12 @@ test("unstyled takes the library's look from the clear button too", () => {
   expect(looks.filter((name) => !/^(osechi|sx)-/.test(name))).toEqual([]);
 });
 
-test("a loader at the right takes the room of one section", () => {
-  const widthOf = (loading: boolean) => {
-    const { section } = mounted(() => (
-      <FileInput label="Photo" clearable defaultValue={tea} rightSection="R" loading={loading} />
-    ));
-    return section();
-  };
-  const alone = widthOf(true);
-  expect(widthOf(false)).toBe(alone * 2);
+test("a loader at the right takes the room of one section, and room for the clear button too while it is shown", () => {
+  const widthOf = (props: Library.FileInputProps<false>) =>
+    mounted(() => <FileInput label="Photo" clearable rightSection="R" {...props} />).section();
+  const alone = widthOf({ loading: true });
+  expect(widthOf({ loading: true, defaultValue: tea })).toBeGreaterThan(alone);
+  expect(widthOf({ defaultValue: tea })).toBe(alone * 2);
 });
 
 test("the clip stands at the end, a loader at the right takes its place, disabled fades it, and unstyled drops its look", () => {

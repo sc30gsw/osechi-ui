@@ -6,6 +6,7 @@ export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.t
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { AlphaSlider, type AlphaSliderProps } from "#/src/AlphaSlider.tsx";
+export { AngleSlider, type AngleSliderProps } from "#/src/AngleSlider.tsx";
 export { AppShell, type AppShellProps } from "#/src/AppShell.tsx";
 export { AppShellAside, type AppShellAsideProps } from "#/src/AppShellAside.tsx";
 export { AppShellFooter, type AppShellFooterProps } from "#/src/AppShellFooter.tsx";
@@ -51,6 +52,7 @@ export { ComboboxHeader, type ComboboxHeaderProps } from "#/src/ComboboxHeader.t
 export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
 export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
+export { CompareSlider, type CompareSliderProps } from "#/src/CompareSlider.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { DataList, type DataListProps } from "#/src/DataList.tsx";
 export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
@@ -195,6 +197,7 @@ export { RingProgress, type RingProgressProps } from "#/src/RingProgress.tsx";
 export { RollingNumber, type RollingNumberProps } from "#/src/RollingNumber.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { Scroller, type ScrollerProps } from "#/src/Scroller.tsx";
 export { SegmentedControl, type SegmentedControlProps } from "#/src/SegmentedControl.tsx";
 export { Select, type SelectProps } from "#/src/Select.tsx";
 export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
@@ -234,6 +237,7 @@ export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx"
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
+export { TagsInput, type TagsInputProps } from "#/src/TagsInput.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
@@ -415,6 +419,11 @@ export {
   type StepperController,
   type StepperControllerOptions,
 } from "#/src/create-stepper.ts";
+export {
+  createTagsInput,
+  type TagsInputStore,
+  type TagsInputStoreOptions,
+} from "#/src/create-tags-input.ts";
 export {
   createTheme,
   type OsechiTheme,

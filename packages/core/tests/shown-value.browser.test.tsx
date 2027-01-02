@@ -32,6 +32,7 @@ const { createShownValue } = await import("#/dist/authoring.js");
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
+  AngleSlider,
   Autocomplete,
   Checkbox,
   createStepper,
@@ -40,12 +41,14 @@ const {
   FileInput,
   Combobox,
   ComboboxPopover,
+  CompareSlider,
   createAccordion,
   createAutocomplete,
   createCombobox,
   createImageCropper,
   createMultiSelect,
   createSelect,
+  createTagsInput,
   createVirtualizedCombobox,
   Drawer,
   ImageCropper,
@@ -68,6 +71,7 @@ const {
   SegmentedControl,
   Select,
   MultiSelect,
+  TagsInput,
   Slider,
   Spoiler,
   Stepper,
@@ -232,15 +236,23 @@ const pressesAnOption: Case["act"] = async (target, round) => {
   await userEvent.click(options[round % 2]);
 };
 
+const typesATag: Case["act"] = async (target, round) => {
+  await userEvent.click(target);
+  await userEvent.keyboard(`tag ${round}{Enter}`);
+};
+
 const selectOf = (view: (held: HeldSelect) => JSX.Element): Case => ({
   view: holding<string | null>("a", view),
   act: pressesAnOption,
   state: valueOf,
 });
 
-const multiSelectOf = (view: (held: Held<readonly string[]>) => JSX.Element): Case => ({
+const listHeldBy = (
+  act: Case["act"],
+  view: (held: Held<readonly string[]>) => JSX.Element,
+): Case => ({
   view: holding<readonly string[]>([], view),
-  act: pressesAnOption,
+  act,
   state: hiddenValue,
 });
 
@@ -344,6 +356,23 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         </Accordion>
       )),
     ),
+  },
+  AngleSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <AngleSlider
+          aria-label="Angle"
+          attributes={{ thumb: { "data-testid": "target" } }}
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
   },
   createAccordion: {
     "one item": accordionOf(
@@ -856,7 +885,7 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
     }),
   },
   MultiSelect: {
-    "its values": multiSelectOf(({ given, changed }) => (
+    "its values": listHeldBy(pressesAnOption, ({ given, changed }) => (
       <MultiSelect
         aria-label="MultiSelect"
         data={["a", "b"]}
@@ -878,7 +907,7 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
     )),
   },
   createMultiSelect: {
-    "its values": multiSelectOf(({ given, changed }) => {
+    "its values": listHeldBy(pressesAnOption, ({ given, changed }) => {
       const store = createMultiSelect({ value: given, onChange: changed });
       return (
         <MultiSelect
@@ -888,6 +917,34 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
           searchable
           store={store}
         />
+      );
+    }),
+  },
+  TagsInput: {
+    "its values": listHeldBy(typesATag, ({ given, changed }) => (
+      <TagsInput
+        aria-label="TagsInput"
+        data={["a", "b"]}
+        data-testid="target"
+        value={given()}
+        onChange={changed}
+      />
+    )),
+    "its text": typed(({ given, changed }) => (
+      <TagsInput
+        aria-label="TagsInput"
+        data={["a"]}
+        data-testid="target"
+        searchValue={given()}
+        onSearchChange={changed}
+      />
+    )),
+  },
+  createTagsInput: {
+    "its values": listHeldBy(typesATag, ({ given, changed }) => {
+      const store = createTagsInput({ value: given, onChange: changed });
+      return (
+        <TagsInput aria-label="TagsInput" data={["a", "b"]} data-testid="target" store={store} />
       );
     }),
   },
@@ -918,6 +975,23 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       const store = createSelect({ defaultValue: "a", value: given, onChange: changed });
       return <Select aria-label="Select" data={["a", "b"]} data-testid="target" store={store} />;
     }),
+  },
+  CompareSlider: {
+    alone: {
+      view: holding(0, ({ given, changed }) => (
+        <CompareSlider
+          aria-label="Compare"
+          attributes={{ handle: { "data-testid": "target" } }}
+          position={given()}
+          onPositionChange={changed}
+        />
+      )),
+      act: async (target) => {
+        target.focus();
+        await userEvent.keyboard("{ArrowRight}");
+      },
+      state: attribute("aria-valuenow"),
+    },
   },
   Slider: {
     alone: {

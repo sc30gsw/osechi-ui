@@ -153,7 +153,7 @@ export function executeIn(root: string, base: string, storyRecords?: string): Ex
       const code = end.kind === "exited" ? end.code : undefined;
       if (code !== 0) {
         process.stderr.write(output);
-        exit = code;
+        if (exit !== undefined) exit = code;
       }
       seen.push(
         ...tests.map(({ file, name, messages, state, besideAnError }) => ({

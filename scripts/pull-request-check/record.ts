@@ -83,7 +83,7 @@ export function problemsOf(
       .filter((file) => !ran.has(file))
       .map((file) => `${check.id}: ${file} did not run.`),
     ...(exit === undefined || (exit !== 0 && allFailed.length === 0)
-      ? [`${check.id}: the command ended with ${exit}.`]
+      ? [`${check.id}: the command ended with ${exit ?? "no exit code"}.`]
       : []),
     ...(tests.length > 0 &&
     passedBefore.length === 0 &&

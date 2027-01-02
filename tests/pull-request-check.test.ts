@@ -15,7 +15,11 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
-import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
+import {
+  type Execute,
+  executeIn,
+  type FailedOnBase,
+} from "#/scripts/pull-request-check/execute.ts";
 import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor, storyRecordsOf } from "#/scripts/pull-request-check/kept.ts";
 import { type Check, type CheckId, playsStories } from "#/scripts/pull-request-check/plan.ts";
@@ -1148,11 +1152,24 @@ describe("the check of a pull request", () => {
         exit: check.id === "related tests" ? undefined : 0,
       });
       expect(await related("main", frozen, [everyPartTest])).toEqual([
-        "related tests: the command ended with undefined.",
+        "related tests: the command ended with no exit code.",
       ]);
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["related tests"]).toEqual([otherTest, everyPartTest]);
+    },
+  );
+
+  test(
+    "a command that never ended is not hidden by a later one that did",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      write({
+        "scripts/check-raised-timeouts.ts": `process.kill(process.pid, "SIGKILL");`,
+        "scripts/check-fails-first.ts": "process.exit(1);",
+      });
+      const { exit } = await executeIn(cwd, "main")({ id: "fix proofs", files: [] });
+      expect(exit).toBeUndefined();
     },
   );
 

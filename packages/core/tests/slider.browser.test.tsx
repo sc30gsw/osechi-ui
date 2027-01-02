@@ -1,7 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { afterAll, afterEach, beforeAll, expect, onTestFinished, test } from "vite-plus/test";
+import { commands, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { DirectionProvider, Input, Slider } = (await import("#/dist/index.js")) as typeof Library;
@@ -235,6 +235,22 @@ test("a slider that is switched off during a drag shows that it takes none, also
   await release();
 });
 
+test("the thumb of a slider in a disabled fieldset shows that it takes no drag, also during one", async () => {
+  const [disabled, setDisabled] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={disabled()}>
+      <Slider />
+    </fieldset>
+  ));
+  await press(0.5);
+  expect(getComputedStyle(thumb).cursor).toBe("grabbing");
+  setDisabled(true);
+  flush();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+  await release();
+  expect(getComputedStyle(thumb).cursor).toBe("not-allowed");
+});
+
 test("a handler that stops the key's way up leaves it to the slider, and one that prevents it does not", async () => {
   const { calls, ...handlers } = heardFrom();
   const { keys } = mounted(() => (
@@ -271,6 +287,44 @@ test("the label shows on hover and on focus, and leaves again", async () => {
   thumb.blur();
   flush();
   await expect.poll(label).toBeUndefined();
+});
+
+test("the thumb of a thin slider glows under the mouse, more during a drag, and not while it is switched off", async () => {
+  await commands.emulateReducedMotion(true);
+  onTestFinished(() => commands.emulateReducedMotion(false));
+  const [isOff, setIsOff] = createSignal(false);
+  const [isFieldsetOff, setIsFieldsetOff] = createSignal(false);
+  const { press, release, thumb } = mounted(() => (
+    <fieldset disabled={isFieldsetOff()}>
+      <div>
+        <Slider aria-label="Volume" look="thin" defaultValue={50} disabled={isOff()} />
+      </div>
+    </fieldset>
+  ));
+  const glow = () => {
+    const shadow = getComputedStyle(thumb, "::before").boxShadow;
+    const [, around] = shadow.matchAll(/0px 0px 0px ([\d.]+)px/g);
+    return Number(around?.[1]);
+  };
+  expect(glow(), "at rest").toBe(0);
+  await userEvent.hover(thumb);
+  await expect.poll(glow, { message: "under the mouse" }).toBe(2);
+  await press(0.5);
+  await expect.poll(glow, { message: "during a drag" }).toBe(4);
+  await release();
+  await expect.poll(glow, { message: "after the drag" }).toBe(2);
+  setIsOff(true);
+  flush();
+  expect(glow(), "disabled").toBe(0);
+  setIsOff(false);
+  setIsFieldsetOff(true);
+  flush();
+  expect(glow(), "in a disabled fieldset").toBe(0);
+});
+
+test("a tabindex of the app stays on the root", () => {
+  const { thumb } = mounted(() => <Slider tabindex={0} />);
+  expect(thumb.closest(".osechi-Slider-root")?.getAttribute("tabindex")).toBe("0");
 });
 
 test("the label and the messages of an Input.Wrapper name and describe the thumb", () => {

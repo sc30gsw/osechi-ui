@@ -306,6 +306,8 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/color-area.ts":
+    "its thumb moves two values, and the slider pattern wants every arrow key to move one",
   "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
@@ -1099,6 +1101,13 @@ const otherwiseOutlined: readonly OtherOutline[] = [
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
   },
   {
+    file: "packages/core/src/ColorPicker.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the area has the focus and its thumb draws the ring, where the colour is",
+  },
+  {
     file: "packages/core/src/CompareSlider.tsx",
     property: "outlineStyle",
     value: '{default:"none",":has(>*>[data-hidden]:focus-visible)":"solid"}',
@@ -1283,10 +1292,20 @@ const otherwiseOutlined: readonly OtherOutline[] = [
 ];
 
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
-  const styles = descendants(source).filter(
-    (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
-  );
-  return styles.flatMap(descendants).flatMap((node) => {
+  const created = descendants(source)
+    .filter((node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create")
+    .flatMap(descendants);
+  const named = created.filter(ts.isIdentifier).map((node) => node.text);
+  const shared = descendants(source)
+    .filter(ts.isVariableDeclaration)
+    .filter(
+      ({ name, initializer }) =>
+        named.includes(name.getText()) &&
+        initializer !== undefined &&
+        ts.isObjectLiteralExpression(initializer),
+    )
+    .flatMap(descendants);
+  return [...new Set([...created, ...shared])].flatMap((node) => {
     if (!ts.isObjectLiteralExpression(node)) return [];
     const written = new Map(
       node.properties.flatMap((property): [string, ts.Expression][] => {
@@ -1493,6 +1512,15 @@ test.each([
   const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
 
   expect(otherOutlinesIn(source)).toHaveLength(problems);
+});
+
+test("an outline in an object that a style is made from is judged too, once", () => {
+  const source = parseText(
+    'const bar = { outline: "none" }; stylex.create({ root: { ...bar }, bar });',
+    ".tsx",
+  );
+
+  expect(otherOutlinesIn(source)).toHaveLength(1);
 });
 
 const themeRingFile = "packages/core/src/interaction-classes.ts";

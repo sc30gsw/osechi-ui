@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
+import { hueChannel, hueOverlays, hueThumb } from "#/src/color-channels.ts";
 import { colorSliderLook } from "#/src/color-slider-look.ts";
 import {
   colorSliderKeys,
@@ -7,8 +8,6 @@ import {
   colorSliderRings,
   ColorSliderTrack,
   createColorSlider,
-  gradientBetweenCaps,
-  innerLine,
 } from "#/src/color-slider.tsx";
 import { hueSliderVariables } from "#/src/HueSlider.variables.ts";
 import { isNamedSize } from "#/src/named-size.ts";
@@ -36,13 +35,6 @@ export type HueSliderProps = ElementProps<
   }
 >;
 
-const fullColor = (hue: number) => `hsl(${hue}, 100%, 50%)`;
-
-const overlays = [
-  { "--color-slider-image": gradientBetweenCaps([0, 60, 120, 180, 240, 300, 360].map(fullColor)) },
-  innerLine,
-];
-
 const defaults = defaultsOf<HueSliderProps>(hueSliderVariables)({
   focusable: true,
   look: "thick",
@@ -57,20 +49,15 @@ export function HueSlider(rawProps: HueSliderProps) {
     mod: () => [sizeMod(props.size), { hue: true, look: props.look }],
     ring: colorSliderRings,
   });
-  const slider = createColorSlider({
-    props,
-    max: 360,
-    rounded: Math.round,
-    valueText: (hue) => `${Math.round(hue)}°`,
-  });
+  const slider = createColorSlider({ props, ...hueChannel });
   return (
     <div {...root} {...slider.attributes} ref={slider.ref} onKeyDown={slider.onKeyDown}>
       <ColorSliderTrack
         slider={slider}
         part={part}
-        overlays={overlays}
+        overlays={hueOverlays}
         look={props.look}
-        thumbStyle={(hue) => ({ "background-color": fullColor(hue) })}
+        thumbStyle={hueThumb}
       />
     </div>
   );

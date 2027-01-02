@@ -238,9 +238,10 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
 }
 
 function keptStylesOfTheComponentsOn(name: string, element: Element): [string, string][] {
-  const ofTheTag = fixtureOf(name)?.keptStylesOutsideParts?.[element.tag];
-  if (ofTheTag !== undefined) return Object.entries(ofTheTag);
   const classes = classesOf(element);
+  const given = fixtureOf(name)?.keptStylesOutsideParts ?? {};
+  const own = [element.tag, ...classes].find((key) => Object.hasOwn(given, key));
+  if (own !== undefined) return Object.entries(given[own] ?? {});
   return Object.entries(compiled).flatMap(([each, parts]) =>
     Object.keys(parts)
       .filter((part) => classes.includes(builtStableClass(each, part)))

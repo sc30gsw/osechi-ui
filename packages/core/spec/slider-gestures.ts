@@ -11,7 +11,7 @@ export function keyOn(element: Element, key: string, modifiers: KeyboardEventIni
 
 const later = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-async function pressPlace(area: Element, place: MouseEventInit) {
+export async function pressPlace(area: Element, place: MouseEventInit) {
   area.dispatchEvent(new MouseEvent("mousedown", { ...place, bubbles: true, cancelable: true }));
   await later();
   document.dispatchEvent(new MouseEvent("mouseup", { ...place, bubbles: true }));

@@ -622,7 +622,7 @@ const droppered = ({
   ...entry
 }: Pick<Entry, "id" | "says" | "about"> & {
   props: Props;
-  assert: (find: (part: string) => HTMLElement | null) => void;
+  assert: (find: (part: string) => HTMLElement | null, update: (props: Props) => void) => void;
 }): Entry =>
   holds({
     ...entry,
@@ -634,7 +634,7 @@ const droppered = ({
         rendered.container.querySelector<HTMLElement>(`.osechi-ColorInput-${part}`);
       try {
         await soon(() => expect(find("eyeDropperButton")).not.toBeNull());
-        assert(find);
+        assert(find, beside.update);
       } finally {
         beside.unmount();
         restore();
@@ -709,8 +709,10 @@ const eyeDropperEntries: readonly Entry[] = [
     id: "ColorInput.eye-dropper.icon",
     says: "eyeDropperIcon replaces the icon of the button",
     about: "prop eyeDropperIcon",
-    props: { eyeDropperIcon: "+" },
-    assert: (find) => {
+    props: {},
+    assert: (find, update) => {
+      expect(find("eyeDropperIcon"), "its own").not.toBeNull();
+      update({ eyeDropperIcon: "+" });
       expect([find("eyeDropperIcon"), find("eyeDropperButton")?.textContent]).toEqual([null, "+"]);
     },
   }),

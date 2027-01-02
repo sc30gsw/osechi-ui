@@ -6,10 +6,12 @@ import { callHandler } from "#/src/call-handler.ts";
 import { FileButton, type FileButtonProps } from "#/src/file-button.tsx";
 import { FileClearButton } from "#/src/file-clear-button.tsx";
 import { FileInputControl } from "#/src/file-input-control.tsx";
+import { FileInputIcon } from "#/src/internal-file-input-icon.tsx";
 import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles, filesOf } from "#/src/held-files.ts";
 import { madeInInput } from "#/src/input-context.ts";
+import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
@@ -44,7 +46,7 @@ type Picked<Multiple extends boolean> = Multiple extends true ? File[] : File | 
 export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
   "button",
   typeof styles,
-  Omit<InputBaseOwnProps, "inputSize" | "multiline" | "pointer"> & {
+  Omit<InputBaseOwnProps, "inputSize" | "multiline" | "pointer" | "rightSection"> & {
     children?: never;
     type?: never;
     /** What the field is drawn as: a tag or a component that opens the file dialog when it is pressed. `button` unless given. */
@@ -73,7 +75,9 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
     valueComponent?: Component<FileInputValueProps>;
     /** Shows a button that clears the field while it holds a file and can be changed. */
     clearable?: boolean;
-    /** What the right section shows: `both` the clear button and `rightSection` side by side, or only one of the two. */
+    /** What stands at the end of the field. A paper clip unless given, whose place the clear button takes. A `readOnly` field and a `clearSectionMode` of `clear` have no clip, and `null` leaves the place empty. */
+    rightSection?: JSX.Element;
+    /** What the right section shows: `both` the clear button and `rightSection` side by side, or only one of the two. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** The props of the clear button. An `aria-label` here replaces the English one. An `onClick` here runs first, and `preventDefault` in it keeps the files. */
     clearButtonProps?: Omit<InputClearButtonProps, "component" | "renderRoot">;
@@ -130,7 +134,12 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
     !props.disabled;
   const showsTheGiven = () =>
     props.clearSectionMode !== "clear" && rendersSomething(rightSection());
-  const loadsAtTheRight = () => props.loading && props.loadingPosition !== "left";
+  const showsTheIcon = () => {
+    if (props.clearSectionMode === "clear" || props.readOnly || isClearable()) return false;
+    const given = rightSection();
+    return given === undefined;
+  };
+  const besideClear = createLoaderBesideClear(props, () => Boolean(isClearable()));
   const { root, part } = createParts("FileInput", styles, props, {
     drawnByComponents: ["placeholder"],
     keep: [
@@ -196,6 +205,7 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
   return (
     <InputBase<"button">
       {...root}
+      {...besideClear.input}
       component={props.component as "button"}
       inputContainer={inTheFileButton}
       multiline
@@ -213,17 +223,23 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       )}
       rightSection={
         <FieldRightSection
-          chevron={undefined}
+          chevron={
+            showsTheIcon() ? (
+              <FileInputIcon disabled={props.disabled} unstyled={props.unstyled} />
+            ) : undefined
+          }
           clearable={isClearable()}
           clearButton={clearButton()}
           given={showsTheGiven() ? rightSection() : undefined}
+          loader={besideClear.loader()}
           mode={props.clearSectionMode}
           unstyled={props.unstyled}
         />
       }
       rightSectionWidth={
         props.rightSectionWidth ??
-        (isClearable() && showsTheGiven() && !loadsAtTheRight() ? widthOfBoth : undefined)
+        besideClear.width() ??
+        (isClearable() && showsTheGiven() ? widthOfBoth : undefined)
       }
       size={props.size}
       variant={props.variant}

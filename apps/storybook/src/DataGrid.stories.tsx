@@ -1231,3 +1231,106 @@ export const HoldsAToolbar: Story = {
     await expect(search).toBeVisible();
   },
 };
+
+const manyPeople: readonly Person[] = Array.from({ length: 24 }, (_, index) => {
+  const person = people[index % people.length] as Person;
+  return { ...person, id: `${index + 1}`, name: `${person.name} ${index + 1}` };
+});
+
+export const StickyHeader: Story = {
+  args: { height: 240, stickyHeader: true },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    await expect(head?.getBoundingClientRect().top).toBe(viewport?.getBoundingClientRect().top);
+  },
+};
+
+export const HeaderThatScrollsAway: Story = {
+  args: { height: 240, stickyHeader: false },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    const top = viewport?.getBoundingClientRect().top ?? Number.NaN;
+    await expect(head?.getBoundingClientRect().top).toBe(top - 120);
+  },
+};
+
+export const StickyHeaderOffset: Story = {
+  args: { height: 240, stickyHeader: true, stickyHeaderOffset: 16 },
+  render: (args) => (
+    <DataGrid<Person> {...(args as DataGridProps<Person>)} data={manyPeople} columns={columns} />
+  ),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const head = canvasElement.querySelector("thead");
+    viewport?.scrollTo({ top: 120 });
+    const top = viewport?.getBoundingClientRect().top ?? Number.NaN;
+    await expect(head?.getBoundingClientRect().top).toBe(top + 16);
+  },
+};
+
+const wideColumns = column.columns([
+  column.accessor("name", { header: "Name", size: 160 }),
+  column.accessor("role", { header: "Role", size: 220 }),
+  column.accessor("city", { header: "City", size: 220 }),
+  column.accessor("balance", { header: "Balance", size: 110, meta: { align: "end" } }),
+]);
+
+function pinnedGrid(args: Partial<DataGridProps>, options: Partial<DataGridOptions<Person>>) {
+  const Grid = () => {
+    const own = {
+      data: manyPeople,
+      columns: wideColumns,
+      getRowId: ({ id }: Person) => id,
+    };
+    const store = createDataGrid<Person>(merge(own, options));
+    return <DataGrid<Person> {...(args as DataGridProps<Person>)} store={store} />;
+  };
+  return (
+    <div style={{ width: "26rem" }}>
+      <Grid />
+    </div>
+  );
+}
+
+const sideColumns = { start: ["name"], end: ["balance"] };
+
+export const PinsColumns: Story = {
+  args: { height: 240, stickyHeader: true, striped: true, highlightOnHover: true },
+  render: (args) => pinnedGrid(args, { columnPinning: sideColumns, withRowSelection: true }),
+  play: async ({ canvasElement }) => {
+    const viewport = canvasElement.querySelector("[data-scrollarea-viewport]");
+    const name = canvasElement.querySelector('td[data-column-id="name"]');
+    const before = name?.getBoundingClientRect().left;
+    viewport?.scrollTo({ left: 120 });
+    await expect(name?.getBoundingClientRect().left).toBe(before);
+  },
+};
+
+export const PinsColumnsRtl: Story = {
+  args: { height: 240, stickyHeader: true },
+  render: (args) => (
+    <DirectionProvider initialDirection="rtl" detectDirection={false}>
+      <div dir="rtl">{pinnedGrid(args, { columnPinning: sideColumns })}</div>
+    </DirectionProvider>
+  ),
+};
+
+export const PinsRows: Story = {
+  args: { height: 280, stickyHeader: true },
+  render: (args) =>
+    pinnedGrid(args, { rowPinning: { top: ["3"], bottom: ["5", "9"] }, withRowNumbers: true }),
+  play: async ({ canvasElement }) => {
+    const pinned = [...canvasElement.querySelectorAll<HTMLElement>("tr[data-pinned]")];
+    await expect(pinned.map((row) => row.dataset["rowId"])).toEqual(["3", "5", "9"]);
+  },
+};

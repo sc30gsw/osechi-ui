@@ -22,7 +22,10 @@ const test = base.extend(
 );
 
 describe("an agent on the development playground", () => {
-  test("moves a Slider, and is told the nearest value", async ({ browser, hydrated }) => {
+  test("moves a Slider, and is told that a value between two steps did not go in", async ({
+    browser,
+    hydrated,
+  }) => {
     const component = "Slider";
     await focusOn(browser, sliderSectionId, component);
     const page = playwrightPage(hydrated);

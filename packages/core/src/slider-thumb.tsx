@@ -61,8 +61,8 @@ export function SliderThumb(props: ThumbProps): JSX.Element {
   const tellAgent = sliderForAgent({
     value: () => props.value,
     reached: () => props.control.ruler().reached,
-    isOff: () => props.control.isOff(),
-    nearestTo: (asked) => props.nearestTo(asked),
+    isOff: () => props.slider.disabled === true,
+    nearestTo: (asked) => (props.control.isOff() ? undefined : props.nearestTo(asked)),
     move: (to) => props.onAsked(to),
   });
   const scale = (value: number) => props.slider.scale?.(value) ?? value;

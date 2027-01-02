@@ -412,6 +412,9 @@ test("an agent moves the colour sliders in the steps that they have", async () =
       />
     </>
   ));
+  for (const noNumber of ["", "loud"]) {
+    expect((await probe.act("Hue", "setValue", noNumber)).ok, noNumber).toBe(false);
+  }
   expect((await probe.act("Hue", "setValue", 217)).ok).toBe(true);
   expect((await probe.act("Alpha", "setValue", 0.29)).ok).toBe(true);
   expect(heard).toEqual([217, 0.29]);
@@ -446,4 +449,32 @@ test("an agent zooms an ImageCropper with its slider", async () => {
   await expect.poll(() => probe.act("Zoom", "setValue", 2).then(({ ok }) => ok)).toBe(true);
   expect(heard).toEqual([2]);
   expect(probe.seen("Zoom")).toMatchObject({ component: "slider", value: "2" });
+});
+
+test("an agent may ask a slider for the value that it holds between two steps", async () => {
+  const probe = await mount(() => (
+    <>
+      <Slider aria-label="Set by the app" step={5} defaultValue={43} />
+      <HueSlider aria-label="Half a degree" value={21.5} />
+    </>
+  ));
+  expect((await probe.act("Set by the app", "setValue", 43)).ok).toBe(true);
+  expect((await probe.act("Half a degree", "setValue", 21.5)).ok).toBe(true);
+  expect(probe.seen("Set by the app")).toMatchObject({ value: "43" });
+});
+
+test("an agent moves a Slider again once its fieldset is turned on", async () => {
+  const [off, setOff] = createSignal(true);
+  const [max, setMax] = createSignal(90);
+  const probe = await mount(() => (
+    <fieldset disabled={off()}>
+      <Slider aria-label="In turn" max={max()} />
+    </fieldset>
+  ));
+  setMax(80);
+  await atRest();
+  expect((await probe.act("In turn", "setValue", 30)).ok).toBe(false);
+  setOff(false);
+  await atRest();
+  expect((await probe.act("In turn", "setValue", 30)).ok).toBe(true);
 });

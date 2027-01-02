@@ -22,10 +22,11 @@ export function sliderForAgent(slider: SliderForAgent) {
     enter: (text) =>
       untrack(() => {
         const asked = Number(text);
+        if (asked === slider.value()) return true;
         const nearest = slider.nearestTo(asked);
-        if (slider.isOff() || nearest === undefined) return false;
+        if (nearest === undefined) return false;
         if (nearest !== asked) throw new Error(`The nearest value is ${nearest}.`);
-        if (asked !== slider.value()) slider.move(asked);
+        slider.move(asked);
         return true;
       }),
   });

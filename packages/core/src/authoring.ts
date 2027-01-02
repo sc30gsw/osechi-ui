@@ -42,6 +42,7 @@ export { progressRoot } from "#/src/progress-root.ts";
 export { percentOf } from "#/src/ring-arcs.ts";
 export { createSideDrag, type SideDragStep } from "#/src/create-side-drag.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
+export { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";
 export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";

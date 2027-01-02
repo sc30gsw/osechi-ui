@@ -5,6 +5,7 @@ export const timePickerFixtures = {
   TimePicker: {
     tag: "div",
     drawnBy: { dropdown: "PopoverDropdown" },
+    handlersHeardOffItsRef: ["onFocus", "onBlur"],
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,

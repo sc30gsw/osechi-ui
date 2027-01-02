@@ -340,3 +340,49 @@ test("two arrow keys in one task leave the focus on the last link", async () => 
   await atRest();
   expect([document.activeElement === one, document.activeElement === two]).toEqual([true, false]);
 });
+
+test("an arrow key that leaves the focus on the only link, already selected, follows it no more, and deselects it where that is allowed", async () => {
+  for (const [allowTabDeactivation, heard, selected] of [
+    [false, [], "One"],
+    [true, [{ value: null, reason: "list-navigation", source: "keyboard" }], undefined],
+  ] as const) {
+    let clicks = 0;
+    const page = shownTabs({ allowTabDeactivation }, () => (
+      <library.Tabs.Tab value="one" component="a" href="#one" onClick={() => (clicks += 1)}>
+        One
+      </library.Tabs.Tab>
+    ));
+    page.one.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect([clicks, page.heard, page.selected()]).toEqual([0, heard, selected]);
+  }
+});
+
+test("an arrow key follows a link that stands beside a button, and a press after it is heard as a press", async () => {
+  const { heard, one, two } = shownTabs({}, () => (
+    <>
+      <library.Tabs.Tab value="one">One</library.Tabs.Tab>
+      <library.Tabs.Tab value="two" component="a" href="#two">
+        Two
+      </library.Tabs.Tab>
+    </>
+  ));
+  one.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect([document.activeElement, location.hash]).toEqual([two, "#two"]);
+  await userEvent.click(one);
+  expect(heard).toEqual([
+    { value: "two", reason: "list-navigation", source: "keyboard" },
+    { value: "one", reason: "item-press", source: "mouse" },
+  ]);
+});
+
+test("Tabs tells its own changes only, and not those of a field inside it", () => {
+  const { heard, one } = shownTabs({}, () => (
+    <library.Tabs.Tab value="one" component="span">
+      <input />
+    </library.Tabs.Tab>
+  ));
+  one.querySelector("input")?.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(heard).toEqual([]);
+});

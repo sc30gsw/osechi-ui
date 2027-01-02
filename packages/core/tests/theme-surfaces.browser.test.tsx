@@ -152,8 +152,8 @@ function mounted(
 const tag = { tags: ["rule:theme-surfaces"] };
 
 const readers = {
-  page: ["page", "radio"],
-  panel: ["paper", "panel", "input", "field", "checkbox"],
+  page: ["page"],
+  panel: ["paper", "panel", "input", "field", "checkbox", "radio"],
   panel2: ["panel-2"],
   sunken: ["sunken"],
   muted: ["muted", "code", "written code", "written block", "pill"],

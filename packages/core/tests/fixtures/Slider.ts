@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const sliderFixtures = {
   Slider: {
+    outOfAnAgentsReach: "a slider",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
@@ -21,6 +22,27 @@ export const sliderFixtures = {
       marks: [{ value: 0, label: "Off" }],
       thumbChildren: "♪",
       thumbLabel: "Volume",
+    },
+    keptOff: {
+      autoContrast: true,
+      defaultValue: 1,
+      disabled: true,
+      domain: [0, 100],
+      hiddenInputProps: {},
+      inverted: true,
+      labelTransitionProps: { duration: 1 },
+      largeStep: 10,
+      max: 100,
+      min: 0,
+      orientation: "horizontal",
+      precision: 0,
+      restrictToMarks: true,
+      scale: (value) => value,
+      showLabelOnHover: true,
+      startPointValue: 1,
+      step: 1,
+      thumbProps: {},
+      thumbValueText: "None",
     },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

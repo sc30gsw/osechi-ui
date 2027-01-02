@@ -244,43 +244,47 @@ test("a beacon at a target in a Modal that stays on the page goes over it each t
   await expect.poll(() => document.activeElement?.closest("[role=dialog]")).not.toBeNull();
 });
 
-test.each([
-  ["Modal", Modal],
-  ["Drawer", Drawer],
-])(
-  "a step without a target that holds a %s stays still while it is closed, and lies under it while it is open",
-  async (_name, Layer) => {
-    const [opened, setOpened] = createSignal(false);
-    using page = shown(() => (
-      <Tour {...still} active data-testid="tour">
-        <Tour.Step title="Welcome">
-          <Layer
-            {...still}
-            label="Settings"
-            onClose={() => setOpened(false)}
-            opened={opened()}
-            withinPortal={false}
-          >
-            <button data-testid="save" type="button">
-              Save
-            </button>
-          </Layer>
-        </Tour.Step>
-      </Tour>
-    ));
-    await framesDrawn(5);
-    let shows = 0;
-    page.get("tour").addEventListener("toggle", ({ target, currentTarget }) => {
-      if (target === currentTarget) shows += 1;
-    });
-    await framesDrawn(10);
-    expect(shows, "how often the tour is shown again").toBe(0);
-    setOpened(true);
-    flush();
-    await framesDrawn(5);
-    expect(isOnTop(page.get("save"))).toBe(true);
-    expect(shows, "how often the tour is shown again").toBe(0);
-  },
+const staysStillThenLiesUnder = (Layer: typeof Modal | typeof Drawer) => async () => {
+  const [opened, setOpened] = createSignal(false);
+  using page = shown(() => (
+    <Tour {...still} active data-testid="tour">
+      <Tour.Step title="Welcome">
+        <Layer
+          {...still}
+          label="Settings"
+          onClose={() => setOpened(false)}
+          opened={opened()}
+          withinPortal={false}
+        >
+          <button data-testid="save" type="button">
+            Save
+          </button>
+        </Layer>
+      </Tour.Step>
+    </Tour>
+  ));
+  await framesDrawn(5);
+  let shows = 0;
+  page.get("tour").addEventListener("toggle", ({ target, currentTarget }) => {
+    if (target === currentTarget) shows += 1;
+  });
+  await framesDrawn(10);
+  expect(shows, "how often the tour is shown again").toBe(0);
+  setOpened(true);
+  flush();
+  await framesDrawn(5);
+  expect(isOnTop(page.get("save"))).toBe(true);
+  expect(shows, "how often the tour is shown again").toBe(0);
+};
+
+test(
+  "a step without a target that holds a Modal stays still while it is closed, and lies under it while it is open",
+  staysStillThenLiesUnder(Modal),
+);
+
+test(
+  "a step without a target that holds a Drawer stays still while it is closed, and lies under it while it is open",
+  staysStillThenLiesUnder(Drawer),
 );
 
 test("a Modal that covers the target of the open Tour.Tooltip gives it the focus, and Escape in it ends the tour alone, after another Tour.Tooltip has gone", async () => {

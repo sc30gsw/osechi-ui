@@ -175,7 +175,7 @@ export function DeleteDialog(props: { onAsk: () => void }) {
 - **`createBehaviour(primitive, options)`** makes one instance. `options` is a function, so a prop or a signal that it reads stays in step.
 - **`behaviour.slot(name, { props, own })`** gives the attributes, the handlers and the `ref` of one part. Spread them on an element or on a component of this library, such as `Tabs.Tab`.
   - `props` is a function that gives what the slot asks for, such as the `value` of a tab. The types say which slot needs it.
-  - `own` is a function that gives your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. Read each signal inside `props` or `own`. Your `ref` is called once for each element.
+  - `own` is a function that gives your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. Read each signal inside `props` or `own`. The `ref` that `own` gives first is called once for each element, so make a `ref` that comes from a function, such as `createClickOutside(...)`, in the body of your component and name it in `own`. One made inside `own` stops working when a value there changes.
 - **`behaviour.present(name)`** says whether the part is on the page now, for the `when` of a `Show`.
 - **`behaviour.api`** holds the methods of the instance, for your handlers. JSX does not follow what such a method returns. To show the state, take it from the option that reports it, such as `onPressedChange`, into a signal.
 - **A behaviour that the SDK lacks** is one you write with `definePrimitive`, `createRovingFocus`, `createTypeahead` and its other helpers, and give to `createBehaviour`.
@@ -224,6 +224,7 @@ With StyleX, in an app that has the StyleX plugin in its own build:
 ```tsx
 const styles = stylex.create({
   star: {
+    color: "black",
     backgroundColor: {
       default: "white",
       ":is([aria-pressed='true'])": "gold",

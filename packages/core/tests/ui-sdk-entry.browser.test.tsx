@@ -1,3 +1,4 @@
+import { createClickOutside } from "@osechi/primitives";
 import { type JSX, Portal } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
@@ -263,4 +264,41 @@ test("a class in own that changes on our Button leaves the hint beside it", asyn
     )
     .toBeLessThan(60);
   expect(hint.element().getBoundingClientRect().top).toBeGreaterThan(40);
+});
+
+test("a ref made outside own keeps hearing its element after a value in own changes", async () => {
+  const [tone, setTone] = createSignal("calm");
+  const heard: string[] = [];
+  function Watched() {
+    const behaviour = createBehaviour(tabs, () => ({ defaultValue: "one" }));
+    const tab = (value: string) => {
+      const ref = createClickOutside(() => heard.push(value));
+      return () =>
+        behaviour.slot("tab", {
+          props: () => ({ value }),
+          own: () => ({ class: tone(), ref }),
+        });
+    };
+    const [one, two] = [tab("one"), tab("two")];
+    return (
+      <>
+        <div {...behaviour.slot("root")}>
+          <div {...behaviour.slot("list")}>
+            <Button {...one()}>one</Button>
+            <button {...two()}>two</button>
+          </div>
+        </div>
+        <p>Elsewhere</p>
+      </>
+    );
+  }
+  show(() => <Watched />);
+  const elsewhere = page.getByText("Elsewhere");
+  setTone("loud");
+  flush();
+  await expect.element(page.getByRole("tab", { name: "two" })).toHaveClass("loud");
+
+  await elsewhere.click();
+
+  expect(heard.toSorted()).toEqual(["one", "two"]);
 });

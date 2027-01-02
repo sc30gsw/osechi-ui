@@ -9,6 +9,7 @@ export const titleFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { lineClamp: 2, order: 3 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

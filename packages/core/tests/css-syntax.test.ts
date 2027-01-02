@@ -99,6 +99,7 @@ test.each([
   ["a:-\\75rl(b'", "a:-\\75rl(b'')"],
   ["a:\\75 rl(b'", "a:\\75 rl(b')"],
   ["a:\u00e9url(b'", "a:\u00e9url(b'')"],
+  ["a:\u0080url(b'", "a:\u0080url(b'')"],
   ["a:_url(b'", "a:_url(b'')"],
   ["a:\u0000url(b'", "a:\u0000url(b'')"],
   ["a:#url(b'", "a:#url(b'')"],

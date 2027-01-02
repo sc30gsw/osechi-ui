@@ -43,9 +43,9 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: `        flush();
-        if (untrack(opened)) setPulled(undefined);`,
-          with: "        flush();",
+          replace: `          flush();
+          if (untrack(opened)) setPulled(undefined);`,
+          with: "          flush();",
         },
       ],
       steps: [pageRun("refuses")],

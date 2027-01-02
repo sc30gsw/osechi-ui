@@ -13,7 +13,7 @@ import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import { beside, boxOf, Orders, ownPage, sectionOf, styleOf } from "#/app-shell-scene.tsx";
-import { configuratorOf } from "#/configurator-story.tsx";
+import { configuratorOf, opensUnchanged } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -63,15 +63,9 @@ const everySection = {
   footer: { height: 56 },
 } as const;
 
-const configuratorArgs = { mode: "static" } as const;
-
 export const Configurator: Story = {
-  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
-  args: configuratorArgs,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("0 changed")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
-  },
+  ...configuratorOf(meta, { mode: "static" }),
+  play: opensUnchanged,
 };
 
 export const Default: Story = {

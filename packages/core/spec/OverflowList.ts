@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { atRest, computed, framesDrawn, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, framesDrawn, soon, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
@@ -59,7 +59,7 @@ const shownIn = (root: HTMLElement) =>
     .map((element) => element.textContent);
 
 const eventually = (root: HTMLElement, expected: readonly string[], says?: string) =>
-  expect.poll(() => shownIn(root), { message: says }).toEqual(expected);
+  soon(() => expect(shownIn(root), says).toEqual(expected));
 
 const restWidth = { now: 30 };
 
@@ -92,7 +92,7 @@ const entries: readonly Entry[] = [
     about: "prop data",
     fixture: list({ ref: reportsTheFirstSize }),
     assert: async () => {
-      await expect.poll(() => firstReport.shown).toEqual(["a", "b", "+3"]);
+      await soon(() => expect(firstReport.shown).toEqual(["a", "b", "+3"]));
     },
     status: "holds",
   },
@@ -239,7 +239,7 @@ const entries: readonly Entry[] = [
       renderOverflow: () => "more than you see here",
     }),
     assert: async ({ root }) => {
-      await expect.poll(() => root.textContent).toBe("more than you see here");
+      await soon(() => expect(root.textContent).toBe("more than you see here"));
     },
     status: "holds",
   },
@@ -255,7 +255,7 @@ const entries: readonly Entry[] = [
       ],
     }),
     assert: async ({ root }) => {
-      await expect.poll(() => shownIn(root).filter(Boolean)).toEqual(["a"]);
+      await soon(() => expect(shownIn(root).filter(Boolean)).toEqual(["a"]));
     },
     status: "holds",
   },
@@ -265,7 +265,7 @@ const entries: readonly Entry[] = [
     about: "prop renderOverflow",
     fixture: list({ renderOverflow: () => null, w: 140 }),
     assert: async ({ root }) => {
-      await expect.poll(() => shownIn(root).filter(Boolean)).toEqual(["a", "b", "c"]);
+      await soon(() => expect(shownIn(root).filter(Boolean)).toEqual(["a", "b", "c"]));
     },
     status: "holds",
   },
@@ -341,7 +341,7 @@ const entries: readonly Entry[] = [
     }),
     assert: async ({ root }) => {
       await eventually(root, ["+3"]);
-      await expect.poll(() => root.querySelectorAll("svg").length).toBe(2);
+      await soon(() => expect(root.querySelectorAll("svg").length).toBe(2));
     },
     status: "holds",
   },
@@ -387,7 +387,7 @@ const entries: readonly Entry[] = [
       ],
     }),
     assert: async ({ root }) => {
-      await expect.poll(() => shownIn(root).filter(Boolean)).toEqual(["a", "b", "+3"]);
+      await soon(() => expect(shownIn(root).filter(Boolean)).toEqual(["a", "b", "+3"]));
     },
     status: "holds",
   },
@@ -425,7 +425,7 @@ const entries: readonly Entry[] = [
       await atRest();
       drawnTimes.e = 0;
       update({ data: anew() });
-      await expect.poll(() => drawnTimes.e, { message: "without" }).toBeGreaterThan(0);
+      await soon(() => expect(drawnTimes.e, "without").toBeGreaterThan(0));
     },
     status: "holds",
   },

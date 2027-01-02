@@ -32,7 +32,7 @@ import { defaultsOf, extend, type WithDefaults, withDefaults, withProps } from "
 import type { PopoverOwnProps } from "#/src/popover-base.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { Popover } from "#/src/popover.tsx";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, isFlushing } from "#/src/shown-value.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { classesOf } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -136,6 +136,7 @@ const mayComeDuringAnUpdate = ({ isTrusted, type }: Event) =>
   !isTrusted || /^(?:focus|blur)/.test(type);
 
 function landUnlessUpdating(): void {
+  if (isFlushing()) return;
   if (window.event === undefined || !mayComeDuringAnUpdate(window.event)) flush();
 }
 

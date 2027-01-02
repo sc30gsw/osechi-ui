@@ -11,7 +11,7 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, whileFlushing } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating, type FloatingPoint } from "#/src/create-floating.ts";
 import {
@@ -41,6 +41,7 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
+import { usePopoverGroup } from "#/src/popover-group.tsx";
 import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
@@ -73,7 +74,7 @@ export type PopoverOwnProps = {
   opened?: boolean;
   /** Whether the dropdown starts open while `opened` is not given. */
   defaultOpened?: boolean;
-  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside or Escape asks for. A change the app makes to `opened` does not call it. */
+  /** Called with the state a press on the target, a right click on `Popover.ContextMenu`, a press outside, Escape or the opening of another `Popover` of its `Popover.Group` asks for. A change the app makes to `opened` does not call it. */
   onChange?: (opened: boolean) => void;
   /** Called each time the dropdown opens, whoever opens it. */
   onOpen?: () => void;
@@ -131,7 +132,7 @@ export type PopoverOwnProps = {
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;
-  /** Gives focus back to where it was when the dropdown closes. Focus that the user or a handler has moved to another element outside the dropdown stays there. */
+  /** Gives focus back to where it was, each time the dropdown closes, unless its `Popover.Group` closes it for another one. With `opened`, the app has to close it in the same update for that. Focus that the user or a handler has moved to another element outside the dropdown stays there. */
   returnFocus?: boolean;
   /** Keeps the dropdown in the document while it is closed. */
   keepMounted?: boolean;
@@ -288,9 +289,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const reopening = enterFromWhereItIs(shown, floating.dropdown);
 
+  let closedByGroup = false;
   const giveFocusBack = createFocusReturn({
     opened: shown,
-    shouldReturnFocus: () => props.returnFocus,
+    shouldReturnFocus: () => props.returnFocus && !closedByGroup,
     surface: floating.dropdown,
   });
 
@@ -324,6 +326,22 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     ]);
     return true;
   };
+
+  const group = usePopoverGroup();
+  const member = {
+    close: () => {
+      closedByGroup = untrack(() => whileFlushing(() => ask("group-close")));
+      queueMicrotask(() => {
+        if (untrack(shown)) closedByGroup = false;
+      });
+    },
+  };
+  createEffect(createMemo(shown), (isOpen) => {
+    if (!isOpen) return;
+    closedByGroup = false;
+    group?.opened(member);
+    return () => group?.left(member);
+  });
 
   const contextAreas = new Set<EventTarget>();
   const isContextPress = (event: Event) =>

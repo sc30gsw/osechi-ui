@@ -51,16 +51,10 @@ async function inReviewedRepository(
   });
 }
 
-test("the body names the commit that the review's checkout held, also after later commits, and the newest review once it is recorded, which needs the rules tests to have passed on that commit", async () => {
+test("the body names the commit that the review's checkout held, also after later commits, and the newest review once it is recorded", async () => {
   await inReviewedRepository(async ({ root, checkout, commit, verification }) => {
     const reviewed = gitIn(["rev-parse", "HEAD"], { cwd: checkout }).slice(0, 9);
     const later = commit("later");
-    expect(await verification()).toBe("Ran.\n");
-
-    expect(record(checkout, "comment-sicko")).toMatchObject({
-      status: 1,
-      stderr: expect.stringContaining("The rules tests have not passed on this commit"),
-    });
     expect(await verification()).toBe("Ran.\n");
 
     keepRulesPassed(checkout);
@@ -71,7 +65,6 @@ test("the body names the commit that the review's checkout held, also after late
     );
 
     gitIn(["checkout", "-q", "--detach", later], { cwd: checkout });
-    expect(record(checkout, "comment-sicko").status).toBe(1);
     keepRulesPassed(checkout);
     record(checkout, "comment-sicko");
     expect(await verification()).toContain(`comment-sicko: clean at ${later.slice(0, 9)}\n`);
@@ -102,5 +95,20 @@ test("a review is recorded only in a checkout that holds one commit and nothing 
       stderr: expect.stringContaining("changes that are in no commit"),
     });
     expect(await verification()).toBe("Ran.\n");
+  });
+});
+
+test("a review is recorded only on a commit that the rules tests passed on", async () => {
+  await inReviewedRepository(async ({ checkout, commit }) => {
+    const refused = {
+      status: 1,
+      stderr: expect.stringContaining("The rules tests have not passed on this commit"),
+    };
+    expect(record(checkout, "comment-sicko")).toMatchObject(refused);
+    keepRulesPassed(checkout);
+    expect(record(checkout, "comment-sicko").status).toBe(0);
+
+    gitIn(["checkout", "-q", "--detach", commit("later")], { cwd: checkout });
+    expect(record(checkout, "comment-sicko")).toMatchObject(refused);
   });
 });

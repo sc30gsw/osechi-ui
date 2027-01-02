@@ -1,21 +1,22 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, globSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import semver from "semver";
 import { browserType, engineNames } from "#/scripts/browser-engines.ts";
 import { git, gitRun } from "#/scripts/git.ts";
-import { mainRef } from "#/scripts/pull-request-check/base.ts";
+import { baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
 import {
-  type Execute,
   executeIn,
-  type FailedOnBase,
   failedOnBaseIn,
+  judged,
+  type Machine,
 } from "#/scripts/pull-request-check/execute.ts";
 import { problemsOf } from "#/scripts/pull-request-check/record.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { keepRulesPassed, rulesHavePassed } from "#/scripts/review-record.ts";
+import { changedSince } from "#/scripts/story-spec-affected.ts";
 
 export type ReviewCheckoutProbe = {
   readonly worktree: string;
@@ -67,32 +68,28 @@ export function formatReviewCheckoutReport(probe: ReviewCheckoutProbe): string {
   ].join("\n");
 }
 
-export async function rulesProblemsIn(
+export async function rulesProblems(
   worktree: string,
-  execute: Execute,
-  failedOnBase: FailedOnBase,
+  machine: Machine,
+  changed: readonly string[],
 ): Promise<string[]> {
-  const folder = "tests/rules";
-  const files = readdirSync(join(worktree, folder))
-    .filter((name) => name.endsWith(".test.ts"))
-    .map((name) => `${folder}/${name}`);
-  const check = { id: "rules", files } as const;
-  const seen = await execute(check);
-  const failed = seen.tests.filter(({ state }) => state === "failed").map(({ file }) => file);
-  const known = failed.length === 0 ? [] : await failedOnBase(check, [...new Set(failed)]);
-  return problemsOf(seen, known);
-}
-
-async function provedRules(worktree: string): Promise<string[]> {
   if (rulesHavePassed(worktree)) return [];
-  const base = git(["merge-base", mainRef, "HEAD"], { cwd: worktree }).trim();
-  const problems = await rulesProblemsIn(
-    worktree,
-    executeIn(worktree, base),
-    failedOnBaseIn(worktree, base),
-  );
+  const files = globSync("tests/rules/**/*.test.ts", { cwd: worktree }).sort();
+  const { seen, known } = await judged({ id: "rules", files }, machine, changed);
+  const problems = problemsOf(seen, known);
   if (problems.length === 0) keepRulesPassed(worktree);
   return problems;
+}
+
+function rulesProblemsSinceMain(worktree: string): Promise<string[]> {
+  const main = baseNamed("main", "origin");
+  fetchBase(worktree, main);
+  const base = git(["merge-base", main.ref, "HEAD"], { cwd: worktree }).trim();
+  const machine = {
+    execute: executeIn(worktree, base),
+    failedOnBase: failedOnBaseIn(worktree, base),
+  };
+  return rulesProblems(worktree, machine, changedSince(base, worktree));
 }
 
 function requiredNodeRangeOf(root: string): string {
@@ -138,7 +135,7 @@ async function main(): Promise<void> {
   };
   console.log(formatReviewCheckoutReport(probe));
   const problems = reviewCheckoutProblems(probe);
-  if (problems.length === 0) problems.push(...(await provedRules(worktree)));
+  if (problems.length === 0) problems.push(...(await rulesProblemsSinceMain(worktree)));
   for (const problem of problems) console.error(problem);
   process.exit(problems.length === 0 ? 0 : 1);
 }

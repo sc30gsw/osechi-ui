@@ -1,5 +1,6 @@
 import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
-import { headOnSource } from "#/scripts/pull-request-check/forge.ts";
+import { headOnSource, runOnSource } from "#/scripts/pull-request-check/forge.ts";
+import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import {
   type PullRequest,
   type SourceCopy,
@@ -28,6 +29,14 @@ function sourceCopyOf(pull: PullRequest): SourceCopy {
   if (headSha === undefined) return { kind: "absent" };
   if (headSha === pull.headSha) return { kind: "same" };
   return { kind: holdsOnGithub(pull, headSha) ? "behind" : "apart", headSha };
+}
+
+function hasRecord({ headSha, baseRef, headRef }: PullRequest): boolean {
+  const checked = { head: headSha, base: baseRef };
+  return (
+    keptFor(process.cwd(), checked) !== undefined ||
+    runOnSource(process.cwd(), checked, headRef) !== undefined
+  );
 }
 
 function main(args: readonly string[]): number {
@@ -59,8 +68,11 @@ function main(args: readonly string[]): number {
       owners,
       required,
       runs: parseCheckRuns(
-        ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
+        ghApiPages(
+          `repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?filter=all&per_page=100`,
+        ),
       ),
+      recorded: required.length === 0 && pull.state === "open" && hasRecord(pull),
       copy: sourceCopyOf(pull),
     });
     const text = describeStatus(status);

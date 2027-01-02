@@ -14,6 +14,7 @@ export const gridFixtures = {
       gap: { base: "xs", md: "xl" },
       children: "Content",
     },
+    keptOff: { columns: 6, grow: true },
   },
   GridCol: {
     tag: "div",
@@ -22,6 +23,7 @@ export const gridFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { span: { base: 12, md: 6 }, children: "Content" },
+    keptOff: { offset: 1 },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

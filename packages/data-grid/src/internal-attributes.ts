@@ -30,6 +30,8 @@ function isKeyTaken(event: Event): boolean {
   );
 }
 
+export type GridAttributes<Data extends RowData> = ReturnType<typeof createGridAttributes<Data>>;
+
 export function createGridAttributes<Data extends RowData>(
   grid: Grid<Data, GridFeatureProps<Data>>,
 ) {

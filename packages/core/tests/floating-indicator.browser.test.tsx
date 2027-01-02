@@ -6,7 +6,8 @@ import type * as Library from "#/src/index.ts";
 import { atRest, ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Button, FloatingIndicator } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, FloatingIndicator, OsechiProvider } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -772,6 +773,50 @@ test("in a browser without ResizeObserver it still slides to its target and lies
   page.choose("three");
   await atRest();
   expect(page.offBy()).toBeLessThan(0.1);
+});
+
+test("it jumps in a test environment", () => {
+  const [target, setTarget] = createSignal<HTMLElement>();
+  const [parent, setParent] = createSignal<HTMLElement>();
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <OsechiProvider env="test">
+        <div ref={setParent} style={{ position: "relative" }}>
+          <button ref={setTarget}>Target</button>
+          <FloatingIndicator
+            data-testid="indicator"
+            target={target()}
+            parent={parent()}
+            transitionDuration={400}
+          />
+        </div>
+      </OsechiProvider>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  const drawn = host.querySelector("[data-testid=indicator]");
+  expect(drawn && getComputedStyle(drawn).transitionDuration).toMatch(/^0s/);
+});
+
+test("none of its own props is an attribute of its element", () => {
+  const page = mounted({ displayAfterTransitionEnd: true }, "one");
+  const written = page.drawn().getAttributeNames();
+  for (const prop of [
+    "target",
+    "parent",
+    "transitionDuration",
+    "displayAfterTransitionEnd",
+    "onTransitionStart",
+    "onTransitionEnd",
+  ] satisfies (keyof Library.FloatingIndicatorProps)[]) {
+    expect(written).not.toContain(prop.toLowerCase());
+  }
 });
 
 test("it lies on a target that is outside its parent", async () => {

@@ -9,6 +9,7 @@ export const colorSwatchFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { color: "#ff00ff", children: "Content" },
+    keptOff: { withShadow: true },
     keptPartStyles: {
       colorOverlay: {
         "--osechic-swatch-color": "#ff00ff",

@@ -536,6 +536,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the element's style when a change has settled, so the engine has started the transitions it then waits for or cancels",
   },
   {
+    file: "packages/core/src/compare-slider-pointer.ts",
+    reason:
+      "it reads where the slider lies at each move of the mouse, so that the divider goes under the pointer",
+  },
+  {
     file: "packages/core/src/cascader-hover.ts",
     reason:
       "it reads where the next column stands each time the pointer moves on its way to it, to keep that way open",
@@ -1101,6 +1106,14 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     value: '"none"',
     alone: true,
     reason: "the area has the focus and its thumb draws the ring, where the colour is",
+  },
+  {
+    file: "packages/core/src/CompareSlider.tsx",
+    property: "outlineStyle",
+    value: '{default:"none",":has(>*>[data-hidden]:focus-visible)":"solid"}',
+    alone: false,
+    reason:
+      "without its handle the divider has nothing to draw a ring around, so the whole slider takes it while the unseen handle has the focus of the keyboard",
   },
   {
     file: "packages/core/src/color-slider-look.ts",

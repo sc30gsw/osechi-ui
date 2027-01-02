@@ -53,6 +53,7 @@ export { ComboboxHeader, type ComboboxHeaderProps } from "#/src/ComboboxHeader.t
 export { ComboboxOption, type ComboboxOptionProps } from "#/src/ComboboxOption.tsx";
 export { ComboboxOptions, type ComboboxOptionsProps } from "#/src/ComboboxOptions.tsx";
 export { ComboboxSearch, type ComboboxSearchProps } from "#/src/ComboboxSearch.tsx";
+export { CompareSlider, type CompareSliderProps } from "#/src/CompareSlider.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { DataList, type DataListProps } from "#/src/DataList.tsx";
 export { DataListItem, type DataListItemProps } from "#/src/DataListItem.tsx";
@@ -174,6 +175,7 @@ export { Persona, type PersonaProps } from "#/src/Persona.tsx";
 export { PersonaAvatar, type PersonaAvatarProps } from "#/src/PersonaAvatar.tsx";
 export { PersonaPresence, type PersonaPresenceProps } from "#/src/PersonaPresence.tsx";
 export { PersonaText, type PersonaTextProps } from "#/src/PersonaText.tsx";
+export { PhoneInput, type PhoneInputProps } from "#/src/PhoneInput.tsx";
 export { Pill, type PillProps } from "#/src/Pill.tsx";
 export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PillsInput, type PillsInputProps } from "#/src/PillsInput.tsx";
@@ -538,6 +540,8 @@ export {
 } from "#/src/persona-presence.ts";
 export { type PersonaSize } from "#/src/persona-size.ts";
 export { type PersonaTextLevel } from "#/src/persona-text-level.ts";
+export { type PhoneInputCountryData } from "#/src/phone-countries.ts";
+export { type PhoneInputChangeDetails } from "#/src/phone-value.ts";
 export { type PillSize } from "#/src/pill-sizes.ts";
 export { type RenderedPill } from "#/src/pills-control.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";

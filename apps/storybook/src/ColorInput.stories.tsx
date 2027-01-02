@@ -39,12 +39,12 @@ const sideOfTheLoader = (canvasElement: HTMLElement) =>
 
 function pickedAs(format: NonNullable<ColorInputProps["format"]>, text: string) {
   return {
-    args: { format, defaultValue: "#ff0000" },
+    args: { format, defaultValue: "#800000" },
     play: async ({ canvas }: { readonly canvas: Canvas }) => {
       await open(canvas);
       const area = sliders()[0] as HTMLElement;
-      const { left, top, width } = area.getBoundingClientRect();
-      await fireEvent.mouseDown(area, { clientX: left + width / 2, clientY: top });
+      const { right, top } = area.getBoundingClientRect();
+      await fireEvent.mouseDown(area, { clientX: right + 1, clientY: top - 1 });
       await waitFor(() => expect(area.querySelector("[data-dragging]")).not.toBeNull());
       await fireEvent.mouseUp(document);
       await waitFor(() => expect(fieldIn(canvas)).toHaveValue(text));
@@ -252,33 +252,33 @@ export const OwnDropdown: Story = {
 };
 
 export const Hex: Story = {
-  ...pickedAs("hex", "#ff8080"),
-  play: pickedAs("hex", "#ff8080").play,
+  ...pickedAs("hex", "#ff0000"),
+  play: pickedAs("hex", "#ff0000").play,
 };
 
 export const HexWithOpacity: Story = {
-  ...pickedAs("hexa", "#ff8080ff"),
-  play: pickedAs("hexa", "#ff8080ff").play,
+  ...pickedAs("hexa", "#ff0000ff"),
+  play: pickedAs("hexa", "#ff0000ff").play,
 };
 
 export const Rgb: Story = {
-  ...pickedAs("rgb", "rgb(255, 128, 128)"),
-  play: pickedAs("rgb", "rgb(255, 128, 128)").play,
+  ...pickedAs("rgb", "rgb(255, 0, 0)"),
+  play: pickedAs("rgb", "rgb(255, 0, 0)").play,
 };
 
 export const Rgba: Story = {
-  ...pickedAs("rgba", "rgba(255, 128, 128, 1)"),
-  play: pickedAs("rgba", "rgba(255, 128, 128, 1)").play,
+  ...pickedAs("rgba", "rgba(255, 0, 0, 1)"),
+  play: pickedAs("rgba", "rgba(255, 0, 0, 1)").play,
 };
 
 export const Hsl: Story = {
-  ...pickedAs("hsl", "hsl(0, 100%, 75%)"),
-  play: pickedAs("hsl", "hsl(0, 100%, 75%)").play,
+  ...pickedAs("hsl", "hsl(0, 100%, 50%)"),
+  play: pickedAs("hsl", "hsl(0, 100%, 50%)").play,
 };
 
 export const Hsla: Story = {
-  ...pickedAs("hsla", "hsla(0, 100%, 75%, 1)"),
-  play: pickedAs("hsla", "hsla(0, 100%, 75%, 1)").play,
+  ...pickedAs("hsla", "hsla(0, 100%, 50%, 1)"),
+  play: pickedAs("hsla", "hsla(0, 100%, 50%, 1)").play,
 };
 
 const input = inputStories({

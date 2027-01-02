@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const compareSliderFixtures = {
   CompareSlider: {
+    outOfAnAgentsReach: "a slider",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

@@ -207,8 +207,7 @@ describe("the Carousel section in a freshly hydrated page", () => {
     if (browser.name === "chromium") {
       const session = await page.context().newCDPSession(page);
       await session.send("Emulation.setDeviceMetricsOverride", {
-        width: 400,
-        height: 800,
+        ...(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))),
         deviceScaleFactor: 1,
         mobile: true,
       });

@@ -44,6 +44,12 @@ export const colorInputFixtures = {
       "swatch",
     ],
     drawnBy: { colorPreview: "ColorSwatch" },
+    keptStylesOutsideParts: {
+      "osechi-ColorSwatch-colorOverlay": {
+        "--osechic-swatch-color": "#fff",
+        "background-color": "var(--osechic-swatch-color)",
+      },
+    },
     controlPart: "input",
     wraps: "InputBase",
   },

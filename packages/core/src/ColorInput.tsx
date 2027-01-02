@@ -56,8 +56,8 @@ const styles = stylex.create({
     },
   },
   dropdown: { paddingBlock: "0.5rem", paddingInline: "0.5rem" },
-  colorPreview: {},
-  eyeDropperButton: {},
+  colorPreview: { aspectRatio: "1", flex: "0 0 var(--ci-preview-size)" },
+  eyeDropperButton: { flex: "0 0 var(--ci-button-size)" },
   eyeDropperIcon: {
     height: "var(--ci-eye-dropper-icon-size)",
     width: "var(--ci-eye-dropper-icon-size)",
@@ -270,7 +270,7 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
               <ColorSwatch
                 {...part("colorPreview")}
                 unstyled={props.unstyled}
-                size="var(--ci-preview-size)"
+                size="auto"
                 color={isColorValid(text()) ? convertHsvaTo("rgba", parseColor(text())) : "#fff"}
               />
             </Show>

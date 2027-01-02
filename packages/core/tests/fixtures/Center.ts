@@ -9,6 +9,7 @@ export const centerFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { inline: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

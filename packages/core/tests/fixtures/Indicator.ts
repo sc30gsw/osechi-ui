@@ -5,6 +5,12 @@ export const indicatorFixtures = {
   Indicator: {
     tag: "div",
     booleanAttribute: "hidden",
+    stateMarks: [
+      {
+        props: { processing: true, withBorder: true },
+        marks: ["data-processing", "data-with-border"],
+      },
+    ],
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true, label: true },

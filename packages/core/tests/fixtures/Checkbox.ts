@@ -11,6 +11,19 @@ export const checkboxFixtures = {
     props: { label: "Label", description: "Hint", error: "Err" },
     keptOff: { icon: () => "x", indeterminate: true, withErrorStyles: true },
     controlPart: "input",
+    takesAPressBeforeItHydrates: true,
+    stateMarks: [
+      {
+        props: { disabled: true, error: "Err", indeterminate: true, withErrorStyles: true },
+        marks: [
+          "data-disabled",
+          "data-drawn",
+          "data-error",
+          "data-indeterminate",
+          "data-with-error-styles",
+        ],
+      },
+    ],
   },
   CheckboxCard: {
     tag: "button",
@@ -65,6 +78,7 @@ export const checkboxFixtures = {
     elementProps: {},
     props: { checked: true },
     keptOff: { disabled: true, icon: () => "x", indeterminate: true },
+    stateMarks: [{ props: {}, marks: ["data-drawn"] }],
     standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

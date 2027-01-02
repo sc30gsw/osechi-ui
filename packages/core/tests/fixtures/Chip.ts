@@ -15,6 +15,7 @@ export const chipFixtures = {
       wrapperProps: { title: "Chip" },
     },
     controlPart: "input",
+    takesAPressBeforeItHydrates: true,
   },
   ChipGroup: {
     tag: "div",

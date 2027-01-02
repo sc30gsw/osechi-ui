@@ -9,6 +9,12 @@ export const indicatorFixtures = {
     polymorphic: false,
     elementProps: { children: true, label: true },
     props: { children: "Content", label: "3" },
+    stateMarks: [
+      {
+        props: { processing: true, withBorder: true },
+        marks: ["data-processing", "data-with-border"],
+      },
+    ],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

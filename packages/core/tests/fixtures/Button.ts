@@ -11,6 +11,7 @@ export const buttonFixtures = {
     props: { children: "Label", leftSection: "L", rightSection: "R", loading: true },
     keptOff: { fullWidth: true, loaderProps: {} },
     drawings: [{ loading: true }],
+    stateMarks: [{ props: { loading: true }, marks: ["data-loading"] }],
   },
   ButtonGroup: {
     tag: "div",

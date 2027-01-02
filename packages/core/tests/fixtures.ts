@@ -71,6 +71,11 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   namesAPart?: readonly string[];
   controlOwner?: ComponentName;
+  takesAPressBeforeItHydrates?: true;
+  stateMarks?: readonly {
+    readonly props: Partial<PropsOf<Component>>;
+    readonly marks: readonly `data-${string}`[];
+  }[];
   wraps?: string;
   paintsAColor?: true;
   containerInsideRoot?: true;

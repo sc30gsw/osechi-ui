@@ -15,7 +15,7 @@
     "library": "@osechi/core",
     "dependency": "@ui-sdk/core",
     "seam": "packages/core/src/headless.ts",
-    "handedOnBy": "packages/core/src/ui-sdk.ts",
+    "handedOnBy": ["packages/core/src/ui-sdk.ts", "packages/core/src/testing.ts"],
     "reason": "Keyboard, focus, selection and ARIA for composite widgets, in three engines, instead of writing them here."
   },
   {

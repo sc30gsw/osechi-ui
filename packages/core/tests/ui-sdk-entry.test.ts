@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import * as sdkTestTools from "@ui-sdk/core/testing";
+import * as testTools from "#/dist/testing.js";
 import * as entry from "#/dist/ui-sdk.js";
 
 const sdk = join(import.meta.dirname, "../node_modules/@ui-sdk/core/package.json");
@@ -27,4 +29,11 @@ test("the ui-sdk entry hands on every name of every module of the SDK, but for t
 
   expect(modules.map(([name]) => name)).toEqual(expect.arrayContaining(leftOut));
   expect(missing.flat()).toEqual([]);
+});
+
+test("the testing entry hands on every test tool of the SDK, and adds checkAgentReach", () => {
+  const { checkAgentReach, ...handedOn } = testTools;
+
+  expect(checkAgentReach).toBeTypeOf("function");
+  expect(handedOn).toMatchObject({ ...sdkTestTools });
 });

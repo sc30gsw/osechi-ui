@@ -93,6 +93,12 @@
       "solid": "./dist/ui-sdk.js",
       "default": "./dist/ui-sdk.js"
     },
+    "./testing": {
+      "osechi-source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "solid": "./dist/testing.js",
+      "default": "./dist/testing.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./styles/*.css": "./dist/styles/*.css",
     "./tailwind.css": "./dist/tailwind.css"

@@ -91,6 +91,11 @@ const styles = stylex.create({
       default: opaque,
       "[data-fade-top]": fadeTowards("top"),
     },
+    "--scrollarea-room-after": {
+      default: "0px",
+      [`${makesRoomBeside}:not([data-vertical-scrollbar-position])`]: room,
+    },
+    "--scrollarea-room-below": { default: "0px", [makesRoomBelow]: room },
     "--scrollarea-scrollbar-z-index": "initial",
     boxSizing: "border-box",
     height: "100%",
@@ -111,11 +116,12 @@ const styles = stylex.create({
     overscrollBehavior: "var(--scrollarea-over-scroll-behavior, auto)",
     paddingBottom: {
       default: null,
-      [makesRoomBelow]: room,
+      [makesRoomBelow]: "var(--scrollarea-room-below)",
     },
     paddingInlineEnd: {
       default: null,
-      [`${makesRoomBeside}:not([data-vertical-scrollbar-position])`]: room,
+      [`${makesRoomBeside}:not([data-vertical-scrollbar-position])`]:
+        "var(--scrollarea-room-after)",
     },
     paddingLeft: {
       default: null,

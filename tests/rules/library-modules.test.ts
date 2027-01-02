@@ -557,6 +557,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads where the target of an indicator lies in its parent as it is chosen, as it or the parent is resized, and when the children or the direction of the page change or a transition around the parent ends",
   },
   {
+    file: "packages/core/src/marquee-copies.ts",
+    reason:
+      "it reads the length of the content and the room around it when either changes its size, to know how many copies fill it",
+  },
+  {
     file: "packages/core/src/measured-style.ts",
     reason:
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
@@ -639,6 +644,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/data-grid/src/internal-column-resize.ts",
     reason:
       "it reads where the edge of the header is at each step of a drag, after the page has the new width, so that the guide stands on it",
+  },
+  {
+    file: "packages/data-grid/src/internal-sticky-layout.ts",
+    reason:
+      "it reads how far the columns are scrolled at each scroll and each change of size, to tell which pinned side has columns under it",
   },
 ];
 

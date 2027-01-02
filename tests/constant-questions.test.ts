@@ -56,6 +56,18 @@ test("a list of refs that StrykerJS put in a condition is still read where a cha
   expect(await compiled(withQuestionsThatNeverChange(wrapped))).not.toMatch(readInTheComponent);
 });
 
+test("a ref of a component that StrykerJS put in a condition still gets the element, beside props given together", async () => {
+  const ref = (value: string) => code(`<Box {...given} ref={${value}} />`);
+  const wrapped = ref(
+    `stryMutAct_9("1") ? () => undefined : (stryCov_9("1"), (element) => keep(element))`,
+  );
+  const givesARef = /\bref: /;
+
+  expect(await compiled(wrapped)).not.toMatch(givesARef);
+  expect(await compiled(ref("(element) => keep(element)"))).toMatch(givesARef);
+  expect(await compiled(withQuestionsThatNeverChange(wrapped))).toMatch(givesARef);
+});
+
 test("each question still reaches StrykerJS each time the code runs, and gets its answer", () => {
   const code = withQuestionsThatNeverChange(
     `read = () => {

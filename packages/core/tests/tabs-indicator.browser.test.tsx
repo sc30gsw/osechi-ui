@@ -455,6 +455,56 @@ test("a slide starts on the old tab after the app made its tabs again", async ()
   expect(Math.min(...lefts)).toBeLessThan(to - 1);
 });
 
+function leavingTab() {
+  const [shown, setShown] = createSignal(true);
+  return {
+    third: () => (
+      <Show when={shown()}>
+        <library.Tabs.Tab value="three">Three</library.Tabs.Tab>
+      </Show>
+    ),
+    leave: () => {
+      setShown(false);
+      flush();
+    },
+  };
+}
+
+test("the mark still slides once another tab has left", async () => {
+  const { third, leave } = leavingTab();
+  const page = plainTabs({}, third);
+  slow(page.host);
+  leave();
+  page.two.click();
+  flush();
+  await expect.poll(() => page.marks().length).toBe(1);
+});
+
+test("a Tabs.Indicator keeps the colour of its tab once another tab has left", () => {
+  const { third, leave } = leavingTab();
+  const page = plainTabs({ defaultValue: "two" }, () => [third(), <library.Tabs.Indicator />]);
+  const colour = () => page.marks()[0]?.style.getPropertyValue("--tabs-color");
+  const before = colour();
+  expect(before).toBeTruthy();
+  leave();
+  expect(colour()).toBe(before);
+});
+
+test("nothing slides to the tab selected after none was", async () => {
+  const [value, setValue] = createSignal<string | null>("one");
+  const page = plainTabs({
+    get value() {
+      return value();
+    },
+  });
+  slow(page.host);
+  for (const next of [null, "two"]) {
+    setValue(next);
+    flush();
+    expect(page.marks(), String(next)).toEqual([]);
+  }
+});
+
 test("a tab the app adds and selects at once takes the slide from the old tab", async () => {
   const [value, setValue] = createSignal("two");
   const [rows, setRows] = createSignal<readonly string[]>([]);
@@ -567,6 +617,7 @@ for (const [name, render] of Object.entries(drawnByTheTab)) {
     slow(page.host);
     page.two.click();
     flush();
+    expect(page.marks()).toEqual([]);
     await new Promise(requestAnimationFrame);
     expect(page.marks()).toEqual([]);
     expect(page.two.hasAttribute("data-indicated")).toBe(false);

@@ -41,6 +41,17 @@ export const scrollAreaFixtures = {
     props: { children: "Content", type: "always" },
     behaviourWrites,
     behaviourWritesUnstyled,
+    keptOff: {
+      offsetScrollbars: true,
+      overscrollBehavior: "none",
+      scrollFade: true,
+      scrollHideDelay: 1,
+      scrollbars: "y",
+      startScrollPosition: { x: 0, y: 0 },
+      type: "always",
+      verticalScrollbarPosition: "left",
+      viewportProps: {},
+    },
   },
   ScrollAreaAutosize: {
     tag: "div",

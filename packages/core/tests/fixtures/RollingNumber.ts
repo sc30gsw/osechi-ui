@@ -10,6 +10,18 @@ export const rollingNumberFixtures = {
     behaviourWrites: { digitColumn: ["--rn-digit-offset", "--rn-roll-from", "--rn-roll-to"] },
     elementProps: {},
     props: { value: 1234.5 },
+    keptOff: {
+      animationDuration: 100,
+      decimalScale: 2,
+      decimalSeparator: ",",
+      fixedDecimalScale: true,
+      prefix: "$",
+      suffix: "%",
+      tabularNumbers: true,
+      thousandSeparator: ".",
+      value: 1,
+      withLiveRegion: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

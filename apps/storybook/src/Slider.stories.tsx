@@ -3,6 +3,7 @@ import { For } from "solid-js";
 import { expect, fireEvent, fn, userEvent, waitFor, type within } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { drawnUntil } from "#/popover-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 type Canvas = ReturnType<typeof within>;
@@ -131,7 +132,10 @@ export const LabelTransition: Story = {
   args: { labelTransitionProps: { transition: "pop", duration: 150 } },
   play: async ({ canvas }) => {
     await userEvent.tab();
-    await expect(await canvas.findByText("40")).toBeInTheDocument();
+    await drawnUntil(
+      () => thumbIn(canvas).textContent === "40",
+      "the thumb with the focus shows no label",
+    );
   },
 };
 

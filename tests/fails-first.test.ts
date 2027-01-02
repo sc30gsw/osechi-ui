@@ -428,6 +428,48 @@ test(
 );
 
 test(
+  "a fix is judged when its revert is taken back, when only another branch reverts it, and when its one revert is that of a twin",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const provesNothing = { "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }) };
+    const takeBack = (git: (...args: string[]) => string, message: string) => {
+      git("revert", "--no-commit", "HEAD");
+      git("commit", "--quiet", "--message", message);
+      return git("rev-parse", "HEAD").trim();
+    };
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      commit("fix: a", { "src/a.ts": "fixed\n", ...provesNothing });
+      takeBack(git, "revert: a");
+      const back = takeBack(git, 'Revert "revert: a"');
+      expect(check(base, back)).toMatchObject({ status: 1, flagged: ["fix: a"] });
+    });
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      const side = commit("fix: a on the side", { "src/a.ts": "fixed\n", ...provesNothing });
+      git("checkout", "--quiet", "--detach", base);
+      commit("fix: a", { "src/a.ts": "fixed\n", ...provesNothing });
+      takeBack(git, "revert: a");
+      git("merge", "--quiet", "--no-ff", "--message", "merge the side", side);
+      const head = git("rev-parse", "HEAD").trim();
+      expect(check(base, head)).toMatchObject({ status: 1, flagged: ["fix: a on the side"] });
+    });
+    const block = "start\none\ntwo\nbroken\nthree\nfour\nend\n";
+    const mended = block.replace("broken", "fixed");
+    await inScratchRepository(
+      { ...brokenSources, "src/a.ts": block + block },
+      ({ base, commit, git, check }) => {
+        commit("test: b", provesNothing);
+        commit("fix: the first a", { "src/a.ts": mended + block, "tests/c.test.ts": "" });
+        git("rm", "--quiet", "tests/c.test.ts");
+        git("commit", "--quiet", "--message", "chore: no c");
+        commit("fix: the second a", { "src/a.ts": mended + mended, "tests/c.test.ts": "" });
+        const head = takeBack(git, "revert: the second a");
+        expect(check(base, head).flagged).toEqual(["fix: the first a"]);
+      },
+    );
+  },
+);
+
+test(
   "the parent runs until its first failure in Chromium, and in every engine only when that proves nothing",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {

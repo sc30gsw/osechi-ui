@@ -1,5 +1,14 @@
 import { matchesGlob } from "node:path";
-import { type Commit, commitsBetween, git, hunksOf, isMerge } from "#/scripts/git.ts";
+import {
+  type Commit,
+  commitsBetween,
+  git,
+  gitFailure,
+  gitRun,
+  gitRunBytes,
+  hunksOf,
+  isMerge,
+} from "#/scripts/git.ts";
 
 export const testFiles = "**/*.test.{ts,tsx,mjs}";
 const typeTestFiles = "**/*-types.test.{ts,tsx}";
@@ -65,21 +74,29 @@ export function nonMergeFixesBetween(
 const wholeDiff = ["diff-tree", "-p", "--binary", "--no-renames", "--no-ext-diff", "--no-textconv"];
 
 function contentOfDiff(from: string, to: string): string | undefined {
-  const diff = Buffer.from(git([...wholeDiff, from, to]));
-  return git(["patch-id", "--verbatim"], { input: diff }).split(" ")[0] || undefined;
+  const args = [...wholeDiff, from, to];
+  const { stdout, ...run } = gitRunBytes(args);
+  if (run.status !== 0) throw gitFailure(args, { ...run, stdout: "" });
+  return git(["patch-id", "--verbatim"], { input: stdout }).split(" ")[0] || undefined;
 }
 
+const isBefore = (sha: string, later: string) =>
+  gitRun(["merge-base", "--is-ancestor", sha, later]).status === 0;
+
 export function withoutRevertedFixes(newestFirst: readonly Commit[]): Commit[] {
-  const undoneLater: (string | undefined)[] = [];
+  const standing: { sha: string; undoes: string | undefined }[] = [];
   return newestFirst.filter((commit) => {
     if (isMerge(commit)) return true;
-    if (typeOf(commit.subject) === "revert") {
-      undoneLater.push(contentOfDiff(commit.sha, `${commit.sha}^`));
+    const made = contentOfDiff(`${commit.sha}^`, commit.sha);
+    const undoneBy = standing.findIndex(
+      ({ sha, undoes }) => made !== undefined && undoes === made && isBefore(commit.sha, sha),
+    );
+    if (undoneBy === -1) {
+      standing.push({ sha: commit.sha, undoes: contentOfDiff(commit.sha, `${commit.sha}^`) });
       return true;
     }
-    if (!isFix(commit.subject) || undoneLater.length === 0) return true;
-    const made = contentOfDiff(`${commit.sha}^`, commit.sha);
-    return made === undefined || !undoneLater.includes(made);
+    standing.splice(undoneBy, 1);
+    return !isFix(commit.subject);
   });
 }
 

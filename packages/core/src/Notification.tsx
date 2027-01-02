@@ -22,10 +22,15 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { isLabel, labelFromTheme, themeEntryOf } from "#/src/theme-entry.ts";
+import { finger } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const transparent = '[data-variant="transparent"]';
+const phone = "@media (max-width: 39.99rem)";
+const auto = '[data-action-position="auto"]';
+const right = '[data-action-position="right"]';
+const bottom = '[data-action-position="bottom"]';
 
 const styles = stylex.create({
   root: {
@@ -81,14 +86,35 @@ const styles = stylex.create({
   loader: {
     flexShrink: 0,
   },
+  content: {
+    alignItems: "center",
+    columnGap: tokens["--osechi-spacing-sm"],
+    display: { default: "flex", [auto]: { default: "flex", [phone]: "grid" }, [bottom]: "grid" },
+    flexBasis: 0,
+    flexGrow: 1,
+    flexWrap: { default: "wrap", [right]: "nowrap" },
+    gridTemplateColumns: "minmax(0, 1fr)",
+    marginInlineEnd: {
+      default: 0,
+      "[data-action-position]:not(:last-child)": tokens["--osechi-spacing-xs"],
+    },
+    minWidth: 0,
+    rowGap: tokens["--osechi-spacing-xs"],
+  },
   body: {
     display: "flex",
-    flexBasis: 0,
+    flexBasis: { default: 0, [auto]: "10rem" },
     flexDirection: "column",
     flexGrow: 1,
     gap: "0.125rem",
-    minWidth: 0,
+    minWidth: { default: 0, [right]: "min(50%, 10rem)" },
     overflow: "hidden",
+    "::before": {
+      content: { default: null, [auto]: { default: '""', [phone]: "none" }, [right]: '""' },
+      display: "grid",
+      gridTemplateColumns: "minmax(0, 10rem)",
+      marginBlockEnd: "-0.125rem",
+    },
   },
   title: {
     fontWeight: tokens["--osechi-font-weight-medium"],
@@ -103,6 +129,14 @@ const styles = stylex.create({
     display: { default: null, ":empty": "none" },
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  action: {
+    "--osechic-finger-room": { default: null, [finger.media]: '""' },
+    alignItems: "center",
+    display: "flex",
+    flexWrap: "wrap",
+    gap: tokens["--osechi-spacing-sm"],
+    minWidth: 0,
   },
   closeButton: {
     backgroundColor: {
@@ -127,6 +161,7 @@ const styles = stylex.create({
   },
 });
 
+const actionPositions = ["auto", "right", "bottom"] as const;
 const variantsOfNotification = ["filled", "light", "transparent"] as const;
 
 export type NotificationProps = ElementProps<
@@ -148,6 +183,10 @@ export type NotificationProps = ElementProps<
     onClose?: () => void;
     /** Without an `aria-label` here, or with a blank one, the button is named by the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonProps?: CloseButtonProps;
+    /** What the user can do about the message, such as a `Button` of size `sm`, drawn after the text. On a touch screen a small `Button` or `IconButton` in it is easier to press: its press area grows to 40 pixels, or to the room between two. A press does not call `onClose`. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
+    action?: JSX.Element;
+    /** Where the action stands. `auto` puts it after the text, and under it on a phone or with little room. `right` keeps it after the text at every width, and `bottom` under it. */
+    actionPosition?: (typeof actionPositions)[number];
     /** The `Loader` takes the notification's colour, except with `unstyled`, unless `color` is given here or in the theme's `defaultProps` of `Loader`. */
     loaderProps?: LoaderProps;
   }
@@ -157,6 +196,7 @@ const unlistedVariant = "filled";
 const defaults = defaultsOf<NotificationProps>(notificationVariables)({
   variant: unlistedVariant,
   withCloseButton: true,
+  actionPosition: "auto",
 });
 
 export function Notification(rawProps: NotificationProps) {
@@ -166,6 +206,9 @@ export function Notification(rawProps: NotificationProps) {
   const icon = children(() => props.icon);
   const hasTitle = () => rendersSomething(title());
   const hasIcon = () => rendersSomething(icon());
+  const action = children(() => props.action);
+  const hasAction = () => rendersSomething(action());
+  const shownPosition = () => (hasAction() ? props.actionPosition : undefined);
   const closeButtonProps = createMemo(() => props.closeButtonProps, { lazy: true });
   const loaderProps = createMemo(() => props.loaderProps, { lazy: true });
   const loaderColor = (): LoaderProps["color"] => {
@@ -184,6 +227,8 @@ export function Notification(rawProps: NotificationProps) {
       "withBorder",
       "withCloseButton",
       "onClose",
+      "action",
+      "actionPosition",
       "closeButtonProps",
       "loaderProps",
     ],
@@ -223,13 +268,18 @@ export function Notification(rawProps: NotificationProps) {
           color={loaderColor()}
         />
       </Show>
-      <div {...part("body")}>
-        <Show when={hasTitle()}>
-          <div {...part("title")}>{title()}</div>
-        </Show>
-        <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
-          {props.children}
+      <div {...part("content")} data-action-position={shownPosition()}>
+        <div {...part("body")} data-action-position={shownPosition()}>
+          <Show when={hasTitle()}>
+            <div {...part("title")}>{title()}</div>
+          </Show>
+          <div {...part("description")} data-with-title={hasTitle() ? "" : undefined}>
+            {props.children}
+          </div>
         </div>
+        <Show when={hasAction()}>
+          <div {...part("action")}>{action()}</div>
+        </Show>
       </div>
       <Show when={props.withCloseButton}>
         <CloseButton
@@ -252,9 +302,11 @@ Notification.classes = {
   root: stableClass("Notification", "root"),
   icon: stableClass("Notification", "icon"),
   loader: stableClass("Notification", "loader"),
+  content: stableClass("Notification", "content"),
   body: stableClass("Notification", "body"),
   title: stableClass("Notification", "title"),
   description: stableClass("Notification", "description"),
+  action: stableClass("Notification", "action"),
   closeButton: stableClass("Notification", "closeButton"),
 };
 Notification.extend = extend<NotificationProps>;

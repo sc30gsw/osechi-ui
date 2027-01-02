@@ -3,7 +3,7 @@ import { createColorDrag, isShortcut } from "#/src/color-drag.ts";
 import { convertHsvaTo, type HsvaColor } from "#/src/color-values.ts";
 import { clampTo } from "#/src/slider-values.ts";
 
-export type AreaPlace = Pick<HsvaColor, "s" | "v">;
+type AreaPlace = Pick<HsvaColor, "s" | "v">;
 
 type AreaGiven = {
   readonly color: () => HsvaColor;

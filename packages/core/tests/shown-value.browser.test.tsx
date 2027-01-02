@@ -69,6 +69,7 @@ const {
   Select,
   MultiSelect,
   Slider,
+  Spoiler,
   Stepper,
   Switch,
   Tabs,
@@ -942,6 +943,24 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
         await userEvent.keyboard("{ArrowRight}");
       },
       state: attribute("aria-valuenow"),
+    },
+  },
+  Spoiler: {
+    alone: {
+      view: holding(false, ({ given, changed }) => (
+        <Spoiler
+          data-testid="target"
+          expanded={given()}
+          hideLabel="Less"
+          maxHeight={4}
+          onExpandedChange={changed}
+          showLabel="More"
+        >
+          Content
+        </Spoiler>
+      )),
+      act: (target) => press(target.querySelectorAll("button")[0]),
+      state: (target) => target.querySelector("button")?.getAttribute("aria-expanded"),
     },
   },
   Switch: {

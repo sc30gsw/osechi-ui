@@ -235,12 +235,12 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  ...["test", "stories", "stories-firefox", "stories-webkit", "e2e", "storybook"].map(
-    (name): [string, (workflow: Workflow) => void] => [
+  ...pieceNames
+    .filter((name) => name !== "static")
+    .map((name): [string, (workflow: Workflow) => void] => [
       `a ${name} job that every pull request and push to main runs`,
       (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
-    ],
-  ),
+    ]),
   [
     "an e2e job that the daily run skips",
     (workflow) =>
@@ -566,21 +566,23 @@ test("a job of another engine's stories that runs the story spec, or names no en
 
 const webkitShardsBroken: [string, Change, RegExp][] = [
   [
-    "fewer shards than its story files need",
+    "a list of machines written by hand",
     (_, job) => {
-      job.strategy = { "fail-fast": false, matrix: { shard: [1, 2] } };
-      const gate = job.steps?.at(-1);
-      if (gate) gate.run = gate.run?.replace(/\/\d+$/, "/2");
+      job.strategy = { "fail-fast": false, matrix: { shard: ["1/2", "2/2"] } };
     },
-    /stories-webkit job has 2 shards for \d+ story files/,
+    /stories-webkit job has the matrix .*, not .*so its machines do not follow the story files/,
   ],
   [
-    "a shard left out",
+    "a matrix that excludes a shard",
     (_, job) => {
-      const { matrix } = job.strategy as { matrix: { shard: number[] } };
-      matrix.shard = [...matrix.shard.slice(0, -1), matrix.shard.length + 1];
+      Object.assign(job.strategy ?? {}, {
+        matrix: {
+          shard: "${{ fromJSON(needs.webkit-story-shards.outputs.shards) }}",
+          exclude: [{ shard: "1/8" }],
+        },
+      });
     },
-    /shards of the stories-webkit job are \[.*\], not 1 to a count/,
+    /stories-webkit job has the matrix .*exclude/,
   ],
   [
     "a run that ignores its shard",
@@ -590,6 +592,13 @@ const webkitShardsBroken: [string, Change, RegExp][] = [
     },
     /of the stories-webkit job/,
   ],
+  [
+    "shards of a job it does not wait for",
+    (_, job) => {
+      Reflect.deleteProperty(job, "needs");
+    },
+    /stories-webkit job has needs undefined, not "webkit-story-shards"/,
+  ],
 ];
 
 test.for(webkitShardsBroken)(
@@ -598,6 +607,20 @@ test.for(webkitShardsBroken)(
     expect(problemsOf(ciWith(change, "stories-webkit"))).toEqual([expect.stringMatching(problem)]);
   },
 );
+
+test("the verify jobs rule refuses a job that gives no shards to the WebKit stories", () => {
+  const noOutput = ciWith((_, job) => {
+    Reflect.deleteProperty(job, "outputs");
+  }, "webkit-story-shards");
+  const noId = ciWith((_, __, gate) => {
+    Reflect.deleteProperty(gate, "id");
+  }, "webkit-story-shards");
+
+  expect(problemsOf(noOutput)).toEqual([
+    expect.stringMatching(/webkit-story-shards job has outputs undefined/),
+  ]);
+  expect(problemsOf(noId)).toEqual([expect.stringMatching(/has id undefined, not shards/)]);
+});
 
 const traceBroken: [string, Change][] = [
   [

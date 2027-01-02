@@ -94,6 +94,11 @@ export { FileInput, type FileInputProps } from "#/src/FileInput.tsx";
 export { FlatTreeNode, type FlatTreeNodeProps } from "#/src/FlatTreeNode.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { FloatingIndicator, type FloatingIndicatorProps } from "#/src/FloatingIndicator.tsx";
+export { FloatingWindow, type FloatingWindowProps } from "#/src/FloatingWindow.tsx";
+export {
+  FloatingWindowResizeHandle,
+  type FloatingWindowResizeHandleProps,
+} from "#/src/FloatingWindowResizeHandle.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
@@ -469,6 +474,14 @@ export {
   type FloatingSize,
 } from "#/src/floating-middlewares.ts";
 export { type FloatingOffsets, type FloatingPosition } from "#/src/floating-position.ts";
+export {
+  type FloatingWindowEdges,
+  type FloatingWindowPosition,
+} from "#/src/floating-window-place.ts";
+export {
+  type FloatingWindowDimensions,
+  type FloatingWindowSize,
+} from "#/src/floating-window-size.ts";
 export {
   FocusTrap,
   FocusTrapInitialFocus,

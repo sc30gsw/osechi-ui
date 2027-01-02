@@ -1,5 +1,9 @@
 const question = /\b(stry(?:MutAct|Cov)_\w+)\(("\d+"(?:, "\d+")*)\)(?!;)/g;
-const refInACondition = /\bref=\{(?=stryMutAct_\w+\("\d+"\) \? (?:\[\]|(\(\) => undefined)) : )/g;
+const refInACondition = /\bref=\{(?=stryMutAct_\w+\("\d+"\) \? (\[\]|\(\) => undefined) : )/g;
+const formOfRef: Readonly<Record<string, readonly [before: string, after: string]>> = {
+  "[]": ["[", "]"],
+  "() => undefined": ["(elementOfStryker) => (", ")(elementOfStryker)"],
+};
 
 function endOfBraces(code: string, start: number): number {
   let depth = 1;
@@ -17,14 +21,11 @@ function endOfBraces(code: string, start: number): number {
 }
 
 function withRefsInTheFormTheyHad(instrumented: string): string {
-  const refs = [...instrumented.matchAll(refInACondition)].map(
-    ({ 0: text, 1: isFunction, index }) => ({
-      start: index + text.length,
-      around: isFunction === undefined ? ["[", "]"] : ["(element) => (", ")(element)"],
-    }),
-  );
-  return refs.reduceRight((code, { start, around: [before, after] }) => {
+  const refs = [...instrumented.matchAll(refInACondition)];
+  return refs.reduceRight((code, { 0: text, 1: changed, index }) => {
+    const start = index + text.length;
     const end = endOfBraces(code, start);
+    const [before, after] = formOfRef[changed];
     return `${code.slice(0, start)}${before}${code.slice(start, end)}${after}${code.slice(end)}`;
   }, instrumented);
 }

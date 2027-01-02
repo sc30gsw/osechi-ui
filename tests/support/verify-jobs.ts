@@ -4,7 +4,6 @@ import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-se
 import { engineNames } from "#/scripts/browser-engines.ts";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
-import { mostStoryFilesInOneWebkit, partsOf, storyFiles } from "#/scripts/story-files.ts";
 import { playgroundWorkers } from "#/scripts/worktree-run.ts";
 import {
   events,
@@ -25,11 +24,13 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 export const ciWorkflow = ".github/workflows/ci.yml";
 export const verifyJob = "verify";
 export const otherEnginesJob = "e2e-other-engines";
+export const webkitStoryShardsJob = "webkit-story-shards" as const;
 export const pieceNames = [
   "static",
   "test",
   "stories",
   "stories-firefox",
+  webkitStoryShardsJob,
   "stories-webkit",
   "e2e",
   otherEnginesJob,
@@ -82,14 +83,14 @@ export const storiesJobs = [
     engines: ["chromium"],
     projects: ["stories*", storySpec],
     skippedBy: storySpecDecision,
-    leastShards: undefined,
+    shardsFrom: undefined,
   },
   ...(["firefox", "webkit"] as const).map((engine) => ({
     name: `stories-${engine}` as const,
     engines: [engine],
     projects: ["stories*"],
     skippedBy: undefined,
-    leastShards: engine === "webkit" ? partsOf(storyFiles).length : undefined,
+    shardsFrom: engine === "webkit" ? webkitStoryShardsJob : undefined,
   })),
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
@@ -172,11 +173,12 @@ function shardProblems(job: PieceName, matrix: unknown): string[] {
   ];
 }
 
-function tooFewShardsProblems(job: PieceName, shards: number, least: number): string[] {
-  return shards >= least
+function shardsFromProblems(job: PieceName, from: PieceName, matrix: unknown): string[] {
+  const wanted = { shard: `\${{ fromJSON(needs.${from}.outputs.shards) }}` };
+  return isDeepStrictEqual(matrix, wanted)
     ? []
     : [
-        `the ${job} job has ${shards} shards for ${storyFiles.length} story files; give it ${least}, here and in .source/workflows/ci.ts, so one WebKit runs at most ${mostStoryFilesInOneWebkit} files in each scheme.`,
+        `the ${job} job has the matrix ${JSON.stringify(matrix)}, not ${JSON.stringify(wanted)}, so its machines do not follow the story files.`,
       ];
 }
 
@@ -521,15 +523,17 @@ export function verifyJobsProblems(
       matrixProblems: (matrix) => shardProblems("test", matrix),
       onlyIf: onlyDailyOrByHand,
     }),
-    ...storiesJobs.flatMap(({ name, engines, projects, skippedBy, leastShards }) =>
+    ...piece(webkitStoryShardsJob, 'node scripts/webkit-story-shards.ts >> "$GITHUB_OUTPUT"', {
+      gateOutput: "shards",
+      onlyIf: onlyDailyOrByHand,
+    }),
+    ...storiesJobs.flatMap(({ name, engines, projects, skippedBy, shardsFrom }) =>
       piece(
         name,
         [
           chain.vitest,
           ...projects.map((project) => `--project '${project}'`),
-          ...(leastShards === undefined
-            ? []
-            : [`--shard=\${{ matrix.shard }}/${shardsOf(ci, name).length}`]),
+          ...(shardsFrom === undefined ? [] : ["--shard=${{ matrix.shard }}"]),
         ].join(" "),
         {
           env: {
@@ -540,13 +544,11 @@ export function verifyJobsProblems(
           runsBeforeTheGate: [installOf(engines), chain.build],
           onlyIf: onlyDailyOrByHand,
           ...(skippedBy === undefined ? {} : { skippedBy }),
-          ...(leastShards === undefined
+          ...(shardsFrom === undefined
             ? {}
             : {
-                matrixProblems: (matrix: unknown) => [
-                  ...shardProblems(name, matrix),
-                  ...tooFewShardsProblems(name, shardsOf(ci, name).length, leastShards),
-                ],
+                needs: shardsFrom,
+                matrixProblems: (matrix: unknown) => shardsFromProblems(name, shardsFrom, matrix),
               }),
         },
       ),

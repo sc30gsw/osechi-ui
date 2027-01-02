@@ -9,6 +9,11 @@ export const carouselFixtures = {
     polymorphic: false,
     containerInsideRoot: true,
     partsMissingFromServerMarkup: ["indicator"],
+    drawnBy: {
+      control: "UnstyledButton",
+      indicator: "UnstyledButton",
+      playControl: "UnstyledButton",
+    },
     behaviourWrites: { indicators: ["--carousel-indicator-count"] },
     keptPartStyles: {
       container: { display: "var(--carousel-display,flex)" },

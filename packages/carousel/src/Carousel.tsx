@@ -1,4 +1,4 @@
-import { AccordionChevron, VisuallyHidden } from "@osechi/core";
+import { AccordionChevron, UnstyledButton, VisuallyHidden } from "@osechi/core";
 import {
   carousel,
   carrierOf,
@@ -87,10 +87,8 @@ const gapThatFits = `calc((100% - ${shownDotGrowth}) / ${indicatorCount} - ${dot
 const leastGap = `calc(40% / ${indicatorCount})`;
 
 const controlLook = {
-  WebkitTapHighlightColor: "transparent",
   WebkitUserSelect: "none",
   alignItems: "center",
-  appearance: "none",
   backgroundColor: {
     default: tokens["--osechi-color-surface"],
     [`:hover:not(${inactive})`]: {
@@ -104,21 +102,16 @@ const controlLook = {
   borderStyle: "solid",
   borderWidth: "0.0625rem",
   boxShadow: tokens["--osechi-shadow-sm"],
-  boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
-  cursor: { default: tokens["--osechi-cursor-type"], [inactive]: "not-allowed" },
+  cursor: { default: null, [inactive]: "not-allowed" },
   display: "flex",
+  fontSize: "0.83333rem",
   justifyContent: "center",
   minHeight: controlSize,
   minWidth: controlSize,
   opacity: { default: 1, [inactive]: statuses.disabledOpacity },
-  outlineColor: focusRing.color,
-  outlineOffset: focusRing.outside,
-  outlineStyle: { default: "none", ":focus-visible": "solid" },
-  outlineWidth: focusRing.width,
-  padding: 0,
   pointerEvents: "auto",
-  touchAction: "manipulation",
+  textAlign: "center",
   transform: { default: null, [`:active:not(${inactive})`]: shrinks.to97 },
   "--osechic-press-x": "50%",
   "--osechic-press-y": "50%",
@@ -213,24 +206,12 @@ const styles = stylex.create({
       ":focus-visible": shownDot,
       "[data-active]": shownDot,
     },
-    WebkitTapHighlightColor: "transparent",
-    appearance: "none",
     backgroundColor: { default: "var(--carousel-dot-color)", [forcedColors]: "ButtonText" },
     borderRadius: "9999px",
-    borderStyle: "none",
-    borderWidth: 0,
     boxShadow: tokens["--osechi-shadow-sm"],
-    boxSizing: "border-box",
-    cursor: tokens["--osechi-cursor-type"],
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    padding: 0,
     pointerEvents: "auto",
     position: "relative",
-    touchAction: "manipulation",
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: { default: "width, height, background-color", [reducedMotion]: "none" },
     transitionTimingFunction: fluidEase,
@@ -529,6 +510,7 @@ export function Carousel(rawProps: CarouselProps) {
         "withIndicators",
         "withKeyboardEvents",
       ],
+      drawnByComponents: ["control", "indicator", "playControl"],
       mod: () => ({ orientation: props.orientation, includeGapInSize: props.includeGapInSize }),
     }),
     {
@@ -646,11 +628,14 @@ export function Carousel(rawProps: CarouselProps) {
         {(rules) => <LibraryStyle of="carousel" css={rules()} />}
       </Show>
       <Show when={rotates() && position().count !== 1}>
-        <button {...part("playControl", () => props.getPlayControlProps?.(position().playing))}>
+        <UnstyledButton
+          {...part("playControl", () => props.getPlayControlProps?.(position().playing))}
+          unstyled={props.unstyled}
+        >
           <svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d={position().playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M5 3l8 5-8 5z"} />
           </svg>
-        </button>
+        </UnstyledButton>
       </Show>
       <VisuallyHidden
         role="status"
@@ -661,22 +646,28 @@ export function Carousel(rawProps: CarouselProps) {
       </VisuallyHidden>
       <Show when={props.withControls}>
         <div {...part("controls")} data-orientation={props.orientation}>
-          <button {...part("control", () => props.previousControlProps, "previous")}>
+          <UnstyledButton
+            {...part("control", () => props.previousControlProps, "previous")}
+            unstyled={props.unstyled}
+          >
             <Show
               when={rendersSomething(previousIcon())}
               fallback={<AccordionChevron styles={chevronStyles} />}
             >
               {previousIcon()}
             </Show>
-          </button>
-          <button {...part("control", () => props.nextControlProps, "next")}>
+          </UnstyledButton>
+          <UnstyledButton
+            {...part("control", () => props.nextControlProps, "next")}
+            unstyled={props.unstyled}
+          >
             <Show
               when={rendersSomething(nextIcon())}
               fallback={<AccordionChevron styles={chevronStyles} />}
             >
               {nextIcon()}
             </Show>
-          </button>
+          </UnstyledButton>
         </div>
       </Show>
       <div {...part("viewport")}>
@@ -704,10 +695,12 @@ export function Carousel(rawProps: CarouselProps) {
           }))}
         >
           <Repeat count={position().count}>
-            {(index) => {
-              const indicator = part("indicator", () => props.getIndicatorProps?.(index), index);
-              return <button {...indicator} />;
-            }}
+            {(index) => (
+              <UnstyledButton
+                {...part("indicator", () => props.getIndicatorProps?.(index), index)}
+                unstyled={props.unstyled}
+              />
+            )}
           </Repeat>
         </div>
       </Show>

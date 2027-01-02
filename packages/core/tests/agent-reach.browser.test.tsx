@@ -8,7 +8,7 @@ import { atRest } from "#/tests/moments.ts";
 
 const { AgentFields } = await import("#/dist/agent.jsx");
 const { createAgent } = await import("#/dist/headless.js");
-const { Pagination } = (await import("#/dist/index.js")) as typeof Library;
+const { Link, Pagination, UnstyledButton } = (await import("#/dist/index.js")) as typeof Library;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,16 +28,24 @@ test("the sweep finds a button in a Pagination that nothing tells the agent of",
   expect(controlsOutOfReach(agent, elementOf, host)).toEqual(['<button type="button"></button>']);
 });
 
-test.for(components)("an agent sees the button that opens %s once", async ([name]) => {
+test.for(components)("an agent sees no UnstyledButton or Link of %s twice", async ([name]) => {
   vi.stubGlobal("__UI_SDK_STRICT__", false);
   const agent = await createAgent();
   inThePage(() => <AgentFields>{fixtureView(name as ComponentName, {})}</AgentFields>);
   await atRest();
-  const toldAsButtons = agent
-    .snapshot()
+  const seen = agent.snapshot();
+  const others = seen.map(({ component }) => component).filter((each) => each !== "button");
+  const slotsOfButtons = seen
     .filter(({ component }) => component === "button")
-    .map(({ ref }) => elementOf(ref).getAttribute("data-slot"));
-  expect(toldAsButtons).not.toContain("collapsible-trigger");
+    .map(({ ref }) => elementOf(ref))
+    .filter(({ classList }) =>
+      [UnstyledButton, Link].some(({ classes }) => classList.contains(classes.root)),
+    )
+    .map((element) => element.getAttribute("data-slot") ?? "");
+  expect(
+    slotsOfButtons.filter((slot) => others.some((each) => slot.startsWith(`${each}-`))),
+    "its primitive tells of it too: leave that out in packages/core/src/pressed-by-agent.ts",
+  ).toEqual([]);
 });
 
 test.for(components)(

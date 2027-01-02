@@ -2,6 +2,7 @@ import { Checkbox, type CheckboxProps, Radio } from "@osechi/core";
 import { besideTheTheme } from "@osechi/core/authoring";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createMemo, Match, omit, Show, Switch, untrack } from "solid-js";
+import { ExpandToggle } from "#/src/internal-expand-toggle.tsx";
 import { labelOf } from "#/src/internal-labels.ts";
 import { RowHandle } from "#/src/internal-row-handle.tsx";
 import type { RowOrder } from "#/src/internal-row-order.ts";
@@ -20,6 +21,7 @@ export type UtilityLook = {
   readonly part: (
     name:
       | "dragHandle"
+      | "expandIcon"
       | "headerLabel"
       | "rowNumber"
       | "selectAllCheckbox"
@@ -163,6 +165,9 @@ export function UtilityCell<Data extends RowData>(props: UtilityCellProps<Data>)
           part={props.part}
           row={props.row}
         />
+      </Match>
+      <Match when={props.name === "expand" && props.row.getCanExpand()}>
+        <ExpandToggle labels={props.labels} look={props.part("expandIcon")} row={props.row} />
       </Match>
     </Switch>
   );

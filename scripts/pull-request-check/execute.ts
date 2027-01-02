@@ -27,6 +27,7 @@ export type FailedOnBase = (
   check: Check,
   failed: readonly string[],
 ) => Promise<readonly KnownRed[]>;
+export type Machine = { readonly execute: Execute; readonly failedOnBase: FailedOnBase };
 
 const recordsOnBase = "node_modules/.cache/story-records";
 const playgroundConfig = "e2e.config.ts";
@@ -189,4 +190,22 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
       removeWorktree(root, tree);
     }
   };
+}
+
+export async function judged(
+  check: Check,
+  { execute, failedOnBase }: Machine,
+  changed: readonly string[],
+): Promise<{ readonly seen: Seen; readonly known: readonly KnownRed[] }> {
+  process.stdout.write(
+    `running ${check.id}${check.files.length === 0 ? "" : `, ${check.files.length} files`}\n`,
+  );
+  const seen = await execute(check);
+  const failed = [
+    ...new Set(seen.tests.filter(({ state }) => state === "failed").map(({ file }) => file)),
+  ];
+  if (failed.length === 0 || failed.some((file) => changed.includes(file)))
+    return { seen, known: [] };
+  process.stdout.write(`running ${failed.length} failed files again on the base\n`);
+  return { seen, known: await failedOnBase(check, failed) };
 }

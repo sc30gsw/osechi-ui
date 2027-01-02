@@ -109,6 +109,8 @@ type GateJobOptions = {
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
   onlyIf?: string;
+  needs?: string;
+  gateOutput?: string;
 };
 
 type DecisionStep = {
@@ -158,6 +160,7 @@ function gateStepsFor(
   options?: GateJobOptions,
 ): string {
   const withEnv = options?.env ? ` with env ${JSON.stringify(options.env)}` : "";
+  const withId = options?.gateOutput ? ` with id ${options.gateOutput}` : "";
   const runsBefore = (options?.runsBeforeTheGate ?? [])
     .map((before) =>
       typeof before === "string"
@@ -166,7 +169,7 @@ function gateStepsFor(
     )
     .join("");
   const after = options?.stepsAfterTheGate ? `, and ${options.stepsAfterTheGate} more` : "";
-  return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withEnv}, each setting nothing else but a name${after}`;
+  return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withId}${withEnv}, each setting nothing else but a name${after}`;
 }
 
 function withMatches(given: Record<string, unknown>, expected: SetUpStep): boolean {
@@ -196,12 +199,14 @@ function gateStepProblem(
   step: Step,
   command: string,
   env?: Record<string, unknown>,
+  id?: string,
 ): string | undefined {
-  const allowed = env ? [...keysOfTheGateStep, "env"] : keysOfTheGateStep;
+  const allowed = [...keysOfTheGateStep, ...(env ? ["env"] : []), ...(id ? ["id"] : [])];
   const beyond = keysBeyond(step, allowed);
   if (beyond.length > 0) return `sets ${beyond.join(", ")}`;
   const run = typeof step.run === "string" ? step.run.trim() : undefined;
   if (run !== command) return `runs ${run ?? "nothing"}, not ${command}`;
+  if (id !== undefined && step.id !== id) return `has id ${JSON.stringify(step.id)}, not ${id}`;
   if (env && !isDeepStrictEqual(step.env, env)) {
     return `has env ${JSON.stringify(step.env ?? {})}, not ${JSON.stringify(env)}`;
   }
@@ -278,7 +283,7 @@ function stepProblems(
           ? typeof runBefore === "string"
             ? gateStepProblem(step, runBefore)
             : gateStepProblem(step, runBefore.run, runBefore.env)
-          : gateStepProblem(step, command, options?.env);
+          : gateStepProblem(step, command, options?.env, options?.gateOutput);
     return problem === undefined
       ? []
       : [`step ${number} of the ${name} job ${problem}; ${exactly}`];
@@ -323,6 +328,27 @@ function strategyProblems(name: string, job: Job, options?: GateJobOptions): str
   ];
 }
 
+function wiringOf(options?: GateJobOptions): Record<string, unknown> {
+  return {
+    ...(options?.needs === undefined ? {} : { needs: options.needs }),
+    ...(options?.gateOutput === undefined
+      ? {}
+      : {
+          outputs: {
+            [options.gateOutput]: `\${{ steps.${options.gateOutput}.outputs.${options.gateOutput} }}`,
+          },
+        }),
+  };
+}
+
+function wiringProblems(name: string, job: Job, wiring: Record<string, unknown>): string[] {
+  return Object.entries(wiring).flatMap(([key, value]) =>
+    isDeepStrictEqual(job[key], value)
+      ? []
+      : [`the ${name} job has ${key} ${JSON.stringify(job[key])}, not ${JSON.stringify(value)}.`],
+  );
+}
+
 export function gateJobProblems(
   workflow: Workflow,
   name: string,
@@ -333,6 +359,7 @@ export function gateJobProblems(
   const pinned = catalogVitePlus();
   const job = workflow.jobs?.[name];
   if (job === undefined) return [`the workflow has no ${name} job.`];
+  const wiring = wiringOf(options);
   const gateSecrets = secretsNamedIn(options?.env ?? {}).map(({ read }) => read);
   return [
     ...keysBeyond(workflow, keysOfAGateWorkflow).map(
@@ -350,8 +377,10 @@ export function gateJobProblems(
       : [
           `the ${name} job has if ${JSON.stringify(job.if)}, not ${JSON.stringify(options.onlyIf)}.`,
         ]),
+    ...wiringProblems(name, job, wiring),
     ...keysBeyond(job, [
       ...keysOfAGateJob,
+      ...Object.keys(wiring),
       ...(options?.matrixProblems ? ["strategy"] : []),
       ...(options?.onlyIf === undefined ? [] : ["if"]),
     ]).map(

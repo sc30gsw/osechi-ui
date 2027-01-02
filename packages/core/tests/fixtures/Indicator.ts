@@ -15,6 +15,16 @@ export const indicatorFixtures = {
     polymorphic: false,
     elementProps: { children: true, label: true },
     props: { children: "Content", label: "3" },
+    keptOff: {
+      position: "top-start",
+      offset: 2,
+      inline: true,
+      withBorder: true,
+      disabled: true,
+      processing: true,
+      maxValue: 9,
+      showZero: true,
+    },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

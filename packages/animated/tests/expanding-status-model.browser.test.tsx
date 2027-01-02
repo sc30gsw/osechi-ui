@@ -26,7 +26,7 @@ function mountedIn(vars: Vars) {
         defaultOpened={vars.opened === true}
         closeOnClickOutside={vars.outsideCloses === true}
         closeOnEscape={vars.escapeCloses === true}
-        onOpenedChange={(next) => {
+        onChange={(next) => {
           if (owned) asked = next;
         }}
       >

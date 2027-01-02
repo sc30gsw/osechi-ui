@@ -12,6 +12,7 @@ export const buttonFixtures = {
     keptOff: { fullWidth: true, loaderProps: {} },
     drawings: [{ loading: true }],
     stateMarks: [{ props: { loading: true }, marks: ["data-loading"] }],
+    paintsAColor: true,
   },
   ButtonGroup: {
     tag: "div",

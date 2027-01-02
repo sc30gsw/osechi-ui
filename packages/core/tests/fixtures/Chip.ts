@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const chipFixtures = {
   Chip: {
+    outOfAnAgentsReach: "a choice",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

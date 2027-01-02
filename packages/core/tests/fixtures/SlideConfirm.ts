@@ -33,6 +33,7 @@ export const slideConfirmFixtures = {
       },
     ],
     wraps: "Button",
+    handlersNotTaken: ["onClick"],
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

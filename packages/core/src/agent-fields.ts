@@ -8,14 +8,15 @@ export type ChoiceFieldHooks = {
   readonly onTold: (tellWhatIsShown: () => void) => void;
 };
 
-export type EntryComponent = "pin-input" | "time-picker";
+export type EntryComponent = "pagination" | "pin-input" | "rating" | "time-picker";
 
 export type EntryFieldHooks = {
   readonly component: EntryComponent;
   readonly value: () => string;
   readonly isOff: () => boolean;
   readonly reads?: (text: string) => string | null;
-  readonly enter: (text: string) => boolean;
+  readonly enter?: (text: string) => boolean;
+  readonly limits?: () => { readonly min: number; readonly max: number };
 };
 
 export type DatesFieldHooks = {
@@ -56,7 +57,10 @@ export type AgentOption = {
   readonly disabled: boolean;
 };
 
+export type ButtonHooks = { readonly isOff?: () => boolean };
+
 type AgentRefs = {
+  button: [hooks: ButtonHooks, element: HTMLElement];
   check: [hooks: CheckFieldHooks, element: HTMLElement];
   radios: [hooks: RadiosFieldHooks, element: HTMLElement];
   entry: [hooks: EntryFieldHooks, element: HTMLElement];

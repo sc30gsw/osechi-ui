@@ -18,6 +18,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Open, close, then each setting off and on.** `apps/playground/tests/burger.e2e.ts` drives "a press opens the menu and turns the lines into a cross, the next closes it, and each setting changes the lines": it hides the rest of the page, captions the state before and after each step, and reads the angle, width, height, colour and duration of a line.
+- **Agent.** On the development page, whose sections `AgentFields` holds, ask an agent to press `Site menu`. `apps/playground/tests/dev/agent-presses.e2e.ts` drives "presses a Burger, which opens the menu".
 
 ## Gotchas
 

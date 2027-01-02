@@ -5,11 +5,14 @@ export { agentField, agentRef, type DatesFieldHooks, ToldAsAWhole } from "#/src/
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { createConsumerValue } from "#/src/consumer-value.ts";
 export {
+  announce,
   type Behaviour,
+  bindHold,
   bindSlot,
   carousel,
   collapsible,
   createBehaviour,
+  prepareAnnouncements,
   progress,
 } from "#/src/headless.ts";
 export { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
@@ -38,6 +41,7 @@ export { progressRoot } from "#/src/progress-root.ts";
 export { percentOf } from "#/src/ring-arcs.ts";
 export { createSideDrag, type SideDragStep } from "#/src/create-side-drag.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
+export { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { requiredContext } from "#/src/parent-context.ts";
 export { containerKeysOf, createQueryContainer, themeWidthsOf } from "#/src/query-container.ts";

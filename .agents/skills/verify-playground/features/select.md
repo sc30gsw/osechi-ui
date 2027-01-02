@@ -24,6 +24,7 @@ Preconditions:
 - **In a form.** `apps/playground/tests/select.e2e.ts` drives "the form sends the chosen value under the name, and the page from the server shows it".
 - **The search settings.** `apps/playground/tests/select-details.e2e.ts` drives "the settings of a searchable field change when it opens, what it finds and what it marks".
 - **The look settings.** `apps/playground/tests/select-details.e2e.ts` drives "the settings of the look change the tick, the arrow, the clear button and the options".
+- **A field that loads.** `apps/playground/tests/select-details.e2e.ts` drives "a select that loads keeps its clear button beside the loader".
 - **A long list.** `apps/playground/tests/select-details.e2e.ts` drives "the settings of a long list change its height and how it scrolls, and the app can hold it open".
 
 ## Gotchas

@@ -3,6 +3,7 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const textInputFixtures = {
   InputBase: {
+    outOfAnAgentsReach: "told by its parent",
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,

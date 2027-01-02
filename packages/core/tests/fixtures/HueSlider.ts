@@ -3,7 +3,6 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const hueSliderFixtures = {
   HueSlider: {
-    outOfAnAgentsReach: "a slider",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

@@ -23,6 +23,7 @@ Preconditions:
 - **Keys.** The same file drives "the keys move the thumb by a twentieth and to either end".
 - **Settings.** The same file drives "the settings make it larger, leave the value to the app, and take it out of the tab order".
 - **Thin.** The same file drives "the thin look keeps both values, and a drag moves the thumb".
+- **Agent.** On the development page, ask an agent for a hue and an opacity. `apps/playground/tests/dev/agent-moves-sliders.e2e.ts` drives "moves a HueSlider and an AlphaSlider".
 
 ## Gotchas
 

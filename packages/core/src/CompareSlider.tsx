@@ -9,6 +9,7 @@ import {
   type CompareOrientation,
   positionAfter,
   withinWhole,
+  whole,
 } from "#/src/compare-slider-values.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
@@ -20,6 +21,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { createShownValue } from "#/src/shown-value.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -237,6 +239,13 @@ export function CompareSlider(rawProps: CompareSliderProps) {
     event.preventDefault();
     setHeld(to);
   };
+  const tellAgent = sliderForAgent({
+    value: position,
+    reached: () => whole,
+    isOff: () => props.disabled === true,
+    nearestTo: (asked) => asked,
+    move: setHeld,
+  });
   const slidesFor = () => {
     if (active() || props.changePositionOnHover) return 0;
     if (typeof props.transition === "number") return props.transition;
@@ -322,9 +331,12 @@ export function CompareSlider(rawProps: CompareSliderProps) {
           isDragged={active()}
           isHidden={!props.withHandle}
           keyboardStep={props.keyboardStep}
-          onElement={(element) => {
-            elements.handle = element;
-          }}
+          ref={[
+            (element: HTMLDivElement) => {
+              elements.handle = element;
+            },
+            tellAgent ?? [],
+          ]}
           orientation={props.orientation}
           part={part}
           position={position()}

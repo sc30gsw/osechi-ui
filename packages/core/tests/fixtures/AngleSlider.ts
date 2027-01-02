@@ -4,7 +4,6 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 export const angleSliderFixtures = {
   AngleSlider: {
     tag: "div",
-    outOfAnAgentsReach: "a slider",
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,

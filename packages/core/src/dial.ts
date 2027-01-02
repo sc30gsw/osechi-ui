@@ -1,9 +1,10 @@
-import { createRadialMove } from "@osechi/primitives";
+import { createRadialMove, normalizeRadialValue } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { untrack } from "solid-js";
 import { angleAfter, lastStep, nearestStop, usableStep, withinATurn } from "#/src/angle-values.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createShownValue } from "#/src/shown-value.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
 import { moveOf } from "#/src/slider-values.ts";
 
@@ -71,7 +72,7 @@ type Dial = {
     event: KeyboardEvent & { currentTarget: HTMLDivElement; target: Element },
   ) => void;
   readonly attributesOver: (thumb: object) => ThumbAttributes;
-  readonly thumbRef: (element: HTMLDivElement) => void;
+  readonly thumbRef: OwnAttributes["ref"];
 };
 
 export function createDial(props: DialProps, stops?: () => readonly number[] | undefined): Dial {
@@ -82,6 +83,12 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
     onChange: (next) => props.onChange?.(next),
   });
   const step = () => usableStep(props.step);
+  const lastAngle = () =>
+    Math.max(
+      lastStep(step()),
+      withinATurn(value()),
+      ...(stops?.() ?? []).map((stop) => withinATurn(stop)),
+    );
   const elements: { root?: HTMLDivElement; thumb?: HTMLDivElement } = {};
   const state: { drag: SliderDrag } = { drag: "resting" };
   const isOff = () =>
@@ -114,6 +121,19 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
       },
     },
   );
+  const tellAgent = sliderForAgent({
+    value: () => withinATurn(value()),
+    reached: () => ({ from: 0, to: lastAngle() }),
+    isOff: () => props.disabled === true || props.readOnly === true,
+    nearestTo: (asked) => {
+      if (isOff()) return undefined;
+      const among = stops?.();
+      if (among === undefined) return normalizeRadialValue(asked, step());
+      const stop = nearestStop(asked, among);
+      return stop === undefined ? undefined : withinATurn(stop);
+    },
+    move: (to) => take({ name: "key", to: nearestStop(to, stops?.() ?? []) ?? to }),
+  });
   const handleKey = (event: KeyboardEvent) => {
     const move = moveOf(event, false);
     if (move === undefined || event.defaultPrevented || isOff()) return;
@@ -140,9 +160,12 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
       callHandler(props.onKeyDown, event);
       handleKey(event);
     },
-    thumbRef: (element: HTMLDivElement) => {
-      elements.thumb = element;
-    },
+    thumbRef: [
+      (element: HTMLDivElement) => {
+        elements.thumb = element;
+      },
+      tellAgent ?? [],
+    ],
     attributesOver: (thumb) => {
       const ofThePart: ThumbAttributes = thumb;
       return {
@@ -161,7 +184,7 @@ export function createDial(props: DialProps, stops?: () => readonly number[] | u
           return props["aria-describedby"] ?? ofThePart["aria-describedby"];
         },
         get "aria-valuemax"() {
-          return Math.max(lastStep(step()), withinATurn(value()));
+          return lastAngle();
         },
         get "aria-valuenow"() {
           return withinATurn(value());

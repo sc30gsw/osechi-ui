@@ -6,7 +6,6 @@ export const rangeSliderFixtures = {
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
-    outOfAnAgentsReach: "a slider",
     polymorphic: false,
     elementProps: { label: "removable", thumbChildren: true },
     partsShowingEachProp: 2,

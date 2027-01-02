@@ -6,6 +6,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import { noRing, type RingStyles } from "#/src/interaction-classes.ts";
 import type { GivenToPart } from "#/src/parts.ts";
 import { afterSignal, type SliderDrag, type SliderSignal } from "#/src/slider-states.ts";
+import { sliderForAgent } from "#/src/slider-for-agent.ts";
 import { clampTo } from "#/src/slider-values.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TrackLook } from "#/src/track-look.ts";
@@ -122,6 +123,13 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
     if (change !== undefined) given.props.onChange?.(change);
     if (end !== undefined) given.props.onChangeEnd?.(end);
   };
+  const tellAgent = sliderForAgent({
+    value,
+    reached: () => ({ from: 0, to: given.max }),
+    isOff: () => false,
+    nearestTo: (asked) => valueAt(asked / given.max),
+    move: (to) => take({ name: "key", to }),
+  });
   const { ref: follow, active } = createMove<HTMLDivElement>(
     ({ x }) => take({ name: "drag", to: valueAt(x) }),
     {
@@ -147,7 +155,7 @@ export function createColorSlider(given: ColorSliderGiven): ColorSlider {
     value,
     share,
     active,
-    ref: [untrack(() => given.props.ref) ?? [], follow],
+    ref: [untrack(() => given.props.ref) ?? [], follow, tellAgent ?? []],
     onKeyDown: (event) => {
       callHandler(given.props.onKeyDown, event);
       handleKey(event);

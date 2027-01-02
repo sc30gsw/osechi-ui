@@ -9,6 +9,7 @@ export const codeFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    keptOff: { block: true },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

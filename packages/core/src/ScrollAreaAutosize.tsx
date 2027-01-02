@@ -1,6 +1,6 @@
 import { createMutationObserverTarget } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
-import { createSignal, onSettled, untrack } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -10,7 +10,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import {
-  type ScrollAreaOwnProps,
+  type ScrollAreaAutosizeOwnProps,
   type ScrollAreaPart,
   scrollAreaParts,
 } from "#/src/scroll-area-props.ts";
@@ -28,10 +28,7 @@ const styles = stylex.create({
 export type ScrollAreaAutosizeProps = ElementProps<
   "div",
   typeof styles,
-  ScrollAreaOwnProps & {
-    /** Called with `true` once the content is taller than the area may grow, and with `false` once it fits again. */
-    onOverflowChange?: (overflowing: boolean) => void;
-  },
+  ScrollAreaAutosizeOwnProps,
   ScrollAreaPart
 >;
 
@@ -49,7 +46,6 @@ export function ScrollAreaAutosize(rawProps: ScrollAreaAutosizeProps) {
     told = overflows;
     untrack(() => props.onOverflowChange)?.(overflows);
   };
-  onSettled(tell);
   createMutationObserverTarget(tell, { attributeFilter: [overflowing] }, viewport);
   const { root } = createParts("ScrollAreaAutosize", styles, props, {
     keep: ["children", "onOverflowChange", "viewportRef"],

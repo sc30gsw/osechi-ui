@@ -6,8 +6,9 @@ import { type Base, baseNamed, fetchBase } from "#/scripts/pull-request-check/ba
 import {
   type Execute,
   executeIn,
-  type FailedOnBase,
   failedOnBaseIn,
+  judged,
+  type Machine,
 } from "#/scripts/pull-request-check/execute.ts";
 import {
   type Earlier,
@@ -47,7 +48,6 @@ import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
 type Problems = readonly string[];
-type Machine = { readonly execute: Execute; readonly failedOnBase: FailedOnBase };
 
 const usage =
   "usage: check-pull-request.ts related [--base <branch>] [--remote <remote>] | repeated";
@@ -154,33 +154,21 @@ function reusing(execute: Execute, cwd: string): Execute {
 
 async function seenOf(
   plan: readonly Check[],
-  execute: Execute,
+  machine: Machine,
   known: KnownRed[],
-  failedOnBase: FailedOnBase,
   changed: readonly string[],
 ): Promise<Seen[]> {
   const seen: Seen[] = [];
   for (const check of plan) {
-    say(`running ${check.id}${check.files.length === 0 ? "" : `, ${check.files.length} files`}`);
-    const ended = await execute(check);
+    const { seen: ended, known: redOnBase } = await judged(check, machine, changed);
     seen.push(ended);
-    const failed = [
-      ...new Set(ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file)),
-    ];
-    if (failed.length > 0 && !failed.some((file) => changed.includes(file))) {
-      say(`running ${failed.length} failed files again on the base`);
-      known.push(...(await failedOnBase(check, failed)));
-    }
+    known.push(...redOnBase);
     if (problemsOf(ended, known).length > 0) break;
   }
   return seen;
 }
 
-export async function checkRelated(
-  cwd: string,
-  base: Base,
-  { execute, failedOnBase }: Machine,
-): Promise<Problems> {
+export async function checkRelated(cwd: string, base: Base, machine: Machine): Promise<Problems> {
   const before = checkoutAt(cwd);
   const dirty = dirtyProblems(before);
   if (dirty.length > 0) return dirty;
@@ -189,7 +177,12 @@ export async function checkRelated(
   const { changed, plan } = planFrom(cwd, branchedAt);
   const known: KnownRed[] = [];
   const here = plan.filter(({ id }) => id !== onlyOnSource);
-  const seen = await seenOf(here, reusing(execute, cwd), known, failedOnBase, changed);
+  const seen = await seenOf(
+    here,
+    { ...machine, execute: reusing(machine.execute, cwd) },
+    known,
+    changed,
+  );
   const made = recordOf({
     before,
     after: checkoutAt(cwd),
@@ -231,9 +224,8 @@ export async function repeatOnSource(
       files: files.filter((file) => changed.includes(file) || existsSync(join(cwd, file))),
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
-  const { execute, failedOnBase } = machineAgainst(base);
   const known: KnownRed[] = [];
-  const seen = await seenOf(again, execute, known, failedOnBase, changed);
+  const seen = await seenOf(again, machineAgainst(base), known, changed);
   return seen.flatMap((each) => problemsOf(each, known));
 }
 

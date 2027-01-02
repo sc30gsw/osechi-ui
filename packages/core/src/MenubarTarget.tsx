@@ -20,7 +20,7 @@ import {
 import { usePopover } from "#/src/popover-context.ts";
 import { targetNaming, targetSlot } from "#/src/popover-target.tsx";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
+import { shrinks, statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const isPressed = ":active:not([data-disabled])";
@@ -69,7 +69,9 @@ const styles = stylex.create({
     paddingBlock: "0.375rem",
     paddingInline: "0.75rem",
     touchAction: "manipulation",
-    transform: { default: null, [isPressed]: "scale(0.97)" },
+    transform: { default: null, [isPressed]: shrinks.to97 },
+    "--osechic-press-x": "50%",
+    "--osechic-press-y": "50%",
     transitionDuration: "250ms",
     transitionProperty: { default: "transform", [stillness]: "none" },
     transitionTimingFunction: tokens["--osechi-ease-out"],

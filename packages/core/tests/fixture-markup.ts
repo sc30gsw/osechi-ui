@@ -21,7 +21,7 @@ function isComponentName(name: string): name is ComponentName {
   return Object.hasOwn(fixtures, name);
 }
 
-function attributesNamed(html: string, props: readonly string[]): string[] {
+export function attributesNamed(html: string, props: readonly string[]): string[] {
   return elementsOf(html).flatMap(({ tag, attributes }) =>
     attributes
       .filter(([name]) => props.some((prop) => prop.toLowerCase() === name.toLowerCase()))

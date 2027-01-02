@@ -11,6 +11,7 @@ export type ComponentName = {
 
 export const hookSections = [
   "createAccordion",
+  "createAppShellResize",
   "createDelayedHover",
   "createEditable",
   "createHovered",

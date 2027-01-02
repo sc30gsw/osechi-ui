@@ -911,13 +911,14 @@ export const inputSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Input.clear-button.default",
-      says: 'Input.ClearButton is a CloseButton: a native button with type="button", the transparent variant and the sm size when no Input gives it one, carrying the stable root classes of both',
+      says: 'Input.ClearButton is a CloseButton: a native button with type="button", marked as transparent and as its default look when no variant is given, of the sm size when no Input gives it one, carrying the stable root classes of both',
       about: "export Input.ClearButton",
       fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
       assert: ({ root }) => {
         expect(root.tagName, "tag").toBe("BUTTON");
         expect(root.getAttribute("type"), "type").toBe("button");
         expect(root.getAttribute("data-variant"), "variant").toBe("transparent");
+        expect(root.hasAttribute("data-default-look"), "its default look").toBe(true);
         expect(root.getAttribute("data-size"), "size").toBe("sm");
         expect(root.classList.contains("osechi-CloseButton-root"), "CloseButton class").toBe(true);
         expect(root.classList.contains("osechi-InputClearButton-root"), "own class").toBe(true);

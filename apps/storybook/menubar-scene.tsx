@@ -15,6 +15,7 @@ export function MenubarScene(props: {
   readonly menu?: MenubarMenuProps;
   readonly target?: MenubarTargetProps;
   readonly dropdown?: MenubarDropdownProps;
+  readonly items?: () => JSX.Element;
 }): JSX.Element {
   return (
     <div style={{ padding: "1rem 1rem 14rem" }}>
@@ -22,10 +23,14 @@ export function MenubarScene(props: {
         <Menubar.Menu {...props.menu}>
           <Menubar.Target {...props.target}>{props.target?.children ?? "File"}</Menubar.Target>
           <Menubar.Dropdown data-testid="File list" {...props.dropdown}>
-            <Menu.Item>New</Menu.Item>
-            <Menu.Item>Open</Menu.Item>
-            <Menu.Divider />
-            <Menu.Item color="red">Delete</Menu.Item>
+            {props.items?.() ?? (
+              <>
+                <Menu.Item>New</Menu.Item>
+                <Menu.Item>Open</Menu.Item>
+                <Menu.Divider />
+                <Menu.Item color="red">Delete</Menu.Item>
+              </>
+            )}
           </Menubar.Dropdown>
         </Menubar.Menu>
         <Menubar.Menu>

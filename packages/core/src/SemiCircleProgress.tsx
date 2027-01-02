@@ -13,6 +13,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { progressRoot } from "#/src/progress-root.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { semiCircleProgressVariables } from "#/src/SemiCircleProgress.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -20,7 +21,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--scp-empty-segment-color": tokens["--osechi-color-default"],
+    "--scp-empty-segment-color": `var(--osechi-color-track, ${tokens["--osechi-color-default"]})`,
     "--scp-filled-segment-color": primaryColors["6"],
     "--scp-rotation": "none",
     "--scp-transition-duration": "300ms",
@@ -165,11 +166,7 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
       mod: () => sizeMod(props.size),
     }),
     {
-      root: {
-        slot: "root",
-        ours: ["aria-labelledby", "data-complete", "data-progressing", "data-slot"],
-        sdkStyle: () => ({}),
-      },
+      root: progressRoot,
     },
   );
   const emptySegment = part("emptySegment");

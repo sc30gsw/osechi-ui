@@ -21,6 +21,8 @@ type Field =
   | "MaskInput"
   | "MultiSelect"
   | "NativeSelect"
+  | "NumberInput"
+  | "PasswordInput"
   | "Select"
   | "TextInput"
   | "Textarea"

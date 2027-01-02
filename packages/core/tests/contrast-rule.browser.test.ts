@@ -1,6 +1,7 @@
 import axe from "axe-core";
 import { afterEach, expect, test } from "vite-plus/test";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { colorContrastRuleOf } from "../../../tests/support/contrast-rule.ts";
 
 test.each(["label", "description", "section"])(
   "faint text in the %s of a NavLink is a contrast violation, unless the link is the active one, whose colours a table excuses",
@@ -46,4 +47,94 @@ test.each([
 
   expect(incomplete).toEqual([]);
   expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([["p"]]);
+});
+
+test("an excused part excuses the text it isolates, and no other part's", async () => {
+  document.body.innerHTML = `<main style="background: #fff; color: #bbb"><div class="osechi-StatDiff-root"><bdi>+4.1%</bdi></div><div><bdi>Faint</bdi></div></main>`;
+  axe.configure({ rules: [colorContrastRule] });
+
+  const { violations } = await axe.run(document.body, { runOnly: [colorContrastRule.id] });
+
+  expect(violations.flatMap(({ nodes }) => nodes.map(({ target }) => target))).toEqual([
+    ["div:nth-child(2) > bdi"],
+  ]);
+});
+
+const matcherOfAxe = axe.utils as unknown as {
+  readonly getFlattenedTree: (root: Element) => unknown;
+  readonly querySelectorAll: (tree: unknown, selector: string) => unknown[];
+};
+
+const drawn = [
+  ".a[data-x]",
+  ".a:not(.c .a)",
+  ".c > .b.a",
+  '.b[data-variant="filled"]',
+  "[data-x] i",
+] as const;
+
+test("the rule leaves out the same elements as a list of every exception and every label in it", () => {
+  const { selector } = colorContrastRuleOf([
+    {
+      exceptions: drawn.map((drawnIn) => ({
+        foreground: "red",
+        background: "white",
+        scheme: "light",
+        kind: "text",
+        drawnIn,
+      })),
+      labels: ["l", "m *", "l > i"],
+      labelsWhenFilled: ["n"],
+      labelsUnder: { condition: "[data-y]", labels: ["o"] },
+      inactiveText: [".p[data-x], .q"],
+    },
+  ]);
+  const everyOne = [
+    ...drawn.flatMap((each) => [
+      each,
+      `${each} > bdi`,
+      `${each} .l`,
+      `${each} .m *`,
+      `${each} .l > i`,
+      `${each}[data-y] .o`,
+    ]),
+    `${drawn[3]} .n`,
+    ".p[data-x]",
+    ".q",
+  ].join(", ");
+  const written = [
+    '<div class="a" data-x>',
+    '<div class="a b" data-y>',
+    '<div class="b" data-variant="filled">',
+    '<div class="c">',
+    '<div class="m">',
+    "<bdi>",
+    '<i class="l">',
+    '<i class="o n">',
+    '<i class="p" data-x>',
+    '<i class="q">',
+  ];
+  const closed = (tag: string) => `</${tag.slice(1, tag.startsWith("<i") ? 2 : 4)}>`;
+  const nested = ([first, ...rest]: readonly string[]): string =>
+    first === undefined ? "" : `${first}${nested(rest)}${closed(first)}`;
+  document.body.innerHTML = written
+    .flatMap((a) => written.flatMap((b) => written.map((c) => nested([a, b, c]))))
+    .join("");
+  const elements = [...document.body.querySelectorAll("*")];
+  const leftOut = elements.filter((element) => element.matches(everyOne));
+
+  expect(leftOut.length).toBeGreaterThan(100);
+  expect(elements.filter((element) => !element.matches(selector))).toEqual(leftOut);
+  axe.setup(document.body);
+  try {
+    expect(
+      matcherOfAxe.querySelectorAll(matcherOfAxe.getFlattenedTree(document.body), selector),
+    ).toHaveLength(elements.length + 1 - leftOut.length);
+  } finally {
+    axe.teardown();
+  }
+});
+
+test("with nothing to leave out, the rule reads every element", () => {
+  expect(colorContrastRuleOf([]).selector).toBe("*");
 });

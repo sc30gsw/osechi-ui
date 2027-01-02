@@ -20,7 +20,6 @@ type MoveOptions = {
 };
 
 const pickUpKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
-const moveKeys = new Set([...pickUpKeys, "Home", "End"]);
 
 function nameOf(element: HTMLElement | undefined, value: string): string {
   if (element === undefined) return value;
@@ -98,7 +97,7 @@ export function createTreeMove({ rows, allows, onDrop, labels, elementOf }: Move
       claimEvent(event);
       if (key === "Escape") cancel();
       else if (key === "Enter") drop(from);
-      else if (moveKeys.has(key)) {
+      else {
         const told = goTo(from, key);
         if (told !== undefined) said.keep(told);
       }

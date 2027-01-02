@@ -6,7 +6,6 @@ import { createDelayedHover } from "#/src/create-delayed-hover.ts";
 import { barOf, type MenubarController } from "#/src/create-menubar.ts";
 import { createMenubarState } from "#/src/create-menubar-state.ts";
 import type { FloatingPosition } from "#/src/floating-position.ts";
-import { giveRef } from "#/src/give-ref.ts";
 import { isRTL } from "#/src/headless.ts";
 import { MenubarContext, type MenubarPart } from "#/src/menubar-context.ts";
 import { MenubarDropdown } from "#/src/MenubarDropdown.tsx";
@@ -110,7 +109,6 @@ export function Menubar(rawProps: MenubarProps): JSX.Element {
       ref={(mounted) => {
         element = mounted;
         order(mounted);
-        giveRef(props.ref, mounted);
       }}
       role={props.role ?? "menubar"}
       aria-orientation="horizontal"

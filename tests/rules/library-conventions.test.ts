@@ -211,8 +211,11 @@ function rootOfFragment(fragment: ts.JsxFragment): JsxTag[] {
 
 const placements = [
   "AroundAField",
+  "InSlot",
+  "InTheGrid",
   "OptionalPortal",
   "Panel",
+  "PlacedInEmptyState",
   "PlacedInPersona",
   "PlacedInSplitter",
   "Show",
@@ -240,15 +243,18 @@ function hasFallback({ attributes }: JsxTag): boolean {
 
 const anchoredLayer = "Popover";
 
+function drawnByACallback(child: ts.JsxChild): ts.Node | undefined {
+  const drawn = ts.isJsxExpression(child) ? child.expression : undefined;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
 function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
   const [target] = rendered(children)
     .filter(ts.isJsxElement)
     .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
   const [draws, ...others] = target === undefined ? [] : rendered(target.children);
-  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
-  const drawn = draws.expression;
-  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
-  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+  return draws === undefined || others.length > 0 ? undefined : drawnByACallback(draws);
 }
 
 const targetCall = "target()";
@@ -273,12 +279,15 @@ function inItsPlacement(returned: ts.Node): ts.Node {
   }
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
-  return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
+  return only === undefined || others.length > 0
+    ? returned
+    : inItsPlacement(drawnByACallback(only) ?? only);
 }
 
-function isInACallbackOfFor(returned: ts.Node): boolean {
+function isInACallbackOfJsx(returned: ts.Node): boolean {
   const drawing = returned.parent.parent;
   if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  if (ts.isJsxAttribute(drawing.parent.parent)) return true;
   const owner = tagOf(drawing.parent.parent);
   return owner?.tagName.getText() === "For";
 }
@@ -290,7 +299,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
     const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootOfFragment(placed);
     const tag = tagOf(placed);
-    const isAnotherPart = isInACallbackOfFor(node) && tag !== undefined && !takesTheRoot(tag);
+    const isAnotherPart = isInACallbackOfJsx(node) && tag !== undefined && !takesTheRoot(tag);
     return tag && !isAnotherPart ? [tag] : [];
   });
 }
@@ -310,6 +319,7 @@ function spreadsOn(tag: JsxTag): string[] {
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
   ["DatePicker", "PickerRoot"],
+  ["EmptyStateTitle", "TitleRoot"],
   ["DatePickerInput", "PickerInputRoot"],
   ["MonthPickerInput", "PickerInputRoot"],
   ["QuarterPickerInput", "PickerInputRoot"],
@@ -320,6 +330,7 @@ const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Loader", "LoaderRoot"],
   ["MultiSelect", "PillsControl"],
   ["MonthPicker", "PickerRoot"],
+  ["StatIcon", "StatIconRoot"],
   ["QuarterPicker", "PickerRoot"],
   ["WeekPicker", "PickerRoot"],
   ["Title", "TitleRoot"],

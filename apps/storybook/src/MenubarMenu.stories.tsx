@@ -1,6 +1,6 @@
-import { type FloatingPosition, Menubar } from "@osechi/core";
+import { type FloatingPosition, Menu, Menubar } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import {
   aWhile,
@@ -474,5 +474,60 @@ export const WithItsOwnLook: Story = {
       width: "280px",
       zIndex: "20",
     });
+  },
+};
+
+const checkable: Pick<Story, "render"> = {
+  render: (args) => (
+    <MenubarScene
+      bar={{ defaultOpenIndex: 0 }}
+      menu={args}
+      items={() => (
+        <>
+          <Menu.Item>Reload</Menu.Item>
+          <Menu.CheckboxItem>Show the grid</Menu.CheckboxItem>
+          <Menu.CheckboxItem defaultChecked>Show the rulers</Menu.CheckboxItem>
+        </>
+      )}
+    />
+  ),
+};
+
+const itemsWithRoom = async () =>
+  [...(await shownDropdown()).querySelectorAll("[data-menu-item]")]
+    .filter((each) => each.querySelector('[class*="-indicator"]') !== null)
+    .map((each) => each.textContent);
+
+export const RoomForAMarkInEveryItem: Story = {
+  ...checkable,
+  args: { alignItemsLabels: "all" },
+  play: async () => {
+    await expect(await itemsWithRoom()).toEqual(["Reload", "Show the grid", "Show the rulers"]);
+  },
+};
+
+export const RoomForAMarkInCheckableItems: Story = {
+  ...checkable,
+  args: { alignItemsLabels: "with-indicators" },
+  play: async () => {
+    await expect(await itemsWithRoom()).toEqual(["Show the grid", "Show the rulers"]);
+  },
+};
+
+export const RoomForAMarkInCheckedItems: Story = {
+  ...checkable,
+  args: { alignItemsLabels: "none" },
+  play: async () => {
+    await expect(await itemsWithRoom()).toEqual(["Show the rulers"]);
+  },
+};
+
+export const WithACheckIconForEveryItem: Story = {
+  ...checkable,
+  args: { checkIcon: () => <b>✦</b> },
+  play: async () => {
+    const found = await shownDropdown();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show the grid" }));
+    await waitFor(() => expect(found.querySelectorAll("b")).toHaveLength(2));
   },
 };

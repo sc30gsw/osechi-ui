@@ -171,7 +171,7 @@ export type ExpandingStatusProps = ElementProps<
     /** Whether the card is open at first while `opened` is not given. */
     defaultOpened?: boolean;
     /** Called with the state that a press, Escape or an agent asks for. */
-    onOpenedChange?: (opened: boolean) => void;
+    onChange?: (opened: boolean) => void;
     /** On unless `false`: a press outside closes the card. A press in a dropdown that renders in a `Portal` is outside too, so give a dropdown in the card `withinPortal={false}`. */
     closeOnClickOutside?: boolean;
     /** On unless `false`: Escape closes the card while the focus is in the component or nowhere. */
@@ -210,7 +210,7 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
     value: () => props.opened,
     defaultValue: () => props.defaultOpened,
     finalValue: false,
-    onChange: (next) => props.onOpenedChange?.(next),
+    onChange: (next) => props.onChange?.(next),
   });
   const asked = createAskedValue(isOpened, setOpened);
   const ask = (what: ExpandingStatusAsk) => {
@@ -267,7 +267,7 @@ export function ExpandingStatus(rawProps: ExpandingStatusProps) {
         "children",
         "opened",
         "defaultOpened",
-        "onOpenedChange",
+        "onChange",
         "closeOnClickOutside",
         "closeOnEscape",
         "transitionDuration",

@@ -65,6 +65,7 @@ export const tooltipFixtures = {
     },
   },
   TooltipFloating: {
+    outOfAnAgentsReach: "a button that the fixture writes",
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,

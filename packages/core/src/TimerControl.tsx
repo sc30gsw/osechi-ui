@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { pressedByAgent } from "#/src/pressed-by-agent.ts";
 import { bareButtonLook } from "#/src/bare-button-look.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -53,9 +54,11 @@ export function TimerControl(rawProps: TimerControlProps) {
     mod: () => ({ action: props.action }),
     carried: timer.carried({ root: "control" }),
   });
+  const pressed = pressedByAgent(root);
   return (
     <button
       {...root}
+      {...pressed}
       {...buttonAttributes({ component: "button" }, undefined)}
       onClick={(event) => {
         timer.controller()[props.action]();

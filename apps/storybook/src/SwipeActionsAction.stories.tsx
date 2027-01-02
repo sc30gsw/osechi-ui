@@ -43,15 +43,15 @@ export const Default: Story = {
   },
 };
 
-export const RemovesTheRow: Story = {
-  args: { onRowLeave: fn() },
+export const MakesTheRowLeave: Story = {
+  args: { onRowLeaveEnd: fn() },
   play: async ({ args, canvas }) => {
     const action = canvas.getByRole("button", { name: "Delete" });
     await showsItsActions(action, true);
     await userEvent.click(action);
     await expect(canvas.getByRole("listitem")).toHaveAttribute("data-leaving");
-    await expect(args.onRowLeave).not.toHaveBeenCalled();
-    await waitFor(() => expect(args.onRowLeave).toHaveBeenCalledOnce());
+    await expect(args.onRowLeaveEnd).not.toHaveBeenCalled();
+    await waitFor(() => expect(args.onRowLeaveEnd).toHaveBeenCalledOnce());
     await waitFor(() => expect(canvas.getByRole("listitem")).not.toHaveAttribute("data-leaving"));
     await showsItsActions(action, false);
   },

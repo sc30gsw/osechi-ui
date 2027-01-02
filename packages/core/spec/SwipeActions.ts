@@ -24,7 +24,7 @@ const reference = {
     "disabled",
     "side",
     "leftSection",
-    "onRowLeave",
+    "onRowLeaveEnd",
     "color",
   ],
   parts: ["root", "row", "content", "actions", "action"],
@@ -545,11 +545,11 @@ const entries: readonly Entry[] = [
   }),
   entry({
     id: "SwipeActions.action.row-leave",
-    says: "a press on an action with onRowLeave takes the row out of the list, then calls it, and a row the app keeps comes back",
-    about: "prop onRowLeave",
+    says: "a press on an action with onRowLeaveEnd takes the row out of the list, then calls it, and a row the app keeps comes back",
+    about: "prop onRowLeaveEnd",
     fixture: inbox(
       { defaultOpened: opensOn("Ann"), onChange: asks },
-      { SwipeActionsAction: { onRowLeave: runs, onClick: presses } },
+      { SwipeActionsAction: { onRowLeaveEnd: runs, onClick: presses } },
     ),
     assert: async (rendered) => {
       const first = nth(rendered, "SwipeActionsRow", 0);
@@ -572,8 +572,11 @@ const entries: readonly Entry[] = [
   entry({
     id: "SwipeActions.action.row-leave-side",
     says: "the row leaves toward the side away from the pressed action, also when it reads right to left, and only the main action covers the others",
-    about: "prop onRowLeave",
-    fixture: inbox({ defaultOpened: opensOn("Ann") }, { SwipeActionsAction: { onRowLeave: runs } }),
+    about: "prop onRowLeaveEnd",
+    fixture: inbox(
+      { defaultOpened: opensOn("Ann") },
+      { SwipeActionsAction: { onRowLeaveEnd: runs } },
+    ),
     assert: async (rendered) => {
       const content = nth(rendered, "SwipeActionsContent", 0);
       const actions = nth(rendered, "SwipeActionsActions", 0);
@@ -582,20 +585,26 @@ const entries: readonly Entry[] = [
       expect(way()).toBe("-100%");
       expect(actions.hasAttribute("data-full")).toBe(false);
       await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(1));
+      rendered.update({ onRowLeaveEnd: runs }, 6);
+      keys("ArrowLeft", nth(rendered, "SwipeActionsRow", 0));
+      clicks(nth(rendered, "SwipeActionsAction", 1));
+      expect(actions.hasAttribute("data-full"), "the main action").toBe(true);
+      await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(2));
       rendered.root.dir = "rtl";
-      rendered.update({ opened: null });
-      rendered.update({ opened: undefined });
       keys("ArrowRight", nth(rendered, "SwipeActionsRow", 0));
       clicks(nth(rendered, "SwipeActionsAction", 0));
       expect(way(), "right to left").toBe("100%");
-      await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(2));
+      await vi.waitFor(() => expect(runs).toHaveBeenCalledTimes(3));
     },
   }),
   entry({
     id: "SwipeActions.action.row-leave-reduced-motion",
-    says: "with reduced motion a press on an action with onRowLeave calls it at once",
-    about: "prop onRowLeave",
-    fixture: inbox({ defaultOpened: opensOn("Ann") }, { SwipeActionsAction: { onRowLeave: runs } }),
+    says: "with reduced motion a press on an action with onRowLeaveEnd calls it at once",
+    about: "prop onRowLeaveEnd",
+    fixture: inbox(
+      { defaultOpened: opensOn("Ann") },
+      { SwipeActionsAction: { onRowLeaveEnd: runs } },
+    ),
     media: { reducedMotion: true },
     assert: (rendered) => {
       clicks(nth(rendered, "SwipeActionsAction", 0));

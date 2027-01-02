@@ -96,7 +96,7 @@ function modelledRows(refuses: boolean) {
             </SwipeActions.Content>
             <SwipeActions.Actions side="end" data-testid={`actions ${row}`}>
               <SwipeActions.Action data-testid={`action ${row}`}>Mute</SwipeActions.Action>
-              <SwipeActions.Action data-testid={`remove ${row}`} onRowLeave={() => isGone(row)}>
+              <SwipeActions.Action data-testid={`remove ${row}`} onRowLeaveEnd={() => isGone(row)}>
                 Delete
               </SwipeActions.Action>
             </SwipeActions.Actions>

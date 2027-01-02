@@ -15,7 +15,7 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { children, Show } from "solid-js";
+import { children, onSettled, Show } from "solid-js";
 import { useSwipeActions, useSwipeRow, useSwipeSide } from "#/src/internal-swipe-context.ts";
 
 declare module "@osechi/core" {
@@ -105,8 +105,8 @@ export type SwipeActionsActionProps = ElementProps<
     leftSection?: JSX.Element;
     /** A palette, a palette's shade or any CSS colour. The primary palette unless given. */
     color?: OsechiColor;
-    /** Makes the row leave after a press, and runs once the list has closed the gap. Take the row out of your data here: a row that is still there comes back. An `onClick` that calls `preventDefault` keeps the row. */
-    onRowLeave?: () => void;
+    /** Makes the row leave after a press, and runs once the list has closed the gap. Take the row out of your data here: a row that is still there comes back. It does not run when the row or the list is gone before that. An `onClick` that calls `preventDefault` keeps the row. */
+    onRowLeaveEnd?: () => void;
     type?: never;
   }
 >;
@@ -120,8 +120,9 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
   const { side } = useSwipeSide("SwipeActions.Action");
   const left = children(() => props.leftSection);
   const label = children(() => props.children);
+  let inner: HTMLSpanElement | undefined;
   const { root, part } = createParts("SwipeActionsAction", styles, props, {
-    keep: ["children", "leftSection", "color", "onRowLeave", "type"],
+    keep: ["children", "leftSection", "color", "onRowLeaveEnd", "type"],
     color: {
       filled: { color: "--swipe-action-color", text: "--swipe-action-text" },
       orPrimary: true,
@@ -130,26 +131,19 @@ export function SwipeActionsAction(rawProps: SwipeActionsActionProps) {
     carried: list.carried({ root: "action" }),
     wraps: [],
   });
-  const leaveAfter = (pressed: HTMLElement, run: () => void) => {
-    const isToTheLeft = (side() === "end") === (getComputedStyle(pressed).direction === "ltr");
-    list.leave(
-      row.key(),
-      { side: side(), toTheRight: !isToTheLeft, isCovered: pressed.matches(main) },
-      run,
-    );
-  };
+  const action = { side, element: () => inner, leaveEnd: () => props.onRowLeaveEnd };
+  onSettled(() => row.joinAction(action));
   return (
     <UnstyledButton
       {...root}
       onClick={(event) => {
         callHandler(props.onClick, event);
         if (event.defaultPrevented) return;
-        const run = props.onRowLeave;
-        if (run === undefined) list.close();
-        else leaveAfter(event.currentTarget, run);
+        if (props.onRowLeaveEnd === undefined) list.close();
+        else list.leave(row.key(), action, event.currentTarget.matches(main));
       }}
     >
-      <span {...part("inner")}>
+      <span {...part("inner")} ref={(element) => (inner = element)}>
         <Show when={rendersSomething(left())}>
           <span {...part("section")} data-position="left">
             {left()}

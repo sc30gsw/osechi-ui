@@ -20,6 +20,7 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, flush, untrack } from "solid-js";
 import {
+  inDocumentOrder,
   type JoinedRow,
   type SwipeActionsCarriedPart,
   SwipeActionsContext,
@@ -100,7 +101,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     setOpened(named(next));
     flush();
   };
-  const leaves = (key: string, run: (row: JoinedRow) => void) => {
+  const runsOnceGone = (key: string, run: (row: JoinedRow) => void) => {
     unfinished.set(key, run);
     flush();
     finishes(key);
@@ -109,7 +110,7 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
     ask,
     isOff: (key) => rowOf(key)?.isOff() ?? true,
     takesFullSwipe: (key) => rowOf(key)?.takesFullSwipe() ?? false,
-    onLeave: (key, side) => leaves(key, (row) => row.runFullSwipe(side)),
+    onLeave: (key, side) => runsOnceGone(key, (row) => row.runFullSwipe(side)),
     regainFocus: (key) => {
       const row = rowOf(key);
       if (row) takeFocus([row.element(), ...othersAfter(row)]);
@@ -125,14 +126,8 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
   const held = () => untrack(() => keyed(opened()));
   const settle = () => untrack(() => behaviour.api.place(held()));
   createEffect(opened, settle);
-  const inOrder = () =>
-    [...rows].toSorted((one, other) => {
-      const [before, after] = [one.element(), other.element()];
-      if (!before || !after) return 0;
-      return before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-    });
   const othersAfter = (row: JoinedRow) => [
-    ...focusAfter(inOrder(), row).map((other) => other.element()),
+    ...focusAfter(inDocumentOrder(rows), row).map((other) => other.element()),
     list,
   ];
   const comesBack = (key: string) => {
@@ -186,9 +181,12 @@ export function SwipeActions(rawProps: SwipeActionsProps) {
           behaviour,
           description: () => props.rowDescription,
           close,
-          leave: (key, away, run) => {
-            behaviour.api.leave(key, away);
-            leaves(key, run);
+          leave: (key, action, isMain) => {
+            if (unfinished.has(key)) return;
+            const side = action.side();
+            const at = rowOf(key)?.actionsOn(side).indexOf(action) ?? -1;
+            behaviour.api.leave(key, side, isMain);
+            runsOnceGone(key, (row) => row.actionsOn(side)[at]?.leaveEnd()?.());
           },
           settle,
           join,

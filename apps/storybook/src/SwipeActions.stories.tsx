@@ -19,14 +19,14 @@ function Inbox(props: SwipeActionsProps) {
         {(name) => (
           <SwipeActions.Row value={name} onFullSwipe={() => remove(name)}>
             <SwipeActions.Actions side="start">
-              <SwipeActions.Action color="green.9" onClick={() => remove(name)}>
+              <SwipeActions.Action color="green.9" onRowLeaveEnd={() => remove(name)}>
                 Archive
               </SwipeActions.Action>
             </SwipeActions.Actions>
             <SwipeActions.Content p="md">{`A message from ${name}`}</SwipeActions.Content>
             <SwipeActions.Actions side="end">
               <SwipeActions.Action color="gray">Mute</SwipeActions.Action>
-              <SwipeActions.Action color="red" onClick={() => remove(name)}>
+              <SwipeActions.Action color="red" onRowLeaveEnd={() => remove(name)}>
                 Delete
               </SwipeActions.Action>
             </SwipeActions.Actions>

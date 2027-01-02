@@ -13,7 +13,12 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createUniqueId, onSettled, untrack } from "solid-js";
-import { SwipeRowContext, useSwipeActions } from "#/src/internal-swipe-context.ts";
+import {
+  inDocumentOrder,
+  type JoinedAction,
+  SwipeRowContext,
+  useSwipeActions,
+} from "#/src/internal-swipe-context.ts";
 
 declare module "@osechi/core" {
   interface OsechiThemedComponents {
@@ -74,8 +79,13 @@ export function SwipeActionsRow(rawProps: SwipeActionsRowProps) {
   const props = withDefaults(defaults, rawProps);
   const list = useSwipeActions("SwipeActions.Row");
   const descriptionId = createUniqueId();
+  const actions = new Set<JoinedAction>();
   let element: HTMLLIElement | undefined;
   const key = () => props.value;
+  const joinAction = (action: JoinedAction) => {
+    actions.add(action);
+    return () => void actions.delete(action);
+  };
   let joinedAs = untrack(key);
   onSettled(() =>
     list.join({
@@ -84,6 +94,7 @@ export function SwipeActionsRow(rawProps: SwipeActionsRowProps) {
       isOff: () => props.disabled === true,
       takesFullSwipe: () => props.onFullSwipe !== undefined,
       runFullSwipe: (side) => props.onFullSwipe?.(side),
+      actionsOn: (side) => inDocumentOrder(actions).filter((action) => action.side() === side),
     }),
   );
   createEffect(
@@ -118,7 +129,7 @@ export function SwipeActionsRow(rawProps: SwipeActionsRowProps) {
   );
   return (
     <li {...root}>
-      <SwipeRowContext value={{ key }}>{props.children}</SwipeRowContext>
+      <SwipeRowContext value={{ key, joinAction }}>{props.children}</SwipeRowContext>
       <span id={descriptionId} hidden>
         {list.description()}
       </span>

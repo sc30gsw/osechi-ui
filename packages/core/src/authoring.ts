@@ -63,12 +63,7 @@ export {
   variablesResolver,
   withBase,
 } from "#/src/style-props.ts";
-export {
-  focusAfter,
-  type OpenRow,
-  type SwipeAway,
-  type SwipeSide,
-} from "#/src/swipe-row-states.ts";
+export { focusAfter, type OpenRow, type SwipeSide } from "#/src/swipe-row-states.ts";
 export { swipeRows } from "#/src/swipe-rows.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";

@@ -23,7 +23,7 @@ let focus: Focus = "page";
 let asked: "nothing" | Held = "nothing";
 let heard: "nothing" | "press" | "gone" = "nothing";
 
-const away = { side: "end", toTheRight: false, isCovered: true } as const;
+const away = { side: "end", toTheRight: false, isFull: true } as const;
 
 const placeOf = (row: Row) => (row === "a" ? placeA : placeB);
 
@@ -112,6 +112,7 @@ const leavesNow = (row: Row) => {
   put(row, "leaving");
   if (wasShown) ask("none");
   if (!isLeaving(rows(), row)) throw new Error("aRowThatIsToldToLeaveLeaves");
+  if (awayOf(rows(), row)?.side !== away.side) throw new Error("aRowThatLeavesKeepsItsSide");
 };
 
 export const pullAllTheWay = (row: Row) => {
@@ -119,7 +120,6 @@ export const pullAllTheWay = (row: Row) => {
   begin();
   pressesOutside(row);
   leavesNow(row);
-  if (awayOf(rows(), row)?.side !== away.side) throw new Error("aRowThatLeavesKeepsItsSide");
 };
 
 export const gapCloses = (row: Row, isKept: boolean) => {

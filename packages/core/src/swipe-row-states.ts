@@ -2,24 +2,24 @@ export type SwipeSide = "start" | "end";
 
 export type OpenRow = { readonly key: string; readonly side: SwipeSide };
 
-export type SwipeAway = {
+type Away = {
   readonly side: SwipeSide;
   readonly toTheRight: boolean;
-  readonly isCovered: boolean;
+  readonly isFull: boolean;
 };
 
-export type Leaving = Readonly<Record<string, SwipeAway>>;
+export type Leaving = Readonly<Record<string, Away>>;
 
 export type Rows = { readonly open: OpenRow | null; readonly leaving: Leaving };
 
 export const nothingLeaves: Leaving = {};
 
-export const awayOf = (rows: Rows, key: string): SwipeAway | undefined =>
+export const awayOf = (rows: Rows, key: string): Away | undefined =>
   Object.hasOwn(rows.leaving, key) ? rows.leaving[key] : undefined;
 
 export const isLeaving = (rows: Rows, key: string) => awayOf(rows, key) !== undefined;
 
-export function leaves(rows: Rows, key: string, away: SwipeAway): Leaving {
+export function leaves(rows: Rows, key: string, away: Away): Leaving {
   return { ...rows.leaving, [key]: away };
 }
 

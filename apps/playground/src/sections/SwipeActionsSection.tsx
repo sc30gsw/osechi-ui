@@ -55,7 +55,7 @@ export function SwipeActionsSection() {
                         if (index() === 0) refOf("SwipeActionsAction")(element);
                       }}
                       color="green"
-                      onRowLeave={() => remove("Saved", name)}
+                      onRowLeaveEnd={() => remove("Saved", name)}
                     >
                       Save
                     </SwipeActions.Action>
@@ -94,7 +94,7 @@ export function SwipeActionsSection() {
                     <SwipeActions.Action color="gray" onClick={() => setTold(`Muted ${name}`)}>
                       Mute
                     </SwipeActions.Action>
-                    <SwipeActions.Action color="red" onRowLeave={() => remove("Deleted", name)}>
+                    <SwipeActions.Action color="red" onRowLeaveEnd={() => remove("Deleted", name)}>
                       Delete
                     </SwipeActions.Action>
                   </SwipeActions.Actions>

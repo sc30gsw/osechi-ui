@@ -1,6 +1,5 @@
 import { createSwipeActions, definePrimitive } from "#/src/headless.ts";
 import {
-  type SwipeAway,
   awayOf,
   isLeaving,
   leaves,
@@ -90,9 +89,10 @@ export const swipeRows = definePrimitive({
         }
       },
     };
-    const leave = (key: string, away: SwipeAway) => {
+    const leave = (key: string, side: SwipeSide, isFull: boolean) => {
+      const toTheRight = swipe.offset(store.get(), key) > 0;
       const wasOpen = store.get().open?.key === key;
-      store.set({ leaving: leaves(store.get(), key, away) });
+      store.set({ leaving: leaves(store.get(), key, { side, toTheRight, isFull }) });
       if (wasOpen) {
         place(null);
         options().ask(null);
@@ -107,8 +107,7 @@ export const swipeRows = definePrimitive({
         get onFullSwipe() {
           if (pressed === undefined || !options().takesFullSwipe(pressed)) return undefined;
           return (key: string, side: SwipeSide) => {
-            const toTheRight = (store.get().swiping?.x ?? 0) > 0;
-            leave(key, { side, toTheRight, isCovered: true });
+            leave(key, side, true);
             options().onLeave(key, side);
             return true;
           };
@@ -189,7 +188,7 @@ export const swipeRows = definePrimitive({
           ...api.swipe.actionsAttrs(state, row, side),
           "data-shown": mark(shown === side),
           "data-swiping": moved["data-swiping"],
-          "data-full": mark(shown === side && (away?.isCovered ?? moved["data-full"] === "")),
+          "data-full": mark(shown === side && (away?.isFull ?? moved["data-full"] === "")),
         };
       },
       bind: (element, { api, props: { row, side } }) => api.bindActions(element, row, side),

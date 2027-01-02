@@ -84,8 +84,9 @@ describe("parts that an app makes from the ui-sdk entry", () => {
 
     const hovered = { image: "tab-hint", parts: [sent, hint] };
     await caption(browser, component, "乗せる前：説明は出ていない。", hovered);
+    expect(await hint.isVisible()).toBe(false);
     await sent.hover();
-    await expect.poll(() => hint.count()).toBe(1);
+    await expect.poll(() => hint.isVisible()).toBe(true);
     await caption(browser, component, "Sent に乗せた後：説明が出た。", hovered);
 
     const selected = { image: "tab-panel", parts: [sent, panel] };

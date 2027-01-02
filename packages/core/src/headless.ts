@@ -343,17 +343,18 @@ type SlotAttributes = Omit<JSX.HTMLAttributes<Element>, "children" | "ref" | "st
   style?: JSX.CSSProperties;
 };
 
-type SlotGiven<P extends Primitive, Slot extends SlotName<P>> = {
-  own?: Omit<JSX.HTMLAttributes<never>, "children">;
+type SlotGiven<P extends Primitive, Slot extends SlotName<P>, OnElement extends Element> = {
+  own?: () => Omit<JSX.HTMLAttributes<OnElement>, "children">;
 } & SlotPropsGetter<P, Slot>;
 
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
-  slot: <Slot extends SlotName<P>>(
+  /** The attributes, handlers and ref of one part. Handlers in `own` run before the SDK's, and `preventDefault` in one stops the SDK's. */
+  slot: <Slot extends SlotName<P>, OnElement extends Element = HTMLElement>(
     slot: Slot,
     ...given: object extends PropsOf<P, Slot>
-      ? [given?: SlotGiven<P, Slot>]
-      : [given: SlotGiven<P, Slot>]
+      ? [given?: SlotGiven<P, Slot, OnElement>]
+      : [given: SlotGiven<P, Slot, OnElement>]
   ) => SlotAttributes;
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
@@ -384,15 +385,17 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
-function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(given: Given): Given {
+function withRefsHeardOnce<Given extends AnyProps | ComponentProps>(
+  given: Given,
+  heardBy = new WeakSet<Element>(),
+): Given {
   const refs = [untrack(() => given.ref)]
     .flat(Number.POSITIVE_INFINITY)
     .filter((ref) => typeof ref === "function");
   if (refs.length === 0) return given;
-  let heard: Element | undefined;
   const ref = (element: Element) => {
-    if (element === heard) return;
-    heard = element;
+    if (heardBy.has(element)) return;
+    heardBy.add(element);
     for (const each of refs) each(element);
   };
   return merge(given, { ref }) as Given;
@@ -445,8 +448,17 @@ export function createBehaviour<P extends Primitive>(
       },
     };
   };
-  const slotOf = (slot: SlotName<P>, { own = {}, ...given }: { own?: AnyProps } = {}) =>
-    bindTo(own, { slot, ...given } as Bound<P>);
+  const elementsTold = new Map<SlotName<P>, WeakSet<Element>>();
+  const toldIn = (slot: SlotName<P>) => {
+    const heardBy = elementsTold.get(slot) ?? new WeakSet<Element>();
+    elementsTold.set(slot, heardBy);
+    return heardBy;
+  };
+  const slotOf = (slot: SlotName<P>, { own, ...given }: { own?: () => AnyProps } = {}) =>
+    bindTo(own === undefined ? {} : withRefsHeardOnce(merge(own), toldIn(slot)), {
+      slot,
+      ...given,
+    } as Bound<P>);
   return {
     get api() {
       return handle.api;

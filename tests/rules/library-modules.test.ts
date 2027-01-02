@@ -123,17 +123,21 @@ function isTestToolInATest(file: string, dependency: string, specifier: string):
 
 const typesOf = /^@types\//;
 
+type Loader = { seam: string; handedOnBy?: string };
+
+const mayLoad = (file: string, { seam, handedOnBy }: Loader) =>
+  file === seam || file === handedOnBy;
+
 function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
   return descendants(source).flatMap((node) => {
     const specifier = moduleSpecifierOf(node);
     if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
     return importedThroughASeam
       .filter(
-        ({ dependency, seam, handedOnBy }) =>
-          loads(dependency, specifier.text) &&
-          file !== seam &&
-          file !== handedOnBy &&
-          !isTestToolInATest(file, dependency, specifier.text),
+        (entry) =>
+          loads(entry.dependency, specifier.text) &&
+          !mayLoad(file, entry) &&
+          !isTestToolInATest(file, entry.dependency, specifier.text),
       )
       .map(
         ({ dependency, seam }) =>
@@ -179,10 +183,8 @@ function resolvesOutsideTheSeam(file: string): string[] {
     }
     return seamDependencies
       .filter(
-        ({ directory, seam, handedOnBy }) =>
-          resolvedFile.startsWith(`${directory}/`) &&
-          relativePath(file) !== seam &&
-          relativePath(file) !== handedOnBy,
+        (entry) =>
+          resolvedFile.startsWith(`${entry.directory}/`) && !mayLoad(relativePath(file), entry),
       )
       .map(
         ({ dependency, seam, directory }) =>

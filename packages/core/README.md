@@ -142,7 +142,7 @@ vp run -r build
 
 An app builds parts of its own on the same behaviour as this library, UI SDK, from `@osechi/core/ui-sdk`. It installs `@osechi/core` and nothing more.
 
-The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing` and `/renderer`. The SDK's guide works as it is written for the names and the options. Import each name from `@osechi/core/ui-sdk`, and read `createBehaviour` where the guide says `usePrimitive`.
+The entry holds `createBehaviour`, which is this library's, and every name of `@ui-sdk/core` but those of its `/testing` and `/renderer`. The SDK's guide works for the names and the options of `@ui-sdk/core`: import each from `@osechi/core/ui-sdk`. The names of `@ui-sdk/solid` are not in the entry. Where the guide uses its `createParts`, `usePart` or `usePrimitive`, use `createBehaviour` and `behaviour.slot`. `createParts` of `@osechi/core/authoring` shares only the name.
 
 This dialog has the look of `Button` and `Paper`:
 
@@ -156,7 +156,7 @@ export function DeleteDialog(props: { onAsk: () => void }) {
   const behaviour = createBehaviour(dialog, () => ({}));
   return (
     <>
-      <Button {...behaviour.slot("trigger", { own: { onClick: () => props.onAsk() } })}>
+      <Button {...behaviour.slot("trigger", { own: () => ({ onClick: () => props.onAsk() }) })}>
         Delete
       </Button>
       <Show when={behaviour.present("content")}>
@@ -175,7 +175,7 @@ export function DeleteDialog(props: { onAsk: () => void }) {
 - **`createBehaviour(primitive, options)`** makes one instance. `options` is a function, so a prop or a signal that it reads stays in step.
 - **`behaviour.slot(name, { props, own })`** gives the attributes, the handlers and the `ref` of one part. Spread them on an element or on a component of this library, such as `Tabs.Tab`.
   - `props` is a function that gives what the slot asks for, such as the `value` of a tab. The types say which slot needs it.
-  - `own` holds your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. On a plain element the change also calls your `ref` again.
+  - `own` is a function that gives your own handlers, `ref`, `class`, `style` and `id` for that element. Your handler runs first, and `event.preventDefault()` in it stops the SDK's. Give them in `own`, not beside the spread, where one of the two would replace the other. A value that changes, such as a class from a signal, is followed. Read each signal inside `props` or `own`. Your `ref` is called once for each element.
 - **`behaviour.present(name)`** says whether the part is on the page now, for the `when` of a `Show`.
 - **`behaviour.api`** holds the methods of the instance, for your handlers. JSX does not follow what such a method returns. To show the state, take it from the option that reports it, such as `onPressedChange`, into a signal.
 - **A behaviour that the SDK lacks** is one you write with `definePrimitive`, `createRovingFocus`, `createTypeahead` and its other helpers, and give to `createBehaviour`.
@@ -212,7 +212,7 @@ With Tailwind CSS, in an app that imports `@osechi/core/tailwind.css`:
 ```tsx
 <button
   {...behaviour.slot("root", {
-    own: { class: "rounded-full px-3 aria-pressed:bg-amber-300" },
+    own: () => ({ class: "rounded-full px-3 aria-pressed:bg-amber-300" }),
   })}
 >
   Favourite
@@ -231,7 +231,7 @@ const styles = stylex.create({
   },
 });
 
-<button {...behaviour.slot("root", { own: stylex.attrs(styles.star) })}>Favourite</button>;
+<button {...behaviour.slot("root", { own: () => stylex.attrs(styles.star) })}>Favourite</button>;
 ```
 
 Both work the same on a component of this library: on `Button`, your class beats the library's own look.

@@ -21,7 +21,7 @@ function DialogOnOurParts(props: DialogProps) {
     <>
       <Button
         {...behaviour.slot("trigger", {
-          own: { class: "mine", onClick: (event) => props.onClick?.(event) },
+          own: () => ({ class: "mine", onClick: (event) => props.onClick?.(event) }),
         })}
       >
         Open
@@ -30,7 +30,7 @@ function DialogOnOurParts(props: DialogProps) {
         <Portal>
           <Paper
             p="md"
-            {...behaviour.slot("content", { own: { style: { color: "rgb(1, 2, 3)" } } })}
+            {...behaviour.slot("content", { own: () => ({ style: { color: "rgb(1, 2, 3)" } }) })}
           >
             <h2 {...behaviour.slot("title")}>Delete it?</h2>
             <Button {...behaviour.slot("close")}>Keep it</Button>
@@ -84,9 +84,9 @@ test("a class in own that changes while the dialog is open reaches its part, and
     const behaviour = createBehaviour(dialog, () => ({ defaultOpen: true }));
     return (
       <Show when={behaviour.present("content")}>
-        <div {...behaviour.slot("content", { own: { class: tone() } })}>
+        <div {...behaviour.slot("content", { own: () => ({ class: tone() }) })}>
           <h2 {...behaviour.slot("title")}>Delete it?</h2>
-          <Button {...behaviour.slot("close", { own: { class: tone() } })}>Keep it</Button>
+          <Button {...behaviour.slot("close", { own: () => ({ class: tone() }) })}>Keep it</Button>
         </div>
       </Show>
     );
@@ -193,4 +193,74 @@ test("props given to slot say which item a part is", async () => {
   const isSelected = (name: string) =>
     page.getByRole("tab", { name }).element().getAttribute("aria-selected");
   expect([isSelected("One"), isSelected("Two")]).toEqual(["false", "true"]);
+});
+
+test("a class in own that changes on our Button leaves the arrow keys of its tabs working, and calls a ref in own once", async () => {
+  const [tone, setTone] = createSignal("calm");
+  const heard: string[] = [];
+  function ToneTabs() {
+    const behaviour = createBehaviour(tabs, () => ({ defaultValue: "one" }));
+    const tab = (value: string) =>
+      behaviour.slot("tab", {
+        props: () => ({ value }),
+        own: () => ({ class: tone(), ref: () => heard.push(value) }),
+      });
+    return (
+      <div {...behaviour.slot("root")}>
+        <div {...behaviour.slot("list")}>
+          <Button {...tab("one")}>one</Button>
+          <Button {...tab("two")}>two</Button>
+          <button {...tab("three")}>three</button>
+        </div>
+      </div>
+    );
+  }
+  show(() => <ToneTabs />);
+  const tab = (name: string) => page.getByRole("tab", { name });
+  await tab("one").click();
+
+  setTone("loud");
+  flush();
+  await expect.element(tab("one")).toHaveClass("loud");
+  await userEvent.keyboard("{ArrowRight}");
+
+  await expect.element(tab("two")).toHaveFocus();
+  await expect.element(tab("two")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(tab("three")).toHaveFocus();
+  expect(heard.toSorted()).toEqual(["one", "three", "two"]);
+});
+
+test("a class in own that changes on our Button leaves the hint beside it", async () => {
+  const [tone, setTone] = createSignal("calm");
+  function Hinted() {
+    const behaviour = createBehaviour(tooltip, () => ({ delay: 0 }));
+    return (
+      <div style={{ padding: "120px" }}>
+        <Button {...behaviour.slot("trigger", { own: () => ({ class: tone() }) })}>Save</Button>
+        <Show when={behaviour.present("content")}>
+          <Portal>
+            <Paper {...behaviour.slot("content")}>Saves the file</Paper>
+          </Portal>
+        </Show>
+      </div>
+    );
+  }
+  show(() => <Hinted />);
+  setTone("loud");
+  flush();
+  const save = page.getByRole("button", { name: "Save" });
+
+  await save.hover();
+
+  const hint = page.getByText("Saves the file");
+  await expect.element(hint).toBeVisible();
+  await expect
+    .poll(() =>
+      Math.abs(
+        hint.element().getBoundingClientRect().left - save.element().getBoundingClientRect().left,
+      ),
+    )
+    .toBeLessThan(60);
+  expect(hint.element().getBoundingClientRect().top).toBeGreaterThan(40);
 });

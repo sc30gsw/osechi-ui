@@ -29,13 +29,17 @@ const brandTheme = createTheme({ primaryColor: "grape" });
 
 function Star() {
   const behaviour = createBehaviour(toggle, () => ({}));
-  return <button {...behaviour.slot("root", { own: stylex.attrs(styles.star) })}>Star</button>;
+  return (
+    <button {...behaviour.slot("root", { own: () => stylex.attrs(styles.star) })}>Star</button>
+  );
 }
 
 function StarOnButton() {
   const behaviour = createBehaviour(toggle, () => ({}));
   return (
-    <Button {...behaviour.slot("root", { own: stylex.attrs(styles.star) })}>Star on Button</Button>
+    <Button {...behaviour.slot("root", { own: () => stylex.attrs(styles.star) })}>
+      Star on Button
+    </Button>
   );
 }
 

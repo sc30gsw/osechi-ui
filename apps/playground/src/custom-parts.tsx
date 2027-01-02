@@ -50,14 +50,16 @@ export function DeleteDialog(props: { guarded?: boolean }) {
   };
   return (
     <>
-      <Button {...behaviour.slot("trigger", { own: { onClick: stopWhenGuarded } })}>Delete</Button>
+      <Button {...behaviour.slot("trigger", { own: () => ({ onClick: stopWhenGuarded }) })}>
+        Delete
+      </Button>
       <Show when={behaviour.present("content")}>
         <Portal>
           <Paper
             p="md"
             withBorder
             {...behaviour.slot("content", {
-              own: { id: "delete-dialog", style: dialogInTheMiddle },
+              own: () => ({ id: "delete-dialog", style: dialogInTheMiddle }),
             })}
           >
             <Stack>
@@ -85,7 +87,7 @@ function TabWithHint(props: ParentProps<{ value: string; hint: string }>) {
           <Paper
             p="xs"
             withBorder
-            {...behaviour.slot("content", { own: { id: `${props.value}-hint` } })}
+            {...behaviour.slot("content", { own: () => ({ id: `${props.value}-hint` }) })}
           >
             <Text size="sm">{props.hint}</Text>
           </Paper>

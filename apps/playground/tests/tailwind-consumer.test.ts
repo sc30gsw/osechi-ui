@@ -84,7 +84,9 @@ function PressedPart(props: { component: "button" | typeof library.Button; name:
   const behaviour = createBehaviour(toggle, () => ({ defaultPressed: true }));
   return createComponent(
     dynamic(() => props.component),
-    merge(behaviour.slot("root", { own: { class: whilePressed } }), { children: props.name }),
+    merge(behaviour.slot("root", { own: () => ({ class: whilePressed }) }), {
+      children: props.name,
+    }),
   );
 }
 

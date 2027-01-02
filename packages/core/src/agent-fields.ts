@@ -95,3 +95,6 @@ export function agentRef<Kind extends keyof AgentRefs>(
   const tell: TellRefs | null = useContext(TellAgentContext);
   return tell?.[kind](hooks);
 }
+
+export const secretMark = (): { readonly "data-agent-secret"?: "" } =>
+  useContext(TellAgentContext) ? { "data-agent-secret": "" } : {};

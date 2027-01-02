@@ -57,6 +57,17 @@ type ShowsAnError = {
 
 const refused = { label: "Field", error: "Not accepted" } as const;
 
+const secretParts = {
+  PasswordInput: () => (
+    <library.PasswordInput
+      label="Secret"
+      autocomplete="off"
+      defaultVisible
+      error="hunter2 is known"
+    />
+  ),
+};
+
 const refusedFields = {
   Autocomplete: () => <library.Autocomplete {...refused} data={["a"]} />,
   Cascader: () => <library.Cascader {...refused} data={[{ value: "a" }]} />,
@@ -73,7 +84,6 @@ const refusedFields = {
   MaskInput: () => <library.MaskInput {...refused} mask="999" />,
   MultiSelect: () => <library.MultiSelect {...refused} data={["a"]} />,
   NativeSelect: () => <library.NativeSelect {...refused} data={["a"]} />,
-  PasswordInput: () => <library.PasswordInput {...refused} />,
   PillsInput: () => <library.PillsInput {...refused} />,
   Radio: () => <library.Radio {...refused} value="a" />,
   RadioGroup: () => (
@@ -103,17 +113,18 @@ const refusedFields = {
   ),
 } satisfies {
   readonly [
-    Name in keyof LibraryExports as Name extends ShowsAnError ? Name : never
+    Name in keyof LibraryExports as Name extends Exclude<ShowsAnError, keyof typeof secretParts>
+      ? Name
+      : never
   ]: () => JSX.Element;
 };
 
 for (const [name, view] of Object.entries(refusedFields)) {
-  const said = name === "PasswordInput" ? "[redacted]" : "Not accepted";
   test(`an agent reads the error of a ${name} with the label of its field`, async () => {
     const probe = await mount(view);
     await expect
       .poll(probe.refusals)
-      .toMatchObject([{ value: `Field: ${said}`, errors: [said], actions: [] }]);
+      .toMatchObject([{ value: "Field: Not accepted", errors: ["Not accepted"], actions: [] }]);
   });
 }
 
@@ -163,6 +174,7 @@ test("an agent finds a refused field by its label as it finds any other", async 
 });
 
 const secretFields: readonly (readonly [string, () => JSX.Element])[] = [
+  ...Object.entries(secretParts),
   ["a password", () => <TextInput label="Secret" type="password" error="hunter2 is known" />],
   [
     "a password with its own description",
@@ -180,18 +192,6 @@ const secretFields: readonly (readonly [string, () => JSX.Element])[] = [
       <Input.Wrapper label="Secret" error="hunter2 is known">
         <PinInput />
       </Input.Wrapper>
-    ),
-  ],
-  ["a PasswordInput", () => <library.PasswordInput label="Secret" error="hunter2 is known" />],
-  [
-    "a PasswordInput that is shown from the start",
-    () => (
-      <library.PasswordInput
-        label="Secret"
-        autocomplete="off"
-        defaultVisible
-        error="hunter2 is known"
-      />
     ),
   ],
   [
@@ -217,6 +217,16 @@ for (const [name, view] of secretFields) {
     expect(said).not.toContain("hunter2");
   });
 }
+
+test("a mark of a secret that the app gives stays outside AgentFields", () => {
+  const host = draw(() => (
+    <>
+      <library.PasswordInput data-agent-secret="" />
+      <PinInput data-agent-secret="" />
+    </>
+  ));
+  expect(host.querySelectorAll("[data-agent-secret]")).toHaveLength(2);
+});
 
 test("an error that stays while its field becomes a password is no longer read", async () => {
   const [type, setType] = createSignal("text");

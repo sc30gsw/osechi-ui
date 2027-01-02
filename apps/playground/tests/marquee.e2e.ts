@@ -29,6 +29,9 @@ describe("a row of teas that moves", () => {
     await caption(browser, component, "押す前：お茶の名前が左へ流れ続けている。", paused);
     await press("Paused");
     await expect.poll(() => styleOf("animation-play-state")).toBe("paused");
+    await content.evaluate((moved) =>
+      Promise.all(moved.getAnimations().map(({ ready }) => ready)).then(() => null),
+    );
     const still = await place();
     await page.waitForTimeout(300);
     expect(await place()).toBe(still);

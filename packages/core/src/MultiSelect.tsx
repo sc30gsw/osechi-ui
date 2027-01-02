@@ -186,7 +186,7 @@ export function MultiSelect<Value extends ComboboxOptionValue = string>(
   const shown = createMemo(() =>
     (props.filter ?? filteredByLabel)({
       options: props.hidePickedOptions
-        ? withoutPicked(data().options, store.value())
+        ? withoutPicked(data().options, ({ value }) => store.value().includes(value))
         : data().options,
       search: props.searchable ? store.search() : "",
       limit: props.limit ?? Infinity,

@@ -15,8 +15,25 @@ export type PassedReview =
 
 const reviewNames = Object.keys(reviewLines) as ReviewName[];
 
-function placeOf(shared: string, commit: string, review: ReviewName): string {
-  return join(shared, "reviews", commit, `${review}.md`);
+function placeOf(shared: string, commit: string, name: ReviewName | "rules"): string {
+  return join(shared, "reviews", commit, `${name}.md`);
+}
+
+function headPlace(cwd: string, name: ReviewName | "rules"): string {
+  return placeOf(sharedGitFolder(cwd), git(["rev-parse", "HEAD"], { cwd }).trim(), name);
+}
+
+function write(place: string, text: string): void {
+  mkdirSync(dirname(place), { recursive: true });
+  writeFileSync(place, text);
+}
+
+export function keepRulesPassed(cwd: string): void {
+  write(headPlace(cwd, "rules"), "passed");
+}
+
+export function rulesHavePassed(cwd: string): boolean {
+  return existsSync(headPlace(cwd, "rules"));
 }
 
 export function reviewCheckoutRefusals(cwd: string): string[] {
@@ -31,6 +48,11 @@ export function reviewCheckoutRefusals(cwd: string): string[] {
     ...(changed
       ? ["This checkout holds changes that are in no commit, so no commit says what was reviewed."]
       : []),
+    ...(rulesHavePassed(cwd)
+      ? []
+      : [
+          "The rules tests have not passed on this commit, and a fix for one of them would need another review. Run node scripts/review-checkout.ts <head> with this commit: it runs them. Then record this review again.",
+        ]),
   ];
 }
 
@@ -42,9 +64,7 @@ export function recordReview(cwd: string, passed: PassedReview): string {
   const commit = git(["rev-parse", "HEAD"], { cwd }).trim();
   const counts = passed.review === "Thermos" ? countsOf(passed.findings) : "";
   const line = `${reviewLines[passed.review]}${commit.slice(0, 9)}${counts}`;
-  const place = placeOf(sharedGitFolder(cwd), commit, passed.review);
-  mkdirSync(dirname(place), { recursive: true });
-  writeFileSync(place, line);
+  write(headPlace(cwd, passed.review), line);
   return line;
 }
 

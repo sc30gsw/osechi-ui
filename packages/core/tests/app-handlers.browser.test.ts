@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import type { ComponentName } from "#/tests/fixtures.ts";
+import { components, loadingButtonComponents } from "#/tests/fixtures.ts";
 import { fixtureNames, fixtureView, inThePage } from "#/tests/fixture-view.ts";
 
 const events = {
@@ -19,28 +19,18 @@ const events = {
 type Handler = keyof typeof events;
 
 const handlers = Object.keys(events) as Handler[];
-const onTheTarget = new Set<Handler>(["onClick", "onMouseEnter", "onMouseLeave"]);
-
-const heardElsewhere: Partial<Record<ComponentName, readonly Handler[]>> = {
-  PinInput: ["onMouseEnter", "onMouseLeave", "onFocus", "onBlur"],
-  TimePicker: ["onFocus", "onBlur"],
-  Tooltip: handlers.filter((handler) => !onTheTarget.has(handler)),
-  TooltipFloating: handlers,
-};
-
-const whereAPressIsHeard: Partial<Record<ComponentName, object>> = {
-  Button: { loading: false },
-  IconButton: { loading: false },
-};
+const heardOffTheRef = new Map<string, readonly string[]>(
+  components.map(([name, { handlersHeardOffItsRef = [] }]) => [name, handlersHeardOffItsRef]),
+);
 
 test.each(fixtureNames)(
-  "%s calls each handler its app gives once for an event on the element of its ref, but those listed as heard elsewhere",
+  "%s calls each handler its app gives once for an event on the element of its ref, but those its fixture says it hears elsewhere",
   (name) => {
     const heard: Handler[] = [];
     let element: Element | undefined;
     inThePage(() =>
       fixtureView(name, {
-        ...whereAPressIsHeard[name],
+        ...(loadingButtonComponents.includes(name) ? { loading: false } : {}),
         ...Object.fromEntries(
           handlers.map((handler) => [
             handler,
@@ -53,7 +43,7 @@ test.each(fixtureNames)(
       }),
     );
     for (const handler of handlers) element?.dispatchEvent(events[handler]);
-    const unheard = heardElsewhere[name] ?? [];
+    const unheard = heardOffTheRef.get(name) ?? [];
     expect(heard).toEqual(handlers.filter((handler) => !unheard.includes(handler)));
   },
 );

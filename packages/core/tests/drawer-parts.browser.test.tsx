@@ -60,7 +60,8 @@ test("the transitionProps of Drawer.Content and Drawer.Overlay change the time o
 });
 
 test("the classes that a theme gives to the parts of DrawerRoot are on those parts", async () => {
-  const theme = { components: { DrawerRoot: { classes: { title: "own-title" } } } };
+  const themed = "DrawerRoot";
+  const theme = { components: { [themed]: { classes: { title: "own-title" } } } };
   using _page = shown(() => (
     <OsechiProvider theme={theme}>
       <Drawer.Root opened onClose={() => {}} transitionProps={still}>

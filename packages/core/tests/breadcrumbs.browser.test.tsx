@@ -307,10 +307,12 @@ test("a menu that stays mounted shows a link's new name the next time it opens",
     </div>
   ));
   await expect.poll(() => host.querySelector("button")).not.toBeNull();
-  setName("Start");
+  setName("Start page");
   flush();
   host.querySelector("button")?.click();
-  await expect.poll(() => document.querySelector('[role="menuitem"]')?.textContent).toBe("Start");
+  await expect
+    .poll(() => document.querySelector('[role="menuitem"]')?.textContent)
+    .toBe("Start page");
 });
 
 const inThePath = (host: HTMLElement) =>

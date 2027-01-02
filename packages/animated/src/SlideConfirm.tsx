@@ -1,4 +1,11 @@
-import { Button, type ButtonProps, CheckIcon, Loader, type LoaderProps } from "@osechi/core";
+import {
+  Button,
+  type ButtonProps,
+  CheckIcon,
+  CloseIcon,
+  Loader,
+  type LoaderProps,
+} from "@osechi/core";
 import {
   callHandler,
   createParts,
@@ -29,11 +36,9 @@ import {
   Match,
   onCleanup,
   onFlush,
-  Show,
   Switch,
   untrack,
 } from "solid-js";
-import { CrossIcon } from "#/src/internal-cross-icon.tsx";
 import { createAction } from "#/src/internal-action.ts";
 import { type ActionStatus, takesAPress } from "#/src/internal-action-states.ts";
 import { createActionWords, type Message } from "#/src/internal-action-words.ts";
@@ -206,12 +211,7 @@ const styles = stylex.create({
   message: {
     alignItems: "center",
     display: "inline-flex",
-    gap: tokens["--osechi-spacing-xs"],
     gridArea: "1 / 1",
-    paddingInline: {
-      default: null,
-      "[data-leaves-room]": `calc((1em + ${tokens["--osechi-spacing-xs"]}) / 2)`,
-    },
     opacity: {
       default: 0,
       "[data-shown]": 1,
@@ -236,10 +236,6 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
     visibility: { default: "hidden", "[data-named]": "visible", "[data-shown]": "visible" },
   },
-  icon: {
-    display: "inline-flex",
-    flexShrink: 0,
-  },
 });
 
 const { section: _section, ...classesOfTheButton } = buttonClassesWithoutLoader;
@@ -256,13 +252,13 @@ export type SlideConfirmProps = ElementProps<
     hint: JSX.Element;
     /** How far along the track counts as the end, from 0 to 1. */
     confirmThreshold?: number;
-    /** What the handle shows while the button is `idle` or `failed`. An arrow when left out. */
+    /** What the handle shows while the button is `idle`. An arrow when left out. */
     icon?: JSX.Element;
     /** Shown while the action runs, and read out. Without it only the loader in the handle shows. */
     pendingLabel?: JSX.Element;
     /** Shown once the action is done, and read out. Without it the green track and the tick stand alone. */
     doneLabel?: JSX.Element;
-    /** Shown beside a cross once the action has failed, and read out. Without it the cross stands beside `label`. */
+    /** Shown once the action has failed, and read out. Without it the red handle and its cross stand beside `label`. */
     failedLabel?: JSX.Element;
     /** Where the action is, for an app that holds it. The promise of `onConfirm` and `resetAfter` then change nothing. */
     status?: ActionStatus;
@@ -410,7 +406,7 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     if (!isStillTaken) take({ kind: "lost" });
   });
 
-  const { shown, given, hasWords, keep } = createActionWords({
+  const words = createActionWords({
     status: action.status,
     isArmed: arm.isArmed,
     hint: () => props.hint,
@@ -418,11 +414,13 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
     doneLabel: () => props.doneLabel,
     failedLabel: () => props.failedLabel,
   });
+  const { given, hasWords, keep } = words;
+  const shown = (): Message => {
+    const message = words.shown();
+    return message === "failed" && !hasWords(message) ? "label" : message;
+  };
   const icon = children(() => props.icon);
-  const label = children(() => <span>{props.label}</span>);
-  const isBesideTheCross = () => shown() === "failed" && !hasWords("failed");
-  const keepsItsName = () => shown() !== "failed" && !hasWords(shown());
-  const isNamed = (message: Message) => message === "label" && keepsItsName();
+  const isNamed = (message: Message) => message === "label" && !hasWords(shown());
 
   const hintId = createUniqueId();
   const isDescribing = () => shown() !== "hint" && hasWords("hint");
@@ -445,7 +443,6 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
       data-message={message}
       data-shown={shown() === message ? "" : undefined}
       data-named={isNamed(message) ? "" : undefined}
-      data-leaves-room={message === "label" && !hasWords("failed") ? "" : undefined}
       data-fades={message === "pending" || message === "done" ? undefined : ""}
       data-sliding={slidingMark()}
       hidden={props.unstyled === true && shown() !== message && !isNamed(message)}
@@ -495,21 +492,11 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
         }))}
       >
         <span {...part("messages")}>
-          {drawn("label", () => (
-            <Show when={!isBesideTheCross()}>{label()}</Show>
-          ))}
+          {drawn("label", () => props.label)}
           {drawn("hint", given.hint)}
           {drawn("pending", given.pending)}
           {drawn("done", given.done)}
-          {drawn("failed", () => (
-            <>
-              <span {...part("icon")} aria-hidden="true">
-                <CrossIcon />
-              </span>
-              <Show when={isBesideTheCross()}>{label()}</Show>
-              <Show when={hasWords("failed")}>{given.failed()}</Show>
-            </>
-          ))}
+          {drawn("failed", given.failed)}
         </span>
         <span
           {...part("rail")}
@@ -542,6 +529,9 @@ export function SlideConfirm(rawProps: SlideConfirmProps): JSX.Element {
               <Match when={action.status() === "done"}>
                 <CheckIcon width="0.875em" height="0.875em" />
               </Match>
+              <Match when={action.status() === "failed"}>
+                <CloseIcon size="1.125em" />
+              </Match>
               <Match when={rendersSomething(icon())}>{icon()}</Match>
             </Switch>
           </span>
@@ -558,7 +548,6 @@ SlideConfirm.classes = {
   handle: stableClass("SlideConfirm", "handle"),
   messages: stableClass("SlideConfirm", "messages"),
   message: stableClass("SlideConfirm", "message"),
-  icon: stableClass("SlideConfirm", "icon"),
 };
 SlideConfirm.extend = extend<SlideConfirmProps>;
 SlideConfirm.withProps = withProps(SlideConfirm);

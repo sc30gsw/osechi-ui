@@ -152,7 +152,7 @@ export const WithoutWordsForAStatus: Story = {
   },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Slide to pay" });
-    await expect(shownIn(button)?.querySelector("svg")).not.toBeNull();
+    await expect(partOf(button, "handle").querySelector("svg")).not.toBeNull();
   },
 };
 

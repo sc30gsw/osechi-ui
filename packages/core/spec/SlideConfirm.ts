@@ -33,7 +33,7 @@ const reference = {
     "radius",
     "size",
   ],
-  parts: ["root", "inner", "label", "track", "rail", "handle", "messages", "message", "icon"],
+  parts: ["root", "inner", "label", "track", "rail", "handle", "messages", "message"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -538,8 +538,7 @@ const statusEntries: SlideConfirmEntry[] = [
         for (const status of ["pending", "done", "failed"] as const) {
           update({ status });
           expect(shownText(root), status).toBe(status === "failed" ? label : "");
-          const place = status === "failed" ? "[data-shown]" : ".osechi-SlideConfirm-handle";
-          expect(root.querySelector(`${place} [aria-hidden]`), status).not.toBeNull();
+          expect(partOf(root, "handle").querySelector("[aria-hidden]"), status).not.toBeNull();
           const named = all({ part: "message" }).filter(
             (message) => getComputedStyle(message).visibility === "visible",
           );
@@ -548,18 +547,6 @@ const statusEntries: SlideConfirmEntry[] = [
           expect(spoken(), status).toBe("");
         }
       }),
-    status: "holds",
-  },
-  {
-    id: "SlideConfirm.failed-label.width",
-    says: "without failedLabel the cross that comes beside a long label does not change the width of the button",
-    about: "prop failedLabel",
-    fixture: button({ label: "Slide to pay for the whole order" }),
-    assert: ({ root, update }) => {
-      const width = root.offsetWidth;
-      update({ status: "failed" });
-      expect(root.offsetWidth).toBe(width);
-    },
     status: "holds",
   },
   {
@@ -677,6 +664,29 @@ const statusEntries: SlideConfirmEntry[] = [
           }
         }
       });
+    },
+    status: "holds",
+  },
+  {
+    id: "SlideConfirm.icon.one-mark",
+    says: "the button shows one mark at a time: the app's icon, the loader, the tick or the cross, always in the handle",
+    about: "prop icon",
+    fixture: button({ ...labelled, icon: "★" }),
+    assert: ({ root, update }) => {
+      const marks = () =>
+        [...root.querySelectorAll("svg, [data-builtin]")].filter(
+          (mark) => mark.parentElement?.closest("svg, [data-builtin]") === null,
+        );
+      for (const words of [labelled, {}]) {
+        update({ pendingLabel: undefined, doneLabel: undefined, failedLabel: undefined, ...words });
+        update({ status: "idle" });
+        expect([root.textContent?.includes("★"), marks().length], "idle").toEqual([true, 0]);
+        for (const status of ["pending", "done", "failed"] as const) {
+          update({ status });
+          expect([root.textContent?.includes("★"), marks().length], status).toEqual([false, 1]);
+          expect(partOf(root, "handle").contains(marks()[0]), status).toBe(true);
+        }
+      }
     },
     status: "holds",
   },

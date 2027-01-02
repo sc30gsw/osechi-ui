@@ -11,7 +11,7 @@ import type { FileInputValueProps } from "#/src/file-input-types.ts";
 import { FileNames } from "#/src/file-names.tsx";
 import { createHeldFiles, filesOf } from "#/src/held-files.ts";
 import { madeInInput } from "#/src/input-context.ts";
-import { createLoaderBesideClear } from "#/src/loader-beside-clear.ts";
+import { createLoaderBesideClear, widthOfTwoSections } from "#/src/loader-beside-clear.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import type { InputClearButtonProps } from "#/src/InputClearButton.tsx";
 import {
@@ -77,7 +77,7 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
     clearable?: boolean;
     /** What stands at the end of the field. A paper clip unless given, whose place the clear button takes. A `readOnly` field and a `clearSectionMode` of `clear` have no clip, and `null` leaves the place empty. */
     rightSection?: JSX.Element;
-    /** What the right section shows: `both` the clear button and `rightSection` side by side, or only one of the two. */
+    /** What the right section shows: `both` the clear button and `rightSection` side by side, or only one of the two. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** The props of the clear button. An `aria-label` here replaces the English one. An `onClick` here runs first, and `preventDefault` in it keeps the files. */
     clearButtonProps?: Omit<InputClearButtonProps, "component" | "renderRoot">;
@@ -91,8 +91,6 @@ export type FileInputProps<Multiple extends boolean = boolean> = ElementProps<
   },
   InputWrapperPart | InputFieldPart
 >;
-
-const widthOfBoth = "calc(var(--input-height) * 2)";
 
 const defaults = defaultsOf<FileInputProps>(
   "FileInput",
@@ -206,7 +204,6 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
     <InputBase<"button">
       {...root}
       {...besideClear.input}
-      {...besideClear.control}
       component={props.component as "button"}
       inputContainer={inTheFileButton}
       multiline
@@ -239,11 +236,8 @@ export function FileInput<Multiple extends boolean = false>(rawProps: FileInputP
       }
       rightSectionWidth={
         props.rightSectionWidth ??
-        (isClearable() &&
-        props.clearSectionMode === "both" &&
-        (besideClear.isDrawn() || showsTheGiven())
-          ? widthOfBoth
-          : undefined)
+        besideClear.width() ??
+        (isClearable() && showsTheGiven() ? widthOfTwoSections : undefined)
       }
       size={props.size}
       variant={props.variant}

@@ -61,7 +61,7 @@ export type OptionFieldOwnProps = Omit<InputBaseOwnProps, "pointer"> &
     onClear?: () => void;
     /** Shows a button that empties the field, while there is a value that the user can change. */
     clearable?: boolean;
-    /** What the right section holds while `clearable` has something to clear: `both`, `rightSection` for the `rightSection` or the chevron alone, `clear` for the clear button alone. */
+    /** What the right section holds while `clearable` has something to clear: `both`, `rightSection` for the `rightSection` or the chevron alone, `clear` for the clear button alone. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** Given to the clear button that `clearable` shows. For its press, use `onClear`. */
     clearButtonProps?: Omit<ComboboxClearButtonProps, "onClear">;
@@ -224,7 +224,7 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
   const rightSectionWidth = () => {
     if (of.rightSectionWidth !== undefined) return of.rightSectionWidth;
     const isBesideAnother =
-      setup.withChevron || besideClear.isDrawn() || rendersSomething(ownSection());
+      setup.withChevron || Boolean(besideClear.loader()) || rendersSomething(ownSection());
     if (!clears() || !isBesideAnother || of.clearSectionMode !== "both") return undefined;
     return scaled(
       `calc(var(--input-height) + ${roomForTheClearButton[String(of.size)] ?? "1rem"})`,
@@ -288,8 +288,8 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     get pointer() {
       return !setup.takesText();
     },
-    get loading() {
-      return besideClear.input.loading;
+    get loadingPosition() {
+      return besideClear.input.loadingPosition;
     },
     get rightSectionWidth() {
       return rightSectionWidth();
@@ -303,9 +303,6 @@ export function createOptionField(setup: OptionFieldSetup): OptionField {
     },
   };
   const control = {
-    get "aria-busy"() {
-      return besideClear.control["aria-busy"];
-    },
     get pointer() {
       return !setup.takesText();
     },

@@ -200,7 +200,7 @@ export type TimePickerProps = ElementProps<
     onChange?: (value: string) => void;
     /** Shows a button that empties every field, while one has a value. */
     clearable?: boolean;
-    /** What the right section shows: the clear button and `rightSection`, or only one of them. */
+    /** What the right section shows: the clear button and `rightSection`, or only one of them. A loader at the right counts as the `rightSection`. */
     clearSectionMode?: ClearSectionMode;
     /** The props of the clear button. */
     clearButtonProps?: CloseButtonProps & DataAttributes;
@@ -531,7 +531,6 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             {...target}
             {...root}
             {...besideClear.input}
-            {...besideClear.control}
             component="div"
             data-field-box=""
             id={id()}
@@ -549,12 +548,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                 rightSection={props.rightSection}
               />
             }
-            rightSectionWidth={
-              props.rightSectionWidth ??
-              (besideClear.isDrawn() && props.clearSectionMode === "both"
-                ? "calc(var(--input-height) * 2)"
-                : undefined)
-            }
+            rightSectionWidth={props.rightSectionWidth ?? besideClear.width()}
             ref={untrack(() => [target.ref, tellAgent, props.ref])}
             onClick={(event) => {
               callHandler(props.onClick, event);

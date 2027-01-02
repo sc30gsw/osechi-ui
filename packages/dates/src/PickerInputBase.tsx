@@ -212,7 +212,6 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
             }
             {...root}
             {...besideClear.input}
-            {...besideClear.control}
             component="button"
             aria-labelledby={labelledBy()}
             id={id()}
@@ -232,12 +231,7 @@ export function PickerInputBase(rawProps: PickerInputBaseProps): JSX.Element {
                 rightSection={props.rightSection}
               />
             }
-            rightSectionWidth={
-              props.rightSectionWidth ??
-              (besideClear.isDrawn() && props.clearSectionMode === "both"
-                ? "calc(var(--input-height) * 2)"
-                : undefined)
-            }
+            rightSectionWidth={props.rightSectionWidth ?? besideClear.width()}
             ref={untrack(() => [
               target.ref,
               (element: HTMLButtonElement) => {

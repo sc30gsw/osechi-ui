@@ -3,10 +3,13 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type * as Dates from "../../dates/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const { Autocomplete, Cascader, FileInput, MultiSelect, Select } =
   (await import("#/dist/index.js")) as typeof Library;
+
+const { DatePickerInput, TimePicker } = (await import("../../dates/dist/index.js")) as typeof Dates;
 
 beforeAll(linkLibraryStylesheets);
 
@@ -124,3 +127,48 @@ clearsWhileItLoads("a field that chooses in a tree", (given) => (
 clearsWhileItLoads("a field that takes files", (given) => (
   <FileInput {...field} {...given} defaultValue={file} />
 ));
+
+clearsWhileItLoads("a field that takes a date", (given) => (
+  <DatePickerInput {...field} {...given} defaultValue="2026-03-14" />
+));
+
+clearsWhileItLoads("a field that takes a time", (given) => (
+  <TimePicker
+    {...field}
+    {...given}
+    defaultValue="10:30"
+    clearButtonProps={{ "aria-label": "Clear" }}
+  />
+));
+
+test("an aria-busy given through attributes stays while the loader is beside the clear button", () => {
+  const { busy } = mounted(
+    (given) => (
+      <Select
+        {...field}
+        {...given}
+        data={teas}
+        defaultValue="Sencha"
+        attributes={{ input: { "aria-busy": "false" } }}
+      />
+    ),
+    { loading: true },
+  );
+  expect(busy()).toBe(0);
+});
+
+test("a field of several values keeps an aria-busy given to its inner field", () => {
+  const { busy } = mounted(
+    (given) => (
+      <MultiSelect
+        {...field}
+        {...given}
+        data={teas}
+        defaultValue={["Sencha"]}
+        attributes={{ inputField: { "aria-busy": "true" } }}
+      />
+    ),
+    { loading: false },
+  );
+  expect(busy()).toBe(1);
+});

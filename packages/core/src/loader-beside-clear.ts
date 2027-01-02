@@ -1,47 +1,44 @@
-import type { JSX } from "@solidjs/web";
+import type { ClearSectionMode } from "#/src/field-right-section.tsx";
 import type { InputFieldProps } from "#/src/input-field-props.ts";
 import type { LoaderProps } from "#/src/Loader.tsx";
 
-type LoadingField = Pick<
-  InputFieldProps,
-  "loaderProps" | "loading" | "loadingPosition" | "withAria"
-> & { readonly "aria-busy"?: JSX.AriaAttributes["aria-busy"] };
-
-type LoaderBesideClear = {
-  readonly isDrawn: () => boolean;
-  readonly loader: () => LoaderProps | undefined;
-  readonly input: Pick<InputFieldProps, "loading">;
-  readonly control: Pick<LoadingField, "aria-busy">;
+type LoadingField = Pick<InputFieldProps, "loaderProps" | "loading" | "loadingPosition"> & {
+  readonly clearSectionMode?: ClearSectionMode;
 };
 
+type LoaderBesideClear = {
+  readonly loader: () => LoaderProps | undefined;
+  readonly width: () => string | undefined;
+  readonly input: Pick<InputFieldProps, "loadingPosition">;
+};
+
+const atNoSideOfInput = "beside-clear" as "right";
+
+export const widthOfTwoSections = "calc(var(--input-height) * 2)";
+
 /**
- * Keeps the clear button of a field while its loader is at the right. `Input` puts a loader in place of the whole right section, so the field takes the loader from it and draws it beside the button.
+ * Keeps the clear button of a field while its loader is at the right.
  * @param field The props of the field.
  * @param showsClear Whether the clear button is shown.
- * @returns The props of the loader to draw, whether it is drawn, and what to give to the `Input` and to its control.
+ * @returns The props of the loader that the field draws beside the button, the width that holds both, and what to give to the `Input`, which then draws no loader of its own.
  */
 export function createLoaderBesideClear(
   field: LoadingField,
   showsClear: () => boolean,
 ): LoaderBesideClear {
-  const isDrawn = () => field.loading === true && field.loadingPosition !== "left" && showsClear();
+  const isBeside = () => field.loading === true && field.loadingPosition !== "left" && showsClear();
   return {
-    isDrawn,
     loader: () =>
-      isDrawn()
+      isBeside()
         ? {
             size: "calc(var(--input-height, var(--osechi-control-height-sm)) / 2)",
             ...field.loaderProps,
           }
         : undefined,
+    width: () => (isBeside() && field.clearSectionMode === "both" ? widthOfTwoSections : undefined),
     input: {
-      get loading() {
-        return field.loading === true && !isDrawn();
-      },
-    },
-    control: {
-      get "aria-busy"() {
-        return field["aria-busy"] ?? (isDrawn() && field.withAria !== false ? "true" : undefined);
+      get loadingPosition() {
+        return isBeside() ? atNoSideOfInput : field.loadingPosition;
       },
     },
   };

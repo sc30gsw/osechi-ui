@@ -1,3 +1,4 @@
+import { elementOf } from "@ui-sdk/core/observe";
 import { type JSX, Portal } from "@solidjs/web";
 import { Show } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
@@ -391,7 +392,7 @@ test("checkAgentReach finds a button in a Pagination that nothing tells the agen
 
 test.for(components)("an agent sees the button that opens %s once", async ([name]) => {
   vi.stubGlobal("__UI_SDK_STRICT__", false);
-  const agent = await createAgent();
+  const agent = createAgent();
   inThePage(() => <AgentFields>{fixtureView(name as ComponentName, {})}</AgentFields>);
   await atRest();
   const toldAsButtons = agent

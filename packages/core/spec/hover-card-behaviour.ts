@@ -59,7 +59,7 @@ const opening: readonly HoverCardEntry[] = [
   }),
   holds({
     id: "HoverCard.state.initially-opened",
-    says: "initiallyOpened showsCard the card at first with no call, and Escape closes it",
+    says: "initiallyOpened shows the card at first with no call, and Escape closes it",
     about: "prop initiallyOpened",
     fixture: openCard({ onOpen: listeners.onOpen }),
     assert: async (rendered) => {
@@ -71,7 +71,7 @@ const opening: readonly HoverCardEntry[] = [
   }),
   holds({
     id: "HoverCard.state.disabled",
-    says: "disabled showsCard no card",
+    says: "disabled shows no card",
     about: "prop disabled",
     fixture: hoverCard({ disabled: true }),
     assert: async (rendered) => {

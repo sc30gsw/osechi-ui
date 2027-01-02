@@ -12,6 +12,7 @@ import {
   opensUnderThePointer,
   showsCard,
 } from "#/spec/hover-card-reference.ts";
+import { hoverCardSettings } from "#/spec/hover-card-settings.ts";
 import { pointerLeaves, soon } from "#/spec/tooltip-reference.ts";
 
 const { salmon, olive } = testColours;
@@ -158,24 +159,6 @@ const styled: readonly HoverCardEntry[] = [
       expect(computed(cardOf(rendered), "padding-top")).toBe("0px");
     },
   }),
-  holds({
-    id: "HoverCard.look.settings",
-    says: "width, radius, shadow and zIndex reach the card",
-    about: "prop width",
-    fixture: openCard({
-      width: 210,
-      radius: 3,
-      shadow: "rgb(1, 2, 3) 1px 2px 3px 0px",
-      zIndex: 20,
-    }),
-    assert: (rendered) => {
-      const card = cardOf(rendered);
-      expect(computed(card, "width")).toBe("210px");
-      expect(computed(card, "border-top-left-radius")).toBe("3px");
-      expect(computed(card, "box-shadow")).toBe("rgb(1, 2, 3) 1px 2px 3px 0px");
-      expect(computed(card, "z-index")).toBe("20");
-    },
-  }),
 ];
 
 const statics: readonly HoverCardEntry[] = [
@@ -231,5 +214,12 @@ const statics: readonly HoverCardEntry[] = [
 
 export const hoverCardSpec: FunctionSpec<typeof reference> = {
   reference,
-  entries: [...hoverCardBehaviour, ...accessible, ...styled, ...statics, ...hoverCardMembers],
+  entries: [
+    ...hoverCardBehaviour,
+    ...hoverCardSettings,
+    ...accessible,
+    ...styled,
+    ...statics,
+    ...hoverCardMembers,
+  ],
 };

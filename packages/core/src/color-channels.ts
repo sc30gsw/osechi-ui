@@ -2,11 +2,12 @@ import type { JSX } from "@solidjs/web";
 import { checkerboard } from "#/src/checkerboard.stylex.ts";
 import type { ColorSliderChannel } from "#/src/color-slider.tsx";
 import { isWritableValue } from "#/src/css-syntax.ts";
+import { remOf } from "#/src/scale.ts";
 
 const shownColor = "--osechic-slider-color";
 
 const innerLine: JSX.CSSProperties = {
-  "--color-slider-line": "inset 0 0 0 0.0625rem rgba(0, 0, 0, 0.1)",
+  "--color-slider-line": `inset 0 0 0 ${remOf(1)} rgba(0, 0, 0, 0.1)`,
 };
 
 const checkers: JSX.CSSProperties = {

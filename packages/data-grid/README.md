@@ -33,7 +33,7 @@ function Parts(props: { parts: Part[] }) {
 
 The package exports each component below with its props type, such as `DataGridProps`. Each member a component carries, such as `DataGrid.Toolbar`, is exported under its own name too, such as `DataGridToolbar`.
 
-- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.Footer`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
+- `DataGrid`, with `DataGridProps`, carries `DataGrid.Toolbar`, `DataGrid.GlobalFilter`, `DataGrid.ClearFilters`, `DataGrid.FilterChip`, `DataGrid.NumberFilter`, `DataGrid.SelectFilter`, `DataGrid.TextFilter`, `DataGrid.ToggleFilter`, `DataGrid.Footer`, `DataGrid.RowCount`, `DataGrid.SelectionBar`, `DataGrid.ClearSelection`
 
 ## A store of your own
 
@@ -78,7 +78,7 @@ The icon of a column that is not sorted shows only while the pointer or keyboard
 
 ## Filters
 
-Give a column a `filterFn`, or `enableColumnFilter: true`, and the columns of the grid can be filtered. The grid draws no control for it: call `setColumnFilter` of the store from one of your own. `globalFilter` searches every column of texts or numbers for one text, and any other column with `enableGlobalFilter: true`.
+Give a column a `filterFn`, or `enableColumnFilter: true`, and the columns of the grid can be filtered. Put the chips of `DataGrid` in its toolbar, or call `setColumnFilter` of the store from a control of your own. `globalFilter` searches every column of texts or numbers for one text, and any other column with `enableGlobalFilter: true`.
 
 ```tsx
 const columns = [
@@ -180,6 +180,35 @@ const store = createDataGrid({ data: parts, columns, pageSize: 10 });
 - While all rows fit on one page it shows their number, and the page size when a smaller one would split them. `hideWithOnePage={false}` keeps the pages.
 - A server that gives neither `rowCount` nor `pageCount` gets arrows. There is a next page while the one on show is full.
 - `selectProps` and `paginationProps` reach the Select and the Pagination. Children take the place of all of it.
+
+## Chips that filter the columns
+
+A chip in the toolbar names a column, tells what it is filtered by and clears that. A press on it opens what edits the filter.
+
+```tsx
+const columns = [
+  column.accessor("name", { header: "Name", filterFn: textFilterFn }),
+  column.accessor("place", { header: "Place", filterFn: selectFilterFn }),
+  column.accessor("sold", { header: "Sold", filterFn: "equals" }),
+];
+const store = createDataGrid({ data: parts, columns, withFaceting: true });
+
+<DataGrid store={store}>
+  <DataGrid.Toolbar>
+    <DataGrid.TextFilter column="name" />
+    <DataGrid.SelectFilter column="place" searchable />
+    <DataGrid.ToggleFilter column="sold" />
+    <DataGrid.ClearFilters />
+  </DataGrid.Toolbar>
+</DataGrid>;
+```
+
+- `DataGrid.TextFilter` takes `operators`, `stringOperators` unless given. An `icon` of an operator stands in the place of its label.
+- `DataGrid.NumberFilter` is for a column with `filterFn: numberFilterFn`. Its `operators` are `numberOperators` unless given, `formatValue` writes the number on the chip, and with `withFaceting` the empty field shows the range of the column.
+- `DataGrid.SelectFilter` offers the values of the column, which needs `withFaceting`, or those in `data`. With `multiple={false}` a press chooses one option and closes the list.
+- `DataGrid.ToggleFilter` filters by its `value` while it is pressed.
+- `DataGrid.FilterChip` is the chip alone. Its children edit the filter, and `value` and `onClear` are yours.
+- `createDataGridColumnFilter(() => "place")` reads and changes the filter of one column, in a component inside the grid.
 
 ## Rows by keyboard
 

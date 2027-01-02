@@ -70,7 +70,61 @@ export const dataGridContrast: PartContrast = {
       ["light"],
       componentPart("DataGrid", "dragHandle", "[data-floating-bar]"),
     ),
+    ...["root", "filterChipLabel", "filterChipClear"].flatMap((part) =>
+      excused(
+        "edge",
+        "--osechi-color-separator",
+        "--osechi-color-body",
+        bothSchemes,
+        componentPart("DataGridFilterChip", part, "default"),
+      ),
+    ),
+    ...[
+      componentPart("DataGridFilterChip", "root", "[data-active]"),
+      componentPart("DataGridFilterChip", "filterChipClear", "[data-active]"),
+      componentPart(
+        "DataGridFilterChip",
+        "filterChipClear",
+        ':not([data-disabled]):has(> [aria-expanded="true"])',
+      ),
+    ].flatMap((part) =>
+      excused("edge", "--osechi-color-separator", "--osechi-color-surface", bothSchemes, part),
+    ),
+    ...[":active", ":hover"].flatMap((condition) =>
+      excused(
+        "edge",
+        "--osechi-color-separator",
+        "--osechi-color-fill",
+        bothSchemes,
+        componentPart("DataGridFilterChip", "filterChipClear", condition),
+      ),
+    ),
+    ...["filterOptionCount", "filterOptionsEmpty"].flatMap((part) =>
+      excused(
+        "text",
+        "--osechi-color-muted",
+        "--osechi-color-body",
+        ["light"],
+        componentPart("DataGridSelectFilter", part, "default"),
+      ),
+    ),
+    ...excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("DataGridTextFilter", "filterOptionCount", "default"),
+    ),
   ],
   labels: [stableClass("DataGrid", "headerLabel")],
-  drawnOverAPart: [{ component: "DataGrid", name: "tr", part: "tbody", shownIn: "default" }],
+  drawnOverAPart: [
+    { component: "DataGrid", name: "tr", part: "tbody", shownIn: "default" },
+    {
+      component: "DataGridFilterChip",
+      name: "filterChipOperator",
+      part: "root",
+      shownIn: "[data-active]",
+      isText: true,
+    },
+  ],
 };

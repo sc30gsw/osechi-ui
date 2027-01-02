@@ -99,3 +99,28 @@ test("the page around a grid is sent before the grid's records have loaded", asy
   await ended;
   expect(chunks.join("")).toContain("Ada");
 });
+
+test("the server names the popover of a closed chip and leaves its content to the browser", () => {
+  const made = vi.fn(() => "Ada");
+  const html = renderToString(() =>
+    createComponent(DataGrid, {
+      data: [{ name: "Ada" }],
+      columns: [{ accessorKey: "name" }],
+      get children() {
+        return createComponent(DataGrid.Toolbar, {
+          get children() {
+            return createComponent(DataGrid.FilterChip, {
+              label: "Owner",
+              get children() {
+                return createComponent(made, {});
+              },
+            });
+          },
+        });
+      },
+    }),
+  );
+
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(made).not.toHaveBeenCalled();
+});

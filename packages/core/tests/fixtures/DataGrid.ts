@@ -16,6 +16,22 @@ const aMember = {
   carrierProps: { store: twoSelected },
 } as const;
 
+const aColumnFilter = {
+  ...aMember,
+  shownWith: { leftSection: { column: "note" } },
+  tag: "div",
+  rendersWith: ["column"],
+  wraps: "DataGridFilterChip",
+  elementProps: { label: true, leftSection: "removable" },
+  props: {
+    column: "name",
+    label: "Name",
+    leftSection: "Before",
+    popoverProps: { opened: true, withinPortal: false },
+  },
+  partsMissingFromServerMarkup: ["filterOptionCount"],
+} as const;
+
 export const dataGridFixtures = {
   DataGrid: {
     tag: "div",
@@ -34,6 +50,14 @@ export const dataGridFixtures = {
       "selectionBarCount",
       "selectionBarClose",
       "clearSelection",
+      "clearFilters",
+      "filterChip",
+      "filterChipControl",
+      "filterChipLabel",
+      "filterChipOperator",
+      "filterChipValue",
+      "filterChipClear",
+      "filterChipDropdown",
       "footer",
       "footerStatus",
       "footerPageSize",
@@ -58,6 +82,54 @@ export const dataGridFixtures = {
     props: { children: "Content" },
   },
   DataGridGlobalFilter: { ...aMember, tag: "div", elementProps: {}, props: {} },
+  DataGridClearFilters: {
+    ...aMember,
+    tag: "button",
+    elementProps: { children: true },
+    props: { children: "Content" },
+  },
+  DataGridFilterChip: {
+    ...aMember,
+    tag: "div",
+    elementProps: {
+      children: true,
+      label: true,
+      leftSection: "removable",
+      operator: true,
+      value: true,
+    },
+    props: {
+      active: true,
+      children: "Content",
+      label: "Name",
+      leftSection: "Before",
+      operator: "is",
+      value: "Ada",
+      onClear: () => {},
+      popoverProps: { opened: true, withinPortal: false },
+    },
+    drawnBy: { filterChipDropdown: "PopoverDropdown" },
+    shownWith: { leftSection: { active: false } },
+  },
+  DataGridSelectFilter: {
+    ...aColumnFilter,
+    partsMissingFromServerMarkup: [
+      ...aColumnFilter.partsMissingFromServerMarkup,
+      "filterOptionsEmpty",
+    ],
+  },
+  DataGridNumberFilter: {
+    ...aColumnFilter,
+    props: { ...aColumnFilter.props, column: "amount" },
+    partsMissingFromServerMarkup: [],
+    drawings: [{ column: "amount" }],
+  },
+  DataGridTextFilter: aColumnFilter,
+  DataGridToggleFilter: {
+    ...aColumnFilter,
+    props: { column: "name", label: "Name", leftSection: "Before" },
+    partsMissingFromServerMarkup: ["filterChipClear", "filterChipDropdown", "filterChipOperator"],
+  },
   DataGridFooter: {
     ...aMember,
     tag: "div",

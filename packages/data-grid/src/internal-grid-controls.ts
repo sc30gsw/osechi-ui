@@ -1,8 +1,9 @@
 import { createMemo } from "solid-js";
 import type { GridControls } from "#/src/internal-data-grid-context.ts";
+import { facetCountsOf } from "#/src/internal-filtering.ts";
 import { selectedCountOf } from "#/src/internal-row-selection.ts";
 import type { RowData } from "#/src/internal-table-core.ts";
-import type { DataGridStore } from "#/src/types.ts";
+import type { DataGridColumn, DataGridStore } from "#/src/types.ts";
 
 export function createGridControls<Data extends RowData>(
   store: () => DataGridStore<Data>,
@@ -23,6 +24,23 @@ export function createGridControls<Data extends RowData>(
     };
   });
   return {
+    clearColumnFilters: () => {
+      store().table.setColumnFilters([]);
+    },
+    columnOf: (columnId) =>
+      store().table.getColumn(columnId) as unknown as DataGridColumn<RowData> | undefined,
+    facetCountsOf: (columnId) =>
+      store().withFaceting ? facetCountsOf(store().table, columnId) : undefined,
+    get filtersColumns() {
+      return store().columnFilters.length > 0;
+    },
+    getColumnFilterValue: (columnId) => store().getColumnFilterValue(columnId),
+    getFacetedMinMaxValues: (columnId) => store().getFacetedMinMaxValues(columnId),
+    getFacetedUniqueValues: (columnId) => store().getFacetedUniqueValues(columnId),
+    setColumnFilter: (columnId, value) => store().setColumnFilter(columnId, value),
+    get size() {
+      return store().size;
+    },
     clearSelection: () => {
       store().table.resetRowSelection(true);
     },

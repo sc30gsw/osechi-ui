@@ -4,6 +4,7 @@ export const contractFiles = [
   "packages/core/tests/component-contract-3.test.tsx",
   "packages/core/tests/component-contract-4.test.tsx",
   "packages/core/tests/component-contract-5.test.tsx",
+  "packages/core/tests/component-contract-6.test.tsx",
 ] as const;
 
 export const contractBody = contractFiles[0];
@@ -17,7 +18,7 @@ let played: ContractFile = contractBody;
 function shareOf(component: string): number {
   return (
     Array.from(component, (letter) => letter.charCodeAt(0)).reduce(
-      (sum, code) => (sum * 33 + code) % 9973,
+      (sum, code) => (sum * 131 + code) % 9973,
       0,
     ) % contractFiles.length
   );

@@ -2,7 +2,7 @@ import type { DataGridLabels } from "#/src/types.ts";
 
 export type WrittenLabel = Exclude<keyof DataGridLabels, "rowMoved">;
 
-type Count = "count" | "filtered" | "from" | "page" | "to" | "total";
+type Count = "column" | "count" | "filtered" | "from" | "page" | "to" | "total";
 
 type Counts = { readonly [Name in Count]?: number | string };
 
@@ -14,6 +14,14 @@ const english = {
   globalFilterPlaceholder: "Search...",
   selectionBarSelected: "{count} selected",
   selectionBarClear: "Clear selection",
+  clearFilters: "Clear filters",
+  clearFilter: "Clear filter",
+  clearColumnFilter: "Clear {column} filter",
+  filterValuePlaceholder: "Value",
+  filterOperator: "Operator",
+  filterSearchPlaceholder: "Search",
+  filterNothingFound: "Nothing found",
+  filterSelectedCount: "{count} selected",
   pageSize: "{count} / page",
   pageSizeLabel: "Rows per page",
   footerRange: "{from}–{to} of {total}",

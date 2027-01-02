@@ -1,3 +1,4 @@
+import { columnLabelOf } from "#/src/internal-column-label.ts";
 import { createSortedRowModel, type RowData, type Table } from "#/src/internal-table-core.ts";
 import { utilityOf } from "#/src/internal-utility-columns.ts";
 import type {
@@ -51,14 +52,6 @@ function rowsOf<Data extends RowData>(
   return scope === "selected" ? sorted.filter((row) => row.getIsSelected()) : sorted;
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === "string" && value !== "";
-}
-
-function labelOf<Data extends RowData>(column: DataGridColumn<Data>): string {
-  return [column.columnDef.meta?.label, column.columnDef.header].find(isText) ?? column.id;
-}
-
 export function valuesOf<Data extends RowData>(
   table: DataGridTable<Data>,
   options: ExportOptions,
@@ -67,7 +60,7 @@ export function valuesOf<Data extends RowData>(
     (column) => utilityOf(column) === undefined && !column.columnDef.meta?.disableExport,
   );
   return {
-    headers: exported.map(labelOf),
+    headers: exported.map(columnLabelOf),
     rows: rowsOf(table, options.rows ?? "all").map((row) =>
       exported.map(({ id }) => {
         const value = row.getValue(id);

@@ -20,7 +20,7 @@ import type {
   TableOptions,
 } from "#/src/internal-table-core.ts";
 import type { ReorderMessage } from "@osechi/core/authoring";
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { dataGridFeatures } from "#/src/internal-features.ts";
 
@@ -82,6 +82,8 @@ export type DataGridFilterFn<Data extends RowData> = FilterFn<DataGridFeatures, 
 export type FilterOperator = {
   /** What a control calls the operator. */
   label: string;
+  /** Draws an icon for the operator, which keeps its `label` as its name. */
+  icon?: () => JSX.Element;
   /** The id of the operator, which the filter of the column holds as `operator`. */
   value: string;
   /** Says whether a row passes. */
@@ -92,6 +94,26 @@ export type FilterOperator = {
 
 /** The filter of a column whose `filterFn` is made by `createOperatorFilterFn`. */
 export type OperatorFilterValue = { operator: string; value?: unknown };
+
+/** The filter of one column, from `createDataGridColumnFilter`. Reads of its values are tracked. */
+export type DataGridColumnFilter<Value = unknown> = {
+  /** The column that is filtered. */
+  readonly column: DataGridColumn<RowData>;
+  /** The name of the column: its `meta.label`, its `header` when that is a text, or its id. */
+  readonly label: string;
+  /** What the column is filtered by, `undefined` without a filter. */
+  readonly value: Value | undefined;
+  /** Whether the column has a filter. */
+  readonly active: boolean;
+  /** Filters by the column. `undefined`, `null` and `""` take its filter away. */
+  readonly setValue: (value: Value | undefined) => void;
+  /** Takes the filter away. */
+  readonly clear: () => void;
+  /** The values of the column in the rows that the other filters leave. It needs `withFaceting`. */
+  readonly getFacetedUniqueValues: () => DataGridFacetedValue[];
+  /** The least and the greatest number of the column in those rows. It needs `withFaceting`. */
+  readonly getFacetedMinMaxValues: () => [number, number] | undefined;
+};
 
 /** A value that a column holds, for a control that offers the values to filter by. */
 export type DataGridFacetedValue = { readonly value: string; readonly label: string };
@@ -309,7 +331,7 @@ export type DataGridStore<Data extends RowData> = {
   readonly sorting: DataGridSorting;
 };
 
-type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };
+export type DataAttributes = { [Name in `data-${string}`]?: string | number | boolean | undefined };
 
 /** The attributes and the handlers of a row. The grid's own `tabindex`, `data-hover`, `data-row-id`, `data-row-index`, `data-selected`, `data-striped` and `data-takes-press` win over the ones given. */
 export type DataGridRowProps = Omit<ComponentProps<"tr">, "children" | "ref"> & DataAttributes;
@@ -332,6 +354,22 @@ export type DataGridLabels = {
   selectionBarSelected: string;
   /** The name of what selects no row any more, `Clear selection` unless given. */
   selectionBarClear: string;
+  /** The text of `DataGrid.ClearFilters`, `Clear filters` unless given. */
+  clearFilters: string;
+  /** The name of the button that clears a chip, `Clear filter` unless given. */
+  clearFilter: string;
+  /** The name of the button that clears the filter of a column, `Clear {column} filter` unless given. */
+  clearColumnFilter: string;
+  /** The text of an empty value field of a filter and its name, `Value` unless given. */
+  filterValuePlaceholder: string;
+  /** The name of the list of operators, `Operator` unless given. */
+  filterOperator: string;
+  /** The text of the empty search field of `DataGrid.SelectFilter` and its name, `Search` unless given. */
+  filterSearchPlaceholder: string;
+  /** What `DataGrid.SelectFilter` says with no option to show, `Nothing found` unless given. */
+  filterNothingFound: string;
+  /** What a chip says in place of many chosen options, `{count} selected` unless given. */
+  filterSelectedCount: string;
   /** An option of the page size, `{count} / page` unless given. */
   pageSize: string;
   /** The name of the page size field, `Rows per page` unless given. */

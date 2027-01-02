@@ -24,6 +24,7 @@ export const switchFixtures = {
       thumbIcon: "Icon",
     },
     controlPart: "input",
+    takesAPressBeforeItHydrates: true,
     keptOff: {
       autoContrast: true,
       labelPosition: "left",

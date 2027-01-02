@@ -9,6 +9,12 @@ export const burgerFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Menu" },
+    keptOff: {
+      closedState: "leftArrow",
+      lineSize: 2,
+      opened: true,
+      transitionDuration: 100,
+    },
     wraps: "UnstyledButton",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

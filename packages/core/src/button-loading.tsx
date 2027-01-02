@@ -1,8 +1,16 @@
+import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Show } from "solid-js";
 import { type ButtonLoadingPhase, isLoaderMounted, nextLoadingPhase } from "#/src/button-states.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
-import { TransitionSpan, TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
+import { compiledClass } from "#/src/part-sources.ts";
+import { TransitionWithoutThemeDefaults } from "#/src/transition.tsx";
+
+const styles = stylex.create({
+  loaderBox: {
+    display: "inline-flex",
+  },
+});
 
 type ButtonLoadingGiven = {
   readonly loading: boolean;
@@ -34,7 +42,10 @@ export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
       {(transitionStyle) => (
         <Show when={isMounted()}>
           {props.children(() => (
-            <TransitionSpan transitionStyle={isMoving() ? transitionStyle() : undefined}>
+            <span
+              class={props.unstyled ? undefined : compiledClass(styles.loaderBox)}
+              style={isMoving() ? transitionStyle() : undefined}
+            >
               <Loader
                 aria-hidden="true"
                 color={props.color}
@@ -42,7 +53,7 @@ export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
                 unstyled={props.unstyled}
                 {...props.loaderProps}
               />
-            </TransitionSpan>
+            </span>
           ))}
         </Show>
       )}

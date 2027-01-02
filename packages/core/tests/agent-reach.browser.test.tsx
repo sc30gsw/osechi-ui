@@ -38,11 +38,17 @@ test("checkAgentReach lists each control that an agent cannot use, with its labe
   );
 });
 
-test("checkAgentReach reads the whole page when it is given no element", async () => {
+test("checkAgentReach reads the whole page, or only what is inside the element it is given", async () => {
   const agent = await createAgent();
-  inThePage(() => <button type="button">Anywhere</button>);
+  const host = inThePage(() => (
+    <>
+      <section>Nothing to press</section>
+      <button type="button">Anywhere</button>
+    </>
+  ));
   await atRest();
   expect(() => checkAgentReach(agent)).toThrow('- <button type="button"> "Anywhere"');
+  expect(() => checkAgentReach(agent, host.querySelector("section") ?? host)).not.toThrow();
 });
 
 test("checkAgentReach says that a page is too long to judge, and blames no control of it", async () => {

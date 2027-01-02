@@ -268,24 +268,28 @@ export const NotSearchable: Story = {
   },
 };
 
-const flags: Readonly<Record<string, string>> = {
-  jp: "\u{1F1EF}\u{1F1F5}",
-  us: "\u{1F1FA}\u{1F1F8}",
-};
-
 export const Flags: Story = {
   args: {
     defaultCountry: "jp",
     onlyCountries: ["jp", "us"],
     renderFlag: (shown) => (
-      <span aria-hidden="true">{shown === null ? "-" : flags[shown.iso2]}</span>
+      <img
+        src={`https://hatscripts.github.io/circle-flags/flags/${shown?.iso2 ?? "xx"}.svg`}
+        alt=""
+        width="20"
+        height="20"
+      />
     ),
   },
   play: async ({ canvas }) => {
-    await expect(button(canvas)).toHaveTextContent(flags["jp"] as string);
+    const flagIn = (part: HTMLElement) => part.querySelector("img")?.src.split("/").at(-1);
+    await expect(flagIn(button(canvas))).toBe("jp.svg");
     await userEvent.click(button(canvas));
     await isShown();
-    await expect(options()).toEqual([`${flags["jp"]}Japan+81`, `${flags["us"]}United States+1`]);
+    await expect(options()).toEqual(["Japan+81", "United States+1"]);
+    await expect(screen.getAllByRole("option").map(flagIn)).toEqual(["jp.svg", "us.svg"]);
+    await userEvent.click(await country(/United States/));
+    await waitFor(() => expect(flagIn(button(canvas))).toBe("us.svg"));
   },
 };
 

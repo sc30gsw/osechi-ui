@@ -2,6 +2,8 @@ export const phoneInputSectionId = "phone-numbers";
 
 export const phonePortal = `${phoneInputSectionId}-portal`;
 
+export const officePortal = `${phoneInputSectionId}-office-portal`;
+
 export const phoneNames = {
   mobile: "Mobile number",
   office: "Office number",

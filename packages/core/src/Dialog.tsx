@@ -25,6 +25,8 @@ import { isLabel, labelFromTheme } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransition, type TransitionProps } from "#/src/transition.tsx";
 
+const aheadOfItsOwnPosition = ":first-child";
+
 const styles = stylex.create({
   root: {
     "--dialog-size": {
@@ -43,7 +45,7 @@ const styles = stylex.create({
   },
   closeButton: {
     insetInlineEnd: `calc(${tokens["--osechi-spacing-md"]} / 2)`,
-    position: { default: null, ":first-child": "absolute" },
+    position: { default: null, [aheadOfItsOwnPosition]: "absolute" },
     top: `calc(${tokens["--osechi-spacing-md"]} / 2)`,
   },
 });
@@ -66,9 +68,9 @@ export type DialogProps = ElementProps<
     closeButtonProps?: CloseButtonProps;
     /** Called when the user presses the close button, after the `onClick` in `closeButtonProps`. */
     onClose?: () => void;
-    /** How the dialog enters and leaves, `pop-top-right` over 200 milliseconds unless given. An object without a `duration` takes 250 milliseconds. */
+    /** How the dialog enters and leaves, `pop-top-right` over 200 milliseconds unless given. An object replaces both: without a `transition` it fades, and without a `duration` it takes 250 milliseconds. */
     transitionProps?: Partial<Omit<TransitionProps, "mounted" | "children" | "keepMounted">>;
-    /** Where the dialog is, as on `Affix`: `{ bottom: 30, right: 30 }` unless given. */
+    /** Where the dialog is, as on `Affix`: `{ bottom: 30, right: 30 }` unless given. Give one side of each axis: two opposite sides stretch the layer around the dialog, which then takes the presses beside it. */
     position?: AffixProps["position"];
     /** Adds the part of the screen that a notch or a home indicator covers to the distance from each side, as on `Affix`. */
     withSafeArea?: boolean;

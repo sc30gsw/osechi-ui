@@ -88,10 +88,15 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
       about: "prop opened",
       fixture: dialog(),
       assert: ({ root, at }) => {
-        expect(root.contains(document.activeElement), "the focus").toBe(false);
+        const outsideTheDialog = (when: string) =>
+          expect(root.contains(document.activeElement), `the focus ${when}`).toBe(false);
+        outsideTheDialog("at first");
         document.body.click();
+        outsideTheDialog("after a press outside");
         root.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        outsideTheDialog("after Escape");
         at(closeButton).click();
+        outsideTheDialog("after a press on the close button");
         expect(dialogs(), "dialogs").toHaveLength(1);
       },
       status: "holds",
@@ -356,6 +361,25 @@ export const dialogSpec: FunctionSpec<typeof reference> = {
           expect.arrayContaining(["given", classOf(closeButton)]),
         );
         expect(computed(at(closeButton), "outline-color"), "style").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Dialog.close-button.theme",
+      says: "the close button takes the name that the theme gives every CloseButton, unless closeButtonProps name it",
+      about: "prop closeButtonProps",
+      fixture: {
+        ...dialog(),
+        provider: {
+          unbuilt: {
+            theme: { components: { CloseButton: { defaultProps: { "aria-label": "Shut" } } } },
+          },
+        },
+      },
+      assert: ({ at, update }) => {
+        expect(at(closeButton).getAttribute("aria-label"), "the theme's name").toBe("Shut");
+        update({ closeButtonProps: { "aria-label": "Hide" } });
+        expect(at(closeButton).getAttribute("aria-label"), "a name given").toBe("Hide");
       },
       status: "holds",
     },

@@ -306,6 +306,8 @@ const withoutAKeyboardPattern = {
     "a button that stays pressed is one control, and the SDK has no pattern for it",
   "packages/core/src/button-behaviour.ts":
     "a button is one control, and the SDK has no pattern for it",
+  "packages/core/src/mentions-field.tsx":
+    "its list opens once the user types a trigger, and the pattern of a combobox wants the arrow keys to open it",
   "packages/core/src/ring-section.tsx": "a progress bar takes no focus",
   "packages/core/src/tell-agent-of-text.ts":
     "it tells an agent of a field that the browser draws, and adds no key",
@@ -577,6 +579,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/drawer-gesture-target.ts",
     reason:
       "it reads at each press what is under the finger, how far it is scrolled and where the Drawer is, so that the pull starts from there",
+  },
+  {
+    file: "packages/core/src/mentions-field.tsx",
+    reason:
+      "it reads how far the field is scrolled at each scroll and each change of the text, and gives the same to the layers over it",
+  },
+  {
+    file: "packages/core/src/mentions-text-layer.tsx",
+    reason:
+      "it reads at a press which half of a mention is under the pointer, so that the caret goes to the nearer end",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -1097,6 +1109,13 @@ const otherwiseOutlined: readonly OtherOutline[] = [
     alone: false,
     reason:
       "its input lies unseen over the label, so the label takes the ring while the input has the focus of the keyboard",
+  },
+  {
+    file: "packages/core/src/Mentions.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    alone: true,
+    reason: "the box around it draws the ring",
   },
   {
     file: "packages/core/src/CompareSlider.tsx",

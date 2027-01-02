@@ -70,6 +70,16 @@ test("a scene is refused when it does not spread its props exactly once, or read
   );
 });
 
+test("the printed code imports no props type, wherever the import names it", () => {
+  const first = scene("<Box {...props} />").replace(
+    "{ Box, type BoxProps }",
+    "{ type BoxProps, Box }",
+  );
+  expect(codeOf(Object.values(sceneTextOf("First.tsx", first)).flat())).toBe(
+    scene("<Box />").replace("props: BoxProps", "").replace(", type BoxProps", ""),
+  );
+});
+
 test("a scene is refused when the element the configurator sets writes any attribute that is not an unprinted prop, declared or not, which the code could then give twice", () => {
   expect(() => sceneTextOf("Writes.tsx", scene('<Box {...props} p="md" />'))).toThrow(
     "which a control or arg may print too",

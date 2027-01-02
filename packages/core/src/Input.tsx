@@ -55,14 +55,14 @@ const focusedDatetime =
 
 const fieldBox = "[data-field-box]";
 
-const fieldInside = `${fieldBox}:has(:is(input, select):focus-visible)`;
+const fieldInside = `${fieldBox}:has(:is(input, select, textarea):focus-visible)`;
 
-const disabledField = 'input:disabled:not([type="hidden"])';
+const disabledField = ':is(input, textarea):disabled:not([type="hidden"])';
 
 const disabledInside = `${fieldBox}:has(${disabledField})`;
 
 const mouse = "@media (hover: hover)";
-const notInUse = `:hover:not(:focus, [data-pointer]:active, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select):focus, ${disabledField}))`;
+const notInUse = `:hover:not(:focus, [data-pointer]:active, :disabled, [data-disabled], ${fieldBox}:has(:is(input, select, textarea):focus, ${disabledField}))`;
 const pressed = "[data-pointer]:active:not(:disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';

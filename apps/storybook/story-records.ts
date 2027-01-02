@@ -257,7 +257,9 @@ function shownIn(canvas: Element, live: Live): boolean {
       isDrawnByItsParent(node, live) ||
       (typeof node === "string"
         ? node !== "" && writes(canvas, node)
-        : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node))),
+        : node instanceof Node
+          ? node.isConnected && (canvas.contains(node) || inAPortal(node))
+          : typeof node === "object" && node !== null && live.readByIt.size > 0),
   );
 }
 

@@ -1777,7 +1777,7 @@ const wideOnFocus = classesOfRule(
 );
 
 const wideAroundAFocusedField = classesOfRule(
-  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
+  /\.([\w-]+)\[data-field-box\]:has\(:is\(input,\s?select,\s?textarea\):focus-visible\)\{outline-width:calc\(0\.125rem \* var\(--osechi-scale\)\)\}/g,
 );
 
 const ringAroundAFocusedButton = classesOfRule(
@@ -1854,7 +1854,7 @@ test.each(playedComponents)(
         (element, at) =>
           tabReaches(element) &&
           !drawsTheRing(element, elements[at + 1]) &&
-          !(ringed && element.tag === "input") &&
+          !(ringed && ["input", "textarea"].includes(element.tag)) &&
           !(buttonRinged && element.tag === "button"),
       )
       .filter((element) => !(carries(element, givesItsFocusToItsThumb) && thumbIsRinged))

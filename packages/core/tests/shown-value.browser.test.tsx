@@ -55,6 +55,7 @@ const {
   Input,
   InputBase,
   MaskInput,
+  Mentions,
   Menu,
   JsonInput,
   NativeSelect,
@@ -597,6 +598,16 @@ const cases: Readonly<Record<ValueHolder, Cases>> = {
       act: (target, round) => userEvent.fill(target, `${round}`),
       state: valueOf,
     },
+  },
+  Mentions: {
+    alone: typed(({ given, changed }) => (
+      <Mentions
+        aria-label="Mentions"
+        data-testid="target"
+        value={given()}
+        onChange={(change) => changed(change.value)}
+      />
+    )),
   },
   Menu: {
     "pressed on its target": menuOf(press),

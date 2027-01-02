@@ -284,11 +284,11 @@ function forwardedPartOf(
   return forwarded() as Part;
 }
 
-function withFallback(
-  given: Part,
+export function withFallback<Given extends object>(
+  given: Given,
   fallback: readonly [string, () => unknown][],
-  handedOn: () => unknown,
-): Part {
+  handedOn: () => unknown = () => undefined,
+): Given {
   if (fallback.length === 0) return given;
   return merge(
     given,
@@ -305,7 +305,7 @@ function withFallback(
         ]),
       ),
     ),
-  );
+  ) as Given;
 }
 
 export function createParts<

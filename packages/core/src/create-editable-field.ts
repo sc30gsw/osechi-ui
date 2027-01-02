@@ -1,3 +1,4 @@
+import { belongsToAnInputMethod } from "#/src/belongs-to-an-input-method.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createHeldText } from "#/src/create-held-text.ts";
 import type { useEditable } from "#/src/editable-context.ts";
@@ -27,10 +28,6 @@ export const editableFieldNames = ({ names }: ReturnType<typeof useEditable>["fi
   "aria-describedby": () => names["aria-describedby"],
 });
 
-const composingKeyCode = 229;
-
-const composes = (event: KeyboardEvent) => event.isComposing || event.keyCode === composingKeyCode;
-
 export function createEditableField(
   { controller, field }: ReturnType<typeof useEditable>,
   props: FieldHandlers,
@@ -52,7 +49,7 @@ export function createEditableField(
     },
   });
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!composes(event)) {
+    if (!belongsToAnInputMethod(event)) {
       const { cancel, submit, submitMode } = controller();
       const submits = event.key === "Enter" && (!multiline || event.metaKey || event.ctrlKey);
       if (submits && submitsOn("enter", submitMode())) {

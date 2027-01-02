@@ -1,4 +1,5 @@
 import type { OsechiColor } from "#/src/colors.ts";
+import { withoutAccents } from "#/src/without-accents.ts";
 
 /** @public */
 export type HighlightTerm = {
@@ -29,12 +30,10 @@ type Needle = {
   readonly pattern: string;
 };
 
-const accents = /(?=\p{M})[\p{Diacritic}\p{Script=Inherited}\p{Script=Arabic}]/gu;
-
 function folded(text: string, accentInsensitive: boolean): Folded {
   const characters = Array.from(text, (character) => ({
     character,
-    kept: accentInsensitive ? character.normalize("NFD").replace(accents, "") : character,
+    kept: accentInsensitive ? withoutAccents(character) : character,
   }));
   const offsets: number[] = [];
   let offset = 0;

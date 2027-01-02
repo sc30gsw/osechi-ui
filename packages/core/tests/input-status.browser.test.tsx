@@ -188,6 +188,7 @@ const fields = {
   TagsInput: () => createComponent(library.TagsInput, { ...named, data: ["a"], error: "Wrong" }),
   TextInput: () => createComponent(library.TextInput, { ...named, error: "Wrong" }),
   JsonInput: () => createComponent(library.JsonInput, { ...named, error: "Wrong" }),
+  Mentions: () => createComponent(library.Mentions, { ...named, error: "Wrong" }),
   Textarea: () => createComponent(library.Textarea, { ...named, error: "Wrong" }),
   TimeInput: () => createComponent(library.TimeInput, { ...named, error: "Wrong" }),
   TimePicker: () => createComponent(library.TimePicker, { label: "Start", error: "Wrong" }),

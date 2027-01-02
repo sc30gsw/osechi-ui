@@ -134,6 +134,14 @@ function problem(file: string, message: string): Error {
   return new Error(`${file}: ${message}`);
 }
 
+function withItsComma(imported: ts.ImportSpecifier): { start: number; end: number; text: string } {
+  const { parent } = imported;
+  const [first, second] = ts.isNamedImports(parent) ? parent.elements : [];
+  return imported === first && second !== undefined
+    ? { start: imported.pos, end: second.pos, text: "" }
+    : { start: imported.pos - 1, end: imported.end, text: "" };
+}
+
 export function sceneTextOf(
   file: string,
   text: string = readFileSync(file, "utf8"),
@@ -204,7 +212,7 @@ export function sceneTextOf(
       ts.isImportSpecifier(node) && node.name.text === typeName && node.isTypeOnly,
   );
   const edits = [
-    ...(imported === undefined ? [] : [{ start: imported.pos - 1, end: imported.end, text: "" }]),
+    ...(imported === undefined ? [] : [withItsComma(imported)]),
     { start: parameter.pos, end: parameter.end, text: "" },
     { start: spread.pos, end: spread.end, text: "" },
   ].sort((one, other) => other.start - one.start);

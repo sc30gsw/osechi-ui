@@ -18,7 +18,16 @@ function partOf(component: string, parts: Parts): PartOf | undefined {
       component.startsWith(name) &&
       parts[name]?.includes(component.slice(name.length)),
   );
-  return owner === undefined ? undefined : { owner, part: component.slice(owner.length) };
+  return owner === undefined
+    ? partOfItsOwnName(component, parts)
+    : { owner, part: component.slice(owner.length) };
+}
+
+function partOfItsOwnName(component: string, parts: Parts): PartOf | undefined {
+  const owner = Object.keys(parts).find(
+    (name) => parts[name]?.includes(component) && !(name + component in parts),
+  );
+  return owner === undefined ? undefined : { owner, part: component };
 }
 
 function tagsOf(component: string, parts: Parts): string[] {

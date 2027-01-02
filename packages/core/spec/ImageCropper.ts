@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, exportedFunction, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, exportedFunction, soon, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Children,
   ComponentName,
@@ -94,7 +94,7 @@ const thumbOf = ({ at }: Pick<Rendered, "at">) => {
 };
 
 const measured = async ({ at }: Pick<Rendered, "at">) =>
-  vi.waitFor(() => expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0));
+  soon(() => expect(at(overlay).getBoundingClientRect().width, "the window").not.toBe(0));
 
 const windowSize = ({ at }: Rendered) => {
   const { width, height } = at(overlay).getBoundingClientRect();
@@ -169,7 +169,7 @@ const entries: readonly CropperEntry[] = [
       await measured(rendered);
       expect(windowSize(rendered), "at 1").toEqual([100, 100]);
       rendered.update({ aspectRatio: 2 });
-      await vi.waitFor(() => expect(windowSize(rendered), "at 2").toEqual([200, 100]));
+      await soon(() => expect(windowSize(rendered), "at 2").toEqual([200, 100]));
       expect(rendered.at(viewport).getBoundingClientRect().height, "the viewport").toBe(100);
     },
     status: "holds",
@@ -209,12 +209,12 @@ const entries: readonly CropperEntry[] = [
     assert: async (rendered) => {
       await measured(rendered);
       pressed(rendered, "{", { shiftKey: true });
-      await vi.waitFor(() => expect(windowSize(rendered), "narrower").toEqual([50, 50]));
+      await soon(() => expect(windowSize(rendered), "narrower").toEqual([50, 50]));
       pressed(rendered, "]");
-      await vi.waitFor(() => expect(windowSize(rendered), "wider").toEqual([60, 60]));
+      await soon(() => expect(windowSize(rendered), "wider").toEqual([60, 60]));
       const from = rendered.at(overlay).getBoundingClientRect().left;
       pressed(rendered, "ArrowRight");
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(rendered.at(overlay).getBoundingClientRect().left - from, "moved").toBeCloseTo(
           10,
           1,
@@ -232,7 +232,7 @@ const entries: readonly CropperEntry[] = [
       await measured(rendered);
       expect(rendered.at(overlay).dataset.shape, "unset").toBe("rectangle");
       rendered.update({ cropShape: "circle" });
-      await vi.waitFor(() => expect(windowSize(rendered), "its size").toEqual([100, 100]));
+      await soon(() => expect(windowSize(rendered), "its size").toEqual([100, 100]));
       expect(rendered.at(overlay).dataset.shape, "data-shape").toBe("circle");
       expect(computed(rendered.at(overlay), "border-top-left-radius"), "its corners").toBe("50%");
     },
@@ -262,9 +262,9 @@ const entries: readonly CropperEntry[] = [
       await measured(rendered);
       expect(shownAs(rendered), "first").toEqual([2, 0, 0, 2]);
       pressed(rendered, "+");
-      await vi.waitFor(() => expect(shownAs(rendered), "zoomed").toEqual([2.1, 0, 0, 2.1]));
+      await soon(() => expect(shownAs(rendered), "zoomed").toEqual([2.1, 0, 0, 2.1]));
       buttonNamed(rendered.root, "Reset").click();
-      await vi.waitFor(() => expect(shownAs(rendered), "reset").toEqual([2, 0, 0, 2]));
+      await soon(() => expect(shownAs(rendered), "reset").toEqual([2, 0, 0, 2]));
     },
     status: "holds",
   },
@@ -281,7 +281,7 @@ const entries: readonly CropperEntry[] = [
       rendered.update({ minZoom: 0.5 });
       expect(thumbOf(rendered).ariaValueMin, "given").toBe("0.5");
       pressed(rendered, "-");
-      await vi.waitFor(() => expect(shownAs(rendered), "below 1").toEqual([0.9, 0, 0, 0.9]));
+      await soon(() => expect(shownAs(rendered), "below 1").toEqual([0.9, 0, 0, 0.9]));
     },
     status: "holds",
   },
@@ -295,7 +295,7 @@ const entries: readonly CropperEntry[] = [
       expect(thumbOf(rendered).ariaValueMax, "unset").toBe("5");
       rendered.update({ maxZoom: 2.05 });
       pressed(rendered, "+");
-      await vi.waitFor(() => expect(shownAs(rendered), "held").toEqual([2.05, 0, 0, 2.05]));
+      await soon(() => expect(shownAs(rendered), "held").toEqual([2.05, 0, 0, 2.05]));
     },
     status: "holds",
   },
@@ -307,9 +307,9 @@ const entries: readonly CropperEntry[] = [
     assert: async (rendered) => {
       await measured(rendered);
       pressed(rendered, "+");
-      await vi.waitFor(() => expect(shownAs(rendered), "one press").toEqual([1.5, 0, 0, 1.5]));
+      await soon(() => expect(shownAs(rendered), "one press").toEqual([1.5, 0, 0, 1.5]));
       pressedOn(thumbOf(rendered), "ArrowRight");
-      await vi.waitFor(() => expect(shownAs(rendered), "the slider's").toEqual([2, 0, 0, 2]));
+      await soon(() => expect(shownAs(rendered), "the slider's").toEqual([2, 0, 0, 2]));
     },
     status: "holds",
   },
@@ -337,7 +337,7 @@ const entries: readonly CropperEntry[] = [
       await measured(rendered);
       expect(shownAs(rendered), "first").toEqual([0, 1, -1, 0]);
       buttonNamed(rendered.root, "Rotate").click();
-      await vi.waitFor(() => expect(shownAs(rendered), "turned").toEqual([1, 0, 0, 1]));
+      await soon(() => expect(shownAs(rendered), "turned").toEqual([1, 0, 0, 1]));
     },
     status: "holds",
   },
@@ -363,9 +363,9 @@ const entries: readonly CropperEntry[] = [
       await measured(rendered);
       expect(shownAs(rendered), "first").toEqual([-1, 0, 0, 1]);
       buttonNamed(rendered.root, "Flip vertical").click();
-      await vi.waitFor(() => expect(shownAs(rendered), "both").toEqual([-1, 0, 0, -1]));
+      await soon(() => expect(shownAs(rendered), "both").toEqual([-1, 0, 0, -1]));
       buttonNamed(rendered.root, "Flip horizontal").click();
-      await vi.waitFor(() => expect(shownAs(rendered), "vertical").toEqual([1, 0, 0, -1]));
+      await soon(() => expect(shownAs(rendered), "vertical").toEqual([1, 0, 0, -1]));
     },
     status: "holds",
   },
@@ -422,7 +422,7 @@ const entries: readonly CropperEntry[] = [
       const onCropChange = vi.fn();
       rendered.update({ onCropChange });
       rendered.update({ src: photo });
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(onCropChange.mock.calls, "measured").toEqual([
           [
             {
@@ -433,7 +433,7 @@ const entries: readonly CropperEntry[] = [
         ]),
       );
       pressed(rendered, "ArrowRight", { shiftKey: true });
-      await vi.waitFor(() =>
+      await soon(() =>
         expect(onCropChange.mock.lastCall?.[0].pixels, "moved").toMatchObject({ x: 0, y: 0 }),
       );
     },

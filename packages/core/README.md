@@ -45,6 +45,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Divider`, with `DividerProps`
 - `Drawer`, with `DrawerProps`, carries `Drawer.Root`, `Drawer.Overlay`, `Drawer.Content`, `Drawer.Header`, `Drawer.Title`, `Drawer.CloseButton`, `Drawer.Body`, `Drawer.Footer`
 - `Editable`, with `EditableProps`, carries `Editable.Area`, `Editable.Preview`, `Editable.Input`, `Editable.Textarea`, `Editable.Control`, `Editable.EditTrigger`, `Editable.SubmitTrigger`, `Editable.CancelTrigger`
+- `EmptyState`, with `EmptyStateProps`, carries `EmptyState.Indicator`, `EmptyState.Title`, `EmptyState.Description`, `EmptyState.Actions`
 - `Fieldset`, with `FieldsetProps`
 - `FileInput`, with `FileInputProps`
 - `FlatTreeNode`, with `FlatTreeNodeProps`
@@ -83,6 +84,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Overlay`, with `OverlayProps`
 - `Pagination`, with `PaginationProps`, carries `Pagination.Root`, `Pagination.Control`, `Pagination.Dots`, `Pagination.First`, `Pagination.Last`, `Pagination.Next`, `Pagination.Previous`, `Pagination.Items`, `Pagination.Label`
 - `Paper`, with `PaperProps`
+- `PasswordInput`, with `PasswordInputProps`
 - `Persona`, with `PersonaProps`, carries `Persona.Avatar`, `Persona.Presence`, `Persona.Text`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PillsInput`, with `PillsInputProps`, carries `PillsInput.Field`
@@ -91,6 +93,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `QRCode`, with `QRCodeProps`
 - `Radio`, with `RadioProps`, carries `Radio.Group`, `Radio.Card`, `Radio.Indicator`
+- `RangeSlider`, with `RangeSliderProps`
 - `Rating`, with `RatingProps`
 - `RingProgress`, with `RingProgressProps`
 - `RollingNumber`, with `RollingNumberProps`
@@ -104,6 +107,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Space`, with `SpaceProps`
 - `Splitter`, with `SplitterProps`, carries `Splitter.Pane`
 - `Stack`, with `StackProps`
+- `Stat`, with `StatProps`, carries `Stat.Label`, `Stat.Value`, `Stat.Diff`, `Stat.Icon`, `Stat.Countdown`
 - `Stepper`, with `StepperProps`, carries `Stepper.Step`, `Stepper.Completed`
 - `Switch`, with `SwitchProps`, carries `Switch.Group`
 - `Table`, with `TableProps`, carries `Table.Thead`, `Table.Tbody`, `Table.Tfoot`, `Table.Tr`, `Table.Th`, `Table.Td`, `Table.Caption`, `Table.ScrollContainer`, `Table.DataRenderer`

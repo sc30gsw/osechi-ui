@@ -247,6 +247,14 @@ const twoShades = { primaryShade: { light: 2, dark: 8 } } as const;
 type Scheme = "light" | "dark";
 type Parsed = ReturnType<typeof parseThemeColor>;
 
+const inkByScheme = {
+  primaryShade: { light: 2, dark: 3 },
+  colors: {
+    ink: virtualColor({ name: "ink", light: "monochrome", dark: "blue" }),
+    night: virtualColor({ name: "night", light: "blue", dark: "monochrome" }),
+  },
+};
+
 test.each<[color: string, theme: unknown, scheme: Scheme, parsed: Partial<Parsed>]>([
   ["red", {}, "light", { value: "var(--osechi-color-red-6)", isThemeColor: true, isLight: false }],
   [
@@ -279,6 +287,10 @@ test.each<[color: string, theme: unknown, scheme: Scheme, parsed: Partial<Parsed
   ["#808080", { luminanceThreshold: 0.5 }, "light", { isLight: false }],
   ["#808080", { luminanceThreshold: Number.NaN }, "light", { isLight: true }],
   ["#808080", { luminanceThreshold: "0.5" }, "light", { isLight: true }],
+  ["ink", inkByScheme, "light", { variable: "--osechi-color-ink-6" }],
+  ["ink", inkByScheme, "dark", { variable: "--osechi-color-ink-3" }],
+  ["night", inkByScheme, "light", { variable: "--osechi-color-night-2" }],
+  ["night", inkByScheme, "dark", { variable: "--osechi-color-night-6" }],
 ])(
   "parseThemeColor reads %j in %o and the %s scheme as %o",
   (color, theme, colorScheme, parsed) => {

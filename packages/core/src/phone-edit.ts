@@ -144,27 +144,51 @@ function nationalDigits(country: Country, typed: Typed, { international }: Phone
 
 type Written = Pick<Phone, "number" | "prefix">;
 
+type Beginning = {
+  readonly isFresh: boolean;
+  readonly isAmbiguous: boolean;
+};
+
+function beginningOf({ dialCode }: Country, from: Phone, typed: Typed): Beginning {
+  const isOnlyDialCode = from.number === `+${dialCode}`;
+  return {
+    isFresh: from.number === "" || isOnlyDialCode,
+    isAmbiguous:
+      !typed.typedDialCode &&
+      (isOnlyDialCode || (from.prefix === "ambiguous" && !typed.startsAgain)),
+  };
+}
+
+type Prefixed = { readonly national: string; readonly withoutPrefix: string };
+
+function typesThePrefix(
+  { national, withoutPrefix }: Prefixed,
+  { isFresh }: Beginning,
+  from: Phone,
+  typed: Typed,
+  rules: PhoneRules,
+): boolean {
+  if (typed.typedDialCode || from.prefix === "dropped") return false;
+  const begins = isFresh || (typed.replaces && (withoutPrefix === "" || typed.firstDiffers));
+  if (!begins) return false;
+  const strips = rules.nationalPrefixBehavior === "strip";
+  if (typed.hasPlus) return strips && withoutPrefix === "";
+  return national === typed.digits && (strips || rules.international);
+}
+
 function writtenIn(country: Country, from: Phone, typed: Typed, rules: PhoneRules): Written {
   const { dialCode, nationalPrefix = "" } = country;
-  const { nationalPrefixBehavior: behavior } = rules;
-  const { hasPlus, replaces } = typed;
   const national = nationalDigits(country, typed, rules);
-  if (nationalPrefix === "" || behavior === "preserve" || !national.startsWith(nationalPrefix)) {
+  const mayDropThePrefix = nationalPrefix !== "" && rules.nationalPrefixBehavior !== "preserve";
+  if (!mayDropThePrefix || !national.startsWith(nationalPrefix)) {
     return { number: `+${dialCode}${national}`, prefix: "none" };
   }
   const withoutPrefix = national.slice(nationalPrefix.length);
-  const isOnlyDialCode = from.number === `+${dialCode}`;
-  const isFresh = from.number === "" || isOnlyDialCode;
-  const isAmbiguous =
-    !typed.typedDialCode && (isOnlyDialCode || (from.prefix === "ambiguous" && !typed.startsAgain));
-  const isTyped =
-    !typed.typedDialCode &&
-    from.prefix !== "dropped" &&
-    (isFresh || (replaces && (withoutPrefix === "" || typed.firstDiffers))) &&
-    (hasPlus
-      ? behavior === "strip" && withoutPrefix === ""
-      : national === typed.digits && (behavior === "strip" || rules.international));
-  const isTooLong = national.length > slotsIn(country) && (isFresh || replaces || isAmbiguous);
+  const beginning = beginningOf(country, from, typed);
+  const { isFresh, isAmbiguous } = beginning;
+  const isTyped = typesThePrefix({ national, withoutPrefix }, beginning, from, typed, rules);
+  const isTooLong =
+    national.length > slotsIn(country) && (isFresh || typed.replaces || isAmbiguous);
   if (!isTyped && !isTooLong && nationalPrefix !== "0") {
     return { number: `+${dialCode}${national}`, prefix: isAmbiguous ? "ambiguous" : "none" };
   }
@@ -199,39 +223,69 @@ function caretIn(phone: Phone, typed: Typed, whole: string, { international }: P
   );
 }
 
+function emptied(from: Phone, hasPlus: boolean, isOpen: boolean): EditedPhone {
+  const number = hasPlus ? "+" : "";
+  const phone: Phone = {
+    ...from,
+    number,
+    extension: undefined,
+    isPicked: from.isPicked && !isOpen,
+    prefix: "none",
+    typedDialCode: hasPlus,
+  };
+  return { phone, caret: number.length };
+}
+
+type Chosen = Pick<Phone, "country" | "byResolver" | "isPicked">;
+
+function chosenCountry(
+  from: Phone,
+  typed: Typed,
+  whole: string,
+  detectsAny: boolean,
+  { detect }: PhoneRules,
+): Chosen {
+  const { country } = from;
+  const named = typed.hasPlus && !detectsAny ? detect(typed.number)?.country : undefined;
+  const leavesTheCountry = named !== undefined && named.dialCode !== country?.dialCode;
+  const isPicked = from.isPicked && !leavesTheCountry;
+  const detected = detectsAny || leavesTheCountry ? detect(whole) : undefined;
+  if (detected === undefined) return { country, byResolver: from.byResolver, isPicked };
+  const next = takesOver(detected, whole, from) ? detected.country : country;
+  const isDetected = detected.country.iso2 === next?.iso2;
+  return {
+    country: next,
+    byResolver: isDetected ? detected.byResolver : from.byResolver,
+    isPicked,
+  };
+}
+
 export function editedPhone(from: Phone, made: PhoneEdit, rules: PhoneRules): EditedPhone {
   const { country } = from;
   const typed = readTyped(from, pastTheMarks(shownText(from, rules.international), made), rules);
   const { digits, extension, hasPlus, typedDialCode } = typed;
   const isOpen = rules.withCountryAutoDetect || country === null;
-  if (digits === "") {
-    const number = hasPlus ? "+" : "";
-    const isPicked = from.isPicked && !isOpen;
-    const phone = { ...from, number, extension: undefined, isPicked, prefix: "none" } as const;
-    return { phone: { ...phone, typedDialCode: hasPlus }, caret: number.length };
+  if (digits === "") return emptied(from, hasPlus, isOpen);
+  if (rules.national && country === null && !hasPlus) {
+    const phone: Phone = {
+      ...from,
+      number: digits,
+      extension,
+      typedDialCode,
+      prefix: "none",
+    };
+    return { phone, caret: caretIn(phone, typed, digits, rules) };
   }
-
-  const detectsAny = isOpen && !from.isPicked;
-  const named = hasPlus && !detectsAny ? rules.detect(typed.number)?.country : undefined;
-  const leavesTheCountry = named !== undefined && named.dialCode !== country?.dialCode;
-  const isNational = rules.national && country === null && !hasPlus;
-  const staysIn = country !== null && !(hasPlus && !digits.startsWith(country.dialCode));
-  const { number: whole, prefix }: Written = staysIn
-    ? writtenIn(country, from, typed, rules)
-    : { number: isNational ? digits : `+${digits}`, prefix: "none" };
-  const detected =
-    (detectsAny || leavesTheCountry) && !isNational ? rules.detect(whole) : undefined;
-  const taken = detected !== undefined && takesOver(detected, whole, from) ? detected : undefined;
-  const next = taken?.country ?? country;
+  const leavesTheDialCode = country !== null && hasPlus && !digits.startsWith(country.dialCode);
+  const { number: whole, prefix }: Written =
+    country === null || leavesTheDialCode
+      ? { number: `+${digits}`, prefix: "none" }
+      : writtenIn(country, from, typed, rules);
+  const chosen = chosenCountry(from, typed, whole, isOpen && !from.isPicked, rules);
   const phone: Phone = {
-    number: isNational ? digits : withinFormat(whole, next),
+    ...chosen,
+    number: withinFormat(whole, chosen.country),
     extension,
-    country: next,
-    byResolver:
-      detected !== undefined && detected.country.iso2 === next?.iso2
-        ? detected.byResolver
-        : from.byResolver,
-    isPicked: from.isPicked && !leavesTheCountry,
     typedDialCode: typedDialCode || (rules.international && !hasPlus && whole === `+${digits}`),
     prefix,
   };

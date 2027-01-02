@@ -552,10 +552,18 @@ test(
 
 test.each(servedComponents)(
   "%s reads each prop of its type that takes an element once for each part that shows it in a server render of its fixture, so an element a consumer passes is created once for each",
-  (name, { elementProps, hiddenBy, props, partsShowingEachProp = 1 }) => {
-    const rendered = Object.entries(elementProps).flatMap(([prop, kind]) =>
-      kind === "browser" ? [] : [prop],
-    );
+  (
+    name,
+    {
+      elementProps,
+      elementPropsMissingFromServerMarkup: late = [],
+      hiddenBy,
+      props,
+      partsShowingEachProp = 1,
+    },
+  ) => {
+    const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
@@ -605,17 +613,22 @@ function expectOneElementOnly(
 test.each(servedComponents)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, or nothing for a prop that takes only its members, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state, and nothing at all in place of the default of a prop that null removes, and refuses each of them for a prop that takes one element",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { drawnInTheCarrier = [], elementProps, hiddenBy, props, refusesAs }) => {
-    const rendered = Object.entries(elementProps).flatMap(([prop, kind]) =>
-      kind === "browser" ? [] : [prop],
-    );
+  (
+    name,
+    {
+      drawnInTheCarrier = [],
+      elementProps,
+      elementPropsMissingFromServerMarkup: late = [],
+      hiddenBy,
+      props,
+      refusesAs,
+    },
+  ) => {
+    const rendered = Object.keys(elementProps);
+    const missing: readonly string[] = late;
     const hides = new Map(Object.entries(hiddenBy ?? {}));
     const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
-      if (kind === "browser") {
-        expect(render(name, { [prop]: "Text" }), `${prop} on the server`).toBe(render(name));
-        continue;
-      }
       if (kind === "sole") {
         expectOneElementOnly(prop, `${refusesAs} takes one element`, (value) =>
           render(name, { [prop]: value }),

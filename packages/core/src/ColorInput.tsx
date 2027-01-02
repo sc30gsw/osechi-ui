@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createEyeDropper } from "@osechi/primitives";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, onCleanup, Show, untrack } from "solid-js";
+import { agentField } from "#/src/agent-fields.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { convertHsvaTo, isColorOrEmpty, isColorValid, parseColor } from "#/src/color-values.ts";
 import {
@@ -233,6 +234,10 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
     { defer: true },
   );
 
+  const fixWhatCannotBeRead = () => {
+    if (props.fixOnBlur && text() !== lastReadable()) setText(lastReadable());
+  };
+
   const removed = new AbortController();
   onCleanup(() => removed.abort());
   const pick = async () => {
@@ -257,6 +262,9 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
         autocomplete="off"
         spellcheck="false"
         {...root}
+        renderRoot={(control) =>
+          agentField("input", <input {...control} />, { onFilled: fixWhatCannotBeRead })
+        }
         size={props.size}
         variant={props.variant}
         value={text()}
@@ -303,7 +311,7 @@ export function ColorInput(rawProps: ColorInputProps): JSX.Element {
           callHandler(props.onClick, event);
         }}
         onBlur={(event: FocusEvent) => {
-          if (props.fixOnBlur && text() !== lastReadable()) setText(lastReadable());
+          fixWhatCannotBeRead();
           ask(false);
           callHandler(props.onBlur, event);
         }}

@@ -291,6 +291,32 @@ test("a field that the app takes away while an agent fills it sends nothing more
   expect(heard).toEqual([]);
 });
 
+test("an agent fills a ColorInput, which tells the app of the colour and takes back a text that is none unless fixOnBlur is off", async () => {
+  const [fixes, setFixes] = createSignal(true);
+  const heard: string[] = [];
+  const probe = await mount(() => (
+    <library.ColorInput
+      label="Name"
+      defaultValue="#ff0000"
+      fixOnBlur={fixes()}
+      onChange={(color) => heard.push(`change ${color}`)}
+      onChangeEnd={(color) => heard.push(`end ${color}`)}
+    />
+  ));
+  expect(probe.seen()).toMatchObject({ component: "input", label: "Name", value: "#ff0000" });
+
+  expect((await probe.act("setValue", "#00ff00")).error).toBeUndefined();
+  expect(heard).toEqual(["change #00ff00", "end #00ff00"]);
+
+  expect((await probe.act("setValue", "sky")).ok).toBe(false);
+  expect([probe.control.value, probe.seen()?.value]).toEqual(["#00ff00", "#00ff00"]);
+
+  setFixes(false);
+  flush();
+  expect((await probe.act("setValue", "sky")).error).toBeUndefined();
+  expect([probe.control.value, probe.seen()?.value]).toEqual(["sky", "sky"]);
+});
+
 test("an agent does not see a field outside AgentFields", async () => {
   const host = document.createElement("div");
   document.body.append(host);

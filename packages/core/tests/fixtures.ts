@@ -61,7 +61,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<
     ElementValued<PropsOf<Component>>,
-    true | "flag" | "state" | "sole" | "removable" | "membersOnly" | "browser"
+    true | "flag" | "state" | "sole" | "removable" | "membersOnly"
   >;
   props: PropsOf<Component>;
   partsShowingEachProp?: number;

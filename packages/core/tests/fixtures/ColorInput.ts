@@ -10,7 +10,7 @@ export const colorInputFixtures = {
     elementProps: {
       bottomSection: true,
       description: true,
-      eyeDropperIcon: "browser",
+      eyeDropperIcon: true,
       error: "flag",
       label: true,
       leftSection: true,
@@ -27,6 +27,7 @@ export const colorInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    elementPropsMissingFromServerMarkup: ["eyeDropperIcon"],
     hiddenBy: { success: "error" },
     partsMissingFromServerMarkup: [
       "dropdown",

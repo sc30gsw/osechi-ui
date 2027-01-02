@@ -29,7 +29,6 @@ function swallowTheClickOf(press: PointerEvent, page: Document): void {
 }
 
 export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven): () => void {
-  const page = element.ownerDocument;
   let stopFollowing = () => {};
 
   const endWhereItLeaves = (press: PointerEvent) => {
@@ -42,10 +41,10 @@ export function bindHoldWithinTheElement(element: HTMLElement, given: HoldGiven)
       stopFollowing();
       unbind();
       unbind = bind();
-      swallowTheClickOf(press, page);
+      swallowTheClickOf(press, element.ownerDocument);
     };
-    page.addEventListener("pointermove", follow);
-    stopFollowing = () => page.removeEventListener("pointermove", follow);
+    element.ownerDocument.addEventListener("pointermove", follow);
+    stopFollowing = () => element.ownerDocument.removeEventListener("pointermove", follow);
   };
 
   const bind = () =>

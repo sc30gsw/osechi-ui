@@ -38,7 +38,7 @@ function fixturePropsOf(name: string): ConsumerProps {
   return fixtures[name].props;
 }
 
-function aroundOf(name: string): Around | undefined {
+export function aroundOf(name: string): Around | undefined {
   if (isComponentName(name) && fixtures[name].standalone) return undefined;
   const carrier =
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??

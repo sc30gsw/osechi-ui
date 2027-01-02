@@ -23,6 +23,7 @@ const holdDuration = 60_000;
 const resetAfter = 2000;
 const doublePressTime = 500;
 const armedTime = 3000;
+const leastPending = 300;
 
 let gate: SolidDiagnosticsGate;
 
@@ -97,8 +98,10 @@ function modelledButton() {
     take: async (edge: GraphEdge) => {
       const step = steps[edge.action];
       if (step === undefined) throw new Error(`the page takes no step ${edge.label}.`);
+      const before = calls.length;
       step(edge);
       flush();
+      if (calls.length > before) vi.advanceTimersByTime(leastPending);
       for (let turn = 0; turn < 3; turn += 1) await Promise.resolve();
       flush();
     },

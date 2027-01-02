@@ -38,7 +38,7 @@ const reference = {
     "size",
     "variant",
   ],
-  parts: ["root", "inner", "label", "section", "messages", "message", "icon"],
+  parts: ["root", "inner", "label", "section", "messages", "message", "icons", "icon", "loader"],
   variables: [],
   exports: [],
   polymorphic: false,
@@ -62,6 +62,8 @@ const button = (props: Partial<Given> = {}) =>
 
 const unbuiltButton = (props: Props) =>
   unbuilt("HoldConfirm", { hint, onConfirm: () => undefined, leftSection: "$", ...props }, label);
+
+const pendingButton = (props: Props) => unbuiltButton({ status: "pending", ...props });
 
 type Hands = {
   readonly pass: (ms: number) => Promise<unknown>;
@@ -112,6 +114,12 @@ async function withHands(root: HTMLElement, use: (hands: Hands) => Promise<void>
     vi.useRealTimers();
   }
 }
+
+const wordsInParts = () => [
+  "Pay ",
+  inTheBrowser(() => Object.assign(document.createElement("span"), { textContent: "now" })),
+  " please",
+];
 
 const shownText = (root: HTMLElement) => root.querySelector("[data-shown]")?.textContent;
 const statusOf = (root: HTMLElement) => root.dataset.status;
@@ -188,7 +196,7 @@ const pressEntries: HoldConfirmEntry[] = [
   })),
   {
     id: "HoldConfirm.onConfirm.ended-hold",
-    says: "Escape, the loss of focus and a pointer that moves 11px each end a hold, with no call and no hint",
+    says: "Escape, the loss of focus and a pointer that leaves the button each end a hold, with no call and no hint",
     about: "prop onConfirm",
     fixture: button(),
     assert: async (rendered) => {
@@ -198,7 +206,7 @@ const pressEntries: HoldConfirmEntry[] = [
         const ends = {
           Escape: () => key("keydown", "Escape"),
           "the loss of focus": () => root.dispatchEvent(new FocusEvent("blur")),
-          "a move": () => pointer("pointermove", { clientX: 11 }),
+          "a move off it": () => pointer("pointermove", { clientX: -20, clientY: -20 }),
         };
         for (const [name, end] of Object.entries(ends)) {
           pointer("pointerdown");
@@ -210,6 +218,103 @@ const pressEntries: HoldConfirmEntry[] = [
           expect(shownText(root), name).toBe(label);
         }
         expect(onConfirm).not.toHaveBeenCalled();
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.drift",
+    says: "a pointer that drifts across the button while it holds still confirms, and one that leaves, comes back and lets go shows no hint",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { root } = rendered;
+      const { left, right, top } = root.getBoundingClientRect();
+      const start = { clientX: left + 2, clientY: top + 2 };
+      await handed(rendered, { onConfirm }, async ({ pass, pointer }) => {
+        pointer("pointerdown", start);
+        pointer("pointermove", { clientX: right + 1, clientY: start.clientY });
+        pointer("pointermove", start);
+        pointer("pointerup", start);
+        root.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, ...start }),
+        );
+        await pass(1000);
+        expect([shownText(root), onConfirm.mock.calls.length]).toEqual([label, 0]);
+
+        pointer("pointerdown", start);
+        pointer("pointermove", { clientX: right - 2, clientY: start.clientY });
+        await pass(1000);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.swallowed-click",
+    says: "a press that leaves the button, before or after it confirms, clicks nothing around it, and the next press does",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      const around = root.parentElement as HTMLElement;
+      const onClick = vi.fn<() => void>();
+      around.addEventListener("click", onClick);
+      const { left, right, top } = root.getBoundingClientRect();
+      const inside = { clientX: left + 20, clientY: top + 2 };
+      const outside = { clientX: right + 20, clientY: top + 2 };
+      const clickAround = () =>
+        around.dispatchEvent(
+          new PointerEvent("click", { bubbles: true, cancelable: true, detail: 1, pointerId: 1 }),
+        );
+      await handed(rendered, {}, async ({ pass, pointer }) => {
+        for (const heldFor of [100, 1000]) {
+          pointer("pointerdown", inside);
+          await pass(heldFor);
+          pointer("pointermove", outside);
+          pointer("pointerup", outside);
+          clickAround();
+          await pass(0);
+        }
+        expect(onClick).not.toHaveBeenCalled();
+        clickAround();
+        expect(onClick).toHaveBeenCalledTimes(1);
+      });
+      around.removeEventListener("click", onClick);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.tremor",
+    says: "a pointer that trembles at the very edge of the button still confirms",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const onConfirm = vi.fn<() => void>();
+      const { left, top } = rendered.root.getBoundingClientRect();
+      await handed(rendered, { onConfirm }, async ({ pass, pointer }) => {
+        pointer("pointerdown", { clientX: left + 1, clientY: top + 10 });
+        pointer("pointermove", { clientX: left - 2, clientY: top + 11 });
+        await pass(1000);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.onConfirm.shortest-pending",
+    says: "an action that is over at once still shows pending for 300 ms",
+    about: "prop onConfirm",
+    fixture: button(),
+    assert: async (rendered) => {
+      const { root } = rendered;
+      await handed(rendered, {}, async ({ hold, pass }) => {
+        await hold(1000);
+        await pass(299);
+        expect(statusOf(root)).toBe("pending");
+        await pass(1);
+        expect(statusOf(root)).toBe("done");
       });
     },
     status: "holds",
@@ -253,6 +358,7 @@ const pressEntries: HoldConfirmEntry[] = [
         await press();
         await pass(600);
         await press();
+        await pass(300);
         expect(shownText(root), "refused").toBe("Not deleted");
         await pass(600);
         await press();
@@ -479,19 +585,150 @@ const statusEntries: HoldConfirmEntry[] = [
     says: "without a label for a status an icon takes its place, and the button keeps its name",
     about: "prop doneLabel",
     fixture: button(),
-    assert: ({ root, update, all }) => {
+    assert: async ({ root, update, all }) => {
       for (const status of ["pending", "done", "failed"] as const) {
         update({ status });
+        await atRest();
         expect(shownText(root), status).toBe("");
         expect(
-          root.querySelector("[data-shown] svg, [data-shown] [aria-hidden] > *"),
+          all(status === "pending" ? { part: "loader" } : { part: "icon" }).filter(
+            (mark) => status === "pending" || mark.closest("[data-shown]") !== null,
+          ),
           status,
-        ).not.toBeNull();
+        ).toHaveLength(1);
         const named = all({ part: "message" }).filter(
           (message) => getComputedStyle(message).visibility === "visible",
         );
         expect(named.map(({ textContent }) => textContent).join(""), status).toContain(label);
       }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.leftSection.names-the-button",
+    says: "an icon that alone names the button still names it in each status, though it is not seen",
+    about: "prop leftSection",
+    fixture: fixture("HoldConfirm", {
+      hint,
+      onConfirm: () => undefined,
+      leftSection: inTheBrowser(() =>
+        Object.assign(document.createElement("span"), { role: "img", ariaLabel: "Delete" }),
+      ),
+    }),
+    assert: async ({ root, update }) => {
+      const icon = root.querySelector('[role="img"]');
+      for (const status of ["pending", "done", "failed"] as const) {
+        update({ status });
+        await atRest();
+        expect(icon?.checkVisibility({ visibilityProperty: true }), status).toBe(true);
+        expect(icon?.checkVisibility({ opacityProperty: true }), status).toBe(false);
+      }
+      update({ doneLabel: "Deleted", status: "done" });
+      await atRest();
+      expect(icon?.checkVisibility({ visibilityProperty: true }), "with words").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.hint.icon-in-the-middle",
+    says: "an icon that is the whole of a message stands in the middle of its height",
+    about: "prop hint",
+    fixture: button({
+      hint: inTheBrowser(() => {
+        const icon = document.createElement("span");
+        icon.style.cssText = "display: inline-block; width: 16px; height: 16px";
+        return icon;
+      }),
+    }),
+    assert: ({ root }) => {
+      const message = root.querySelector('[data-message="hint"]');
+      const middle = (element: Element | null | undefined) => {
+        const { top, bottom } = element?.getBoundingClientRect() ?? new DOMRect();
+        return (top + bottom) / 2;
+      };
+      expect(middle(message?.querySelector("[style]"))).toBeCloseTo(middle(message), 0);
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.doneLabel.spaces",
+    says: "words with an element inside keep the spaces around it",
+    about: "prop doneLabel",
+    fixture: button({ hint: wordsInParts(), doneLabel: wordsInParts() }),
+    assert: ({ all, update }) => {
+      const widths = () =>
+        all({ part: "message" })
+          .filter(({ dataset }) => dataset.message === "hint" || dataset.message === "done")
+          .map((message) => message.getBoundingClientRect().width);
+      const inParts = widths();
+      update({ hint: "Pay now please", doneLabel: "Pay now please" });
+      expect(inParts).toHaveLength(2);
+      for (const [index, width] of widths().entries()) {
+        expect(inParts[index]).toBeCloseTo(width, 0);
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.leftSection.one-mark",
+    says: "the icons of the app and the loader, the tick or the cross never show together, and the button keeps its width",
+    about: "prop leftSection",
+    fixture: button(labelled),
+    assert: async ({ root, update, all }) => {
+      const isSeen = (element: Element) =>
+        element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const seen = () =>
+        [
+          ...all({ part: "icon" }),
+          ...all({ part: "loader" }).flatMap(({ children }) => [...children]),
+        ]
+          .filter(
+            (mark) => isSeen(mark) && mark.closest("[data-message]:not([data-shown])") === null,
+          )
+          .map(({ textContent }) => textContent);
+      const sections = [
+        { leftSection: "$", rightSection: undefined, place: '[data-position="left"]' },
+        { leftSection: undefined, rightSection: "%", place: '[data-position="right"]' },
+        { leftSection: "$", rightSection: "%", place: '[data-position="left"]' },
+        { leftSection: undefined, rightSection: undefined, place: "[data-shown]" },
+      ];
+      for (const { place, ...given } of sections) {
+        const icons = Object.values(given).filter((icon) => icon !== undefined);
+        update({ ...given, status: "idle" });
+        await atRest();
+        const width = root.offsetWidth;
+        expect(seen(), "idle").toEqual(icons);
+        for (const status of ["pending", "done", "failed"] as const) {
+          update({ status });
+          await atRest();
+          expect(seen(), `${icons.join()} ${status}`).toEqual([""]);
+          expect(root.offsetWidth, `${icons.join()} ${status}`).toBe(width);
+          const marks = all({ part: "icon" }).filter((icon) => icon.querySelector("svg") !== null);
+          if (status !== "pending")
+            expect(marks.some((mark) => isSeen(mark) && mark.closest(place) !== null)).toBe(true);
+        }
+      }
+    },
+    status: "holds",
+  },
+  {
+    id: "HoldConfirm.pendingLabel.loader-alone",
+    says: "while the action runs the loader stands alone in the middle, and pendingLabel names the button without room of its own",
+    about: "prop pendingLabel",
+    fixture: button({ pendingLabel: "Deleting everything in the project", leftSection: "$" }),
+    assert: async ({ root, update, at }) => {
+      const width = root.offsetWidth;
+      update({ status: "pending" });
+      await atRest();
+      const middle = (element: Element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return (left + right) / 2;
+      };
+      expect(Math.abs(middle(at({ part: "loader" })) - middle(root))).toBeLessThan(1);
+      expect(at({ part: "label" }).checkVisibility({ opacityProperty: true })).toBe(false);
+      expect(shownText(root)).toBe("Deleting everything in the project");
+      update({ pendingLabel: undefined });
+      expect(root.offsetWidth).toBe(width);
     },
     status: "holds",
   },
@@ -518,7 +755,9 @@ const statusEntries: HoldConfirmEntry[] = [
         expect([statusOf(root), shownText(root)]).toEqual(["failed", "Not deleted"]);
         await hold(1000);
         expect(onError).toHaveBeenLastCalledWith(refused);
+        await pass(300);
         await hold(1000);
+        await pass(300);
         expect(statusOf(root), "the third try").toBe("done");
         expect(onError).toHaveBeenCalledTimes(2);
       });
@@ -753,16 +992,19 @@ const fillEntries: HoldConfirmEntry[] = [
     id: "HoldConfirm.root.fill-reduced-motion",
     says: "under reduced motion the fill still shows how long is left, and nothing else moves",
     about: "part root",
-    fixture: button(),
+    fixture: button({ leftSection: "$" }),
     media: { reducedMotion: true },
-    assert: ({ root, all }) => {
+    assert: ({ root, all, update }) => {
       expect(fillOf(root).transitionProperty, "at rest").toBe("none");
       root.toggleAttribute("data-holding", true);
       expect(fillOf(root).transitionProperty, "held").toBe("clip-path");
       root.toggleAttribute("data-holding", false);
-      expect(
-        new Set(all({ part: "message" }).map((each) => getComputedStyle(each).transitionProperty)),
-      ).toEqual(new Set(["none"]));
+      update({ status: "done" });
+      const moving = [...all({ part: "message" }), ...all({ part: "icon" })].map((each) => {
+        const { animationName, transitionProperty } = getComputedStyle(each);
+        return `${transitionProperty} ${animationName}`;
+      });
+      expect(new Set(moving)).toEqual(new Set(["none none"]));
     },
     status: "holds",
   },
@@ -772,10 +1014,14 @@ const fillEntries: HoldConfirmEntry[] = [
     about: "part root",
     fixture: button({ status: "done" }),
     media: { forcedColors: true },
-    assert: ({ root }) => {
-      const { height, backgroundColor } = fillOf(root);
-      expect(height).toBe("4px");
-      expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    assert: ({ root, update }) => {
+      const fills = (["outline", "filled", "gradient"] as const).map((variant) => {
+        update({ variant });
+        const { height, backgroundColor } = fillOf(root);
+        return `${height} ${backgroundColor}`;
+      });
+      expect(fills[0]).toMatch(/^4px rgb\(/);
+      expect(new Set(fills).size).toBe(1);
     },
     status: "holds",
   },
@@ -787,10 +1033,10 @@ export const holdConfirmSpec: FunctionSpec<typeof reference> = {
     ...sharedSuite({
       component: "HoldConfirm",
       reference,
-      fixture: unbuiltButton,
+      fixture: pendingButton,
       statuses: { ...sharedStatuses, "static classes": "holds" },
     }),
-    ...rootPromises<typeof reference>("HoldConfirm", unbuiltButton),
+    ...rootPromises<typeof reference>("HoldConfirm", pendingButton),
     ...pressEntries,
     ...statusEntries,
     ...fillEntries,

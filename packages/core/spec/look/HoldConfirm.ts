@@ -14,7 +14,7 @@ const fill = { pseudo: "::before" } as const;
 const heldOutline = button({ variant: "outline", color: "#c00000", "data-holding": "" } as Partial<
   PropsOf<"HoldConfirm">
 >);
-const overTheFill = `color-mix(in srgb, #c00000 70%, ${visualReference.light.foreground})`;
+const overTheFill = visualReference.light.foreground;
 const message = { at: { part: "message" } } as const;
 
 export const holdConfirmLook: LookSpec = [

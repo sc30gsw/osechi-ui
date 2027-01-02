@@ -21,6 +21,7 @@ When this breaks, a slip of the finger deletes something, one press deletes twic
 | `packages/animated/src/internal-hold-confirm-states.ts`: `shortPressOn` | The pure kernel that decides whether a short press asks for a second one, confirms or does nothing. |
 | `packages/animated/src/internal-action.ts`: `createAction` | It runs the action, keeps its promise and ends `done`. Only the browser replay covers it. |
 | `packages/animated/src/HoldConfirm.tsx`: `HoldConfirm` | It gives the kernels the presses, keeps how long a short press waits, and shows what they say. Only the browser replay covers it. |
+| `packages/animated/src/internal-hold.ts`: `bindHoldWithinTheElement` | It starts the hold and ends it where the pointer leaves the button. Only the browser replay covers it. |
 | `formal/hold-confirm` | The model `HoldConfirm.tla.ts`, its chart setup and its view. |
 | `scripts/check-model.ts` | The command that checks each rule, and that the model reaches the starts, the states and the steps its `.chart.ts` gives. |
 | `packages/core/tests/hold-confirm-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay: every step of the graph from every state, against the built library. |
@@ -43,9 +44,10 @@ A break of the browser replay names the steps to take on the page.
 
 ## What this does not check
 
-- How the UI SDK tells a hold from a move, a scroll or a lost focus. The `HoldConfirm` entries of `verify-component-spec` drive Escape, a lost focus and a move.
+- How the UI SDK tells a hold from a move, a scroll or a lost focus. The `HoldConfirm` entries of `verify-component-spec` drive Escape, a lost focus, a pointer that drifts across the button and one that leaves it.
 - A press by a real pointer or key: the browser replay sends events by script. The drive `apps/playground/tests/hold-confirm.e2e.ts` presses with both.
 - What is left from the steps that led to a state. The replay takes the shortest way to each state, and a step that changes nothing in the model is no step of the graph. So the `HoldConfirm` entries of `verify-component-spec` check that a hold cannot begin while the action runs, and that a second press which confirms leaves nothing armed.
 - An app that takes the status from a button that waits for a second press, and gives it back in time. The button then still waits.
 - A key that the browser repeats while it is down. `apps/playground/tests/hold-confirm.e2e.ts` holds Enter over the end of `done`.
+- The 300 ms that `pending` shows at least. The replay lets them pass after each run begins, and a `HoldConfirm` entry of `verify-component-spec` measures them.
 - What is read out, and how the fill looks, which the `HoldConfirm` entries of `verify-component-spec` check.

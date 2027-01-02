@@ -7,6 +7,8 @@ import {
   takesAPress,
 } from "#/src/internal-action-states.ts";
 
+const leastPending = 300;
+
 const restingAction = { run: 0, status: "idle" } as const satisfies ActionState;
 
 type ActionGiven = {
@@ -69,9 +71,11 @@ export function createAction(given: ActionGiven): Action {
     const ofTheApp = given.status();
     const run = ofTheApp === undefined ? take({ kind: "start" }) : undefined;
     const settle = (kind: "landed" | "refused") => {
-      if (run !== undefined) take({ kind, run });
+      if (shownLongEnough) void shownLongEnough.then(() => take({ kind, run }));
     };
     const result = (async () => given.run())();
+    const shownLongEnough =
+      run !== undefined && new Promise((resolve) => setTimeout(resolve, leastPending));
     result.then(
       () => settle("landed"),
       (error) => {

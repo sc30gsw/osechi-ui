@@ -25,8 +25,11 @@ export const holdConfirmFixtures = {
       leftSection: "L",
       rightSection: "R",
       onConfirm: () => undefined,
+      status: "pending",
     },
-    drawings: [{ hint: "Hold to confirm", onConfirm: () => undefined, status: "pending" }],
+    drawings: [
+      { hint: "Hold to confirm", leftSection: "L", onConfirm: () => undefined, status: "pending" },
+    ],
     wraps: "Button",
     handlersNotTaken: ["onClick"],
     keptStyle: { "--hold-delay": "1000ms" },

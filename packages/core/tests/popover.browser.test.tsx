@@ -950,7 +950,7 @@ test("a kept dropdown with keepMountedMode display-none leaves with its exit tra
   });
   await userEvent.click(page.get("target"));
   await page.opens();
-  await atRest(page.get("dropdown"));
+  await ended(page.get("dropdown"));
   await userEvent.click(page.get("target"));
   await heldPartway(page.get("dropdown"));
   expect(page.get("dropdown").checkVisibility()).toBe(true);
